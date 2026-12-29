@@ -62,6 +62,13 @@ function cleanWord(token: string): string {
   return token.replace(/[,.!?;:]+$/, "");
 }
 
+/** True when a YYYY-MM-DD string is a real calendar day (rejects 2027-13-45 and 2027-02-30). */
+function isRealDateKey(key: string): boolean {
+  const [year, month, day] = key.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
 function longDate(key: string): string {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -130,7 +137,7 @@ export function parseQuickAdd(input: string, context: QuickAddContext): QuickAdd
     } else if (Object.prototype.hasOwnProperty.call(WEEKDAYS, word)) {
       const weekday = WEEKDAYS[word];
       if (setDate(nextWeekday(context.today, weekday), WEEKDAY_NAMES[weekday])) continue;
-    } else if (isDateKey(word)) {
+    } else if (isDateKey(word) && isRealDateKey(word)) {
       const [year, month, day] = word.split("-").map(Number);
       if (setDate(new Date(year, month - 1, day), longDate(word))) continue;
     }

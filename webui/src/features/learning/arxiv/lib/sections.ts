@@ -23,7 +23,8 @@ export function splitIntoChunks(text: string, maxChars: number = MAX_CHUNK_CHARS
     buffer = [];
     if (!body) return;
     let current = "";
-    for (const para of body.split(/\n{2,}/)) {
+    // Paragraphs are often separated by a single newline (see html-text.ts), so split on any line break.
+    for (const para of body.split(/\n+/)) {
       if (current && current.length + para.length + 2 > maxChars) {
         chunks.push({ heading, text: current });
         current = "";

@@ -11,7 +11,7 @@ const RECENT_LINES = 6;
 export function characterSheet({ scenario }: ExecutiveEqSession): string {
   const npc = scenario.npc_profile;
   return [
-    `You are ${npc.name ?? "the counterpart"}${npc.title ? `, ${npc.title}` : ""}.`,
+    `You are ${npc.name || "the counterpart"}${npc.title ? `, ${npc.title}` : ""}.`,
     npc.personality && `Personality: ${npc.personality}`,
     npc.hidden_motive && `Hidden motive: ${npc.hidden_motive}`,
     npc.tell && `Tell: ${npc.tell}`,
@@ -36,7 +36,7 @@ export function meetingContext(session: ExecutiveEqSession, includeMotive: boole
     `User's role: ${scenario.user_role}`,
     `User's strategic goal: ${scenario.narrative_arc}`,
     `Difficulty: ${scenario.difficulty_level}`,
-    `Counterpart: ${npc.name ?? "NPC"}${npc.title ? `, ${npc.title}` : ""}`,
+    `Counterpart: ${npc.name || "NPC"}${npc.title ? `, ${npc.title}` : ""}`,
     includeMotive && npc.hidden_motive ? `Counterpart's hidden motive: ${npc.hidden_motive}` : "",
     `Stakes: ${scenario.initial_stakes}`,
     `Scene now: ${session.scenarioContext}`,

@@ -28,7 +28,7 @@ export function onAlertsChanged(listener: () => void): () => void {
 export function readFired(): Record<string, number> {
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(FIRED_KEY) ?? "{}");
-    return typeof value === "object" && value !== null ? (value as Record<string, number>) : {};
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, number>) : {};
   } catch {
     return {};
   }

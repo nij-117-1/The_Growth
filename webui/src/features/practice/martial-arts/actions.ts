@@ -88,7 +88,7 @@ export async function completeSessionAction(input: CompleteSessionInput, clientT
     if (!Number.isInteger(effort) || effort < 1 || effort > 10) return { ok: false, error: "Effort must be from 1 to 10." };
     if (!Number.isInteger(feel) || feel < 1 || feel > 5) return { ok: false, error: "Feel must be from 1 to 5." };
 
-    const { plan } = await readState(username, coach);
+    const { plan, progress } = await readState(username, coach);
     if (!plan || plan.id !== planId) return { ok: false, error: NO_PLAN };
     if (plan.completedAt) return await done(username, clientToday);
 
@@ -101,9 +101,10 @@ export async function completeSessionAction(input: CompleteSessionInput, clientT
     // The log is written first: if it fails, the plan stays open and a retry works. The fixed id
     // stops a retry or a double tap from adding a second entry.
     let full = false;
-    // The practice log is per subject. Log there only for a boxing subject, or one that already holds this progress.
+    // The practice log is per subject. Log there only for a boxing subject, or one that already holds coach progress.
     const name = scope.subject?.name ?? "";
-    if (scope.subject && (coach.activeId === scope.activeId || /box/i.test(name))) {
+    const holdsProgress = Object.keys(progress).length > 0;
+    if (scope.subject && (holdsProgress || /box/i.test(name))) {
       await updateSessions(username, scope, (current) => {
         if (current.some((s) => s.id === sessionId)) return current;
         if (current.length >= LOG_LIMITS.maxSessionsPerSubject) {

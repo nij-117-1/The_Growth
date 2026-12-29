@@ -147,7 +147,7 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, today: string): T
 
 /**
  * Completes an open task. A repeating task instead moves to its next occurrence, stays open,
- * and its subtasks are unchecked for the new round. Reopening a completed task clears its date.
+ * and its subtasks are unchecked for the new round. Reopening a completed task keeps its date.
  */
 export function toggleTaskCompletion(task: Task, today: string, now: Date = new Date()): Task {
   const stamp = now.toISOString();

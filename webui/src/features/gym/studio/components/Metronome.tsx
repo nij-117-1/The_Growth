@@ -5,6 +5,7 @@ import { Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { tone, useAudio } from "./audio";
 import { Choices } from "./Choices";
+import { beatSeconds, clickFor } from "../lib/metronome";
 
 const BEATS = [2, 3, 4, 6].map((value) => ({ value, label: String(value) }));
 const DROPS = [
@@ -44,10 +45,9 @@ export function Metronome() {
       next = Math.max(next, context.currentTime);
       while (next < context.currentTime + 0.15) {
         const now = settings.current;
-        const bar = Math.floor(beat / now.beats);
-        const silent = now.drop > 0 && bar % now.drop === now.drop - 1;
-        if (!silent) tone(context, beat % now.beats === 0 ? 1500 : 1000, next, 0.05, 0.3);
-        next += 60 / now.bpm;
+        const click = clickFor(beat, now.beats, now.drop);
+        if (!click.silent) tone(context, click.accent ? 1500 : 1000, next, 0.05, 0.3);
+        next += beatSeconds(now.bpm);
         beat += 1;
       }
     };

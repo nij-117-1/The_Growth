@@ -112,12 +112,14 @@ export async function coachAction(input: AttemptInput, photo: File | null): Prom
     if (!parsed.success) return { ok: false, error: "Your answer is too long." };
     const exercise = findExercise(parsed.data.exerciseId);
     if (!exercise) return { ok: false, error: "Unknown exercise." };
-    if (!parsed.data.response && !photo) return { ok: false, error: "Add your attempt first." };
+    // A text-only exercise never sends a photo to the model, even if one is posted.
+    const shot = exercise.input === "text" ? null : photo;
+    if (!parsed.data.response && !shot) return { ok: false, error: "Add your attempt first." };
 
     let images: { mimeType: string; base64: string }[] | undefined;
-    if (photo) {
-      const bytes = new Uint8Array(await photo.arrayBuffer());
-      const checked = checkImageBytes(photo.type, bytes);
+    if (shot) {
+      const bytes = new Uint8Array(await shot.arrayBuffer());
+      const checked = checkImageBytes(shot.type, bytes);
       if ("error" in checked) return { ok: false, error: checked.error };
       images = [{ mimeType: checked.type, base64: Buffer.from(bytes).toString("base64") }];
     }

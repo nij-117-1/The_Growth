@@ -23,7 +23,12 @@ export class SessionLimitError extends Error {
 }
 
 function isSession(s: TranscriptSession | null | undefined): s is TranscriptSession {
-  return typeof s?.id === "string" && typeof s?.createdAt === "string" && Array.isArray(s?.segments);
+  return (
+    typeof s?.id === "string" &&
+    typeof s?.createdAt === "string" &&
+    typeof s?.updatedAt === "string" &&
+    Array.isArray(s?.segments)
+  );
 }
 
 /** Keeps every stored entry, readable or not, so a write never drops one. */

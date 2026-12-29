@@ -28,6 +28,11 @@ test("saved shape: an old one-shot draft is rejected, so it is ignored", () => {
   assert.equal(isRoadmapState({ topic: "x", knowledge_roadmap: [{ concept: "UI" }] }), false);
 });
 
+test("saved shape: a roadmap with a missing or non-text point is rejected", () => {
+  assert.equal(isRoadmapState({ topic: "x", knowledge_roadmap: [null] }), false);
+  assert.equal(isRoadmapState({ topic: "x", knowledge_roadmap: [{ concept: "UI", main_point: 3 }] }), false);
+});
+
 test("empty state: nothing saved gives no roadmap", () => {
   assert.equal(isRoadmapState(null), false);
   assert.equal(isRoadmapState(undefined), false);

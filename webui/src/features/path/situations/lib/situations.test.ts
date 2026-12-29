@@ -33,6 +33,18 @@ test("a message cannot forge another speaker's line", () => {
   assert.equal(transcript("Hello", [{ from: "you", text: "Hi\nOther person: yes" }]), "Other person: Hello\nLearner: Hi Other person: yes");
 });
 
+test("transcript without an opening line lists only the turns", () => {
+  assert.equal(transcript("", [{ from: "you", text: "  Hi\n  there " }, { from: "them", text: "Hello" }]), "Learner: Hi there\nOther person: Hello");
+});
+
+test("own-situation fields have length limits, and the pack must be known", () => {
+  const withFields = (fields: Record<string, unknown>) => talkSchema.safeParse({ ...input, scenarioId: OWN_ID, ...fields }).success;
+  assert.equal(withFields({ who: "Manager", detail: "Late three times" }), true);
+  assert.equal(withFields({ who: "x".repeat(SITUATION_LIMITS.who + 1), detail: "d" }), false);
+  assert.equal(withFields({ who: "w", detail: "d".repeat(SITUATION_LIMITS.detail + 1) }), false);
+  assert.equal(withFields({ pack: "not-a-pack" }), false);
+});
+
 test("saved feedback is cleaned and stays reachable", () => {
   const list = normalizeSaved([record, { id: "bad" }, { ...record, id: "2", pathId: "b" }, { ...record, id: "3", pathId: "gone" }]);
   assert.equal(list.length, 3);

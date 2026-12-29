@@ -6,7 +6,7 @@ export const BUDGET_LIMITS = { lines: 60, label: 60, amount: 1_000_000_000, mont
 export const LineSchema = z.object({
   kind: z.enum(["in", "out"]),
   label: z.string().trim().min(1, "Give every line a name.").max(BUDGET_LIMITS.label),
-  amount: z.number("Give every line an amount.").min(0, "Amounts cannot be negative.").max(BUDGET_LIMITS.amount),
+  amount: z.number("Give every line an amount.").min(0, "Amounts cannot be negative.").max(BUDGET_LIMITS.amount, "That amount is too big."),
 });
 export type Line = z.infer<typeof LineSchema>;
 

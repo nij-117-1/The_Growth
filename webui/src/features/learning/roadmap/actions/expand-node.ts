@@ -104,10 +104,16 @@ async function expandNode(
     if (roomLeft(currentTotal) === 0) throw new Error(fullMessage(currentTotal, 1));
 
     // Drop titles the node already has (case-insensitive) so repeated requests do not duplicate.
+    // The batch itself is also checked, so "Scales" and "scales" from one reply are saved once.
     const seen = new Set(currentNode.subtopics.map((child) => child.title.trim().toLowerCase()));
     const fresh = titles
       .map((title) => title.trim())
-      .filter((title) => title && !seen.has(title.toLowerCase()))
+      .filter((title) => {
+        const key = title.toLowerCase();
+        if (!title || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
       // Other edits may have filled the roadmap while the model ran, so never save past the cap.
       .slice(0, roomLeft(currentTotal));
     if (fresh.length === 0) throw new Error("The model returned no new points. Try again or change the focus.");

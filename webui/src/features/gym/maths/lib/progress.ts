@@ -29,7 +29,9 @@ export function normalizeMaths(value: unknown): MathsProgress {
   const review: MathsProgress["review"] = {};
   for (const [id, item] of Object.entries(raw.review ?? {})) {
     const [topic, level] = id.split(":");
-    if (!TOPICS.includes(topic as Topic) || !(Number(level) >= 1 && Number(level) <= MATHS_LEVELS)) continue;
+    // Keep only keys that are exactly what reviewId() writes, so "addsub:1.5" or "addsub: 2" are dropped.
+    const n = Number(level);
+    if (!TOPICS.includes(topic as Topic) || !Number.isInteger(n) || n < 1 || n > MATHS_LEVELS || reviewId(topic as Topic, n) !== id) continue;
     if (item && typeof item.dueAt === "string") review[id] = { box: clamp(item.box, 0, 5), dueAt: item.dueAt };
   }
   return { topics, review, placed: raw.placed === true };
@@ -48,7 +50,8 @@ export function applyMaths(progress: MathsProgress, answers: readonly MathsAnswe
     }
     const id = reviewId(topic, level);
     const due = next.review[id];
-    if (!correct || due) {
+    // A right answer only moves an item that is due now; an early right answer leaves its schedule alone.
+    if (!correct || (due && Date.parse(due.dueAt) <= now.getTime())) {
       const state = applyAnswer({ box: due?.box ?? 0, dueAt: due?.dueAt ?? now.toISOString(), timesAsked: 0, timesCorrect: 0, lastAskedAt: null }, correct, now);
       if (correct && state.box >= 5) delete next.review[id];
       else next.review[id] = { box: state.box, dueAt: state.dueAt };

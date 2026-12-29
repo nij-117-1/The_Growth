@@ -22,9 +22,9 @@ const tally = (marks: Mark[], extra: string[] = []): Score => ({
   extra,
 });
 
-/** Any order. Entries are split on commas, new lines or semicolons, or on spaces if there are none of those. */
+/** Any order. Entries are split on spaces, commas, semicolons or new lines, in any mix. Expected items are single words. */
 export function scoreAnyOrder(expected: readonly string[], input: string): Score {
-  const parts = (/[,;\n]/.test(input) ? input.split(/[,;\n]/) : input.split(/\s+/)).map((part) => part.trim()).filter(normalize);
+  const parts = input.split(/[\s,;]+/).map((part) => part.trim()).filter(normalize);
   const left = [...parts];
   const marks = expected.map((word) => {
     const at = left.findIndex((part) => normalize(part) === normalize(word));

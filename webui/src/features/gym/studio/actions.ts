@@ -11,7 +11,7 @@ const result = z.object({
   activity: z.string().regex(/^(ear|rhythm|colour|figure|record)(\.[A-Za-z0-9 ]+){0,2}$/).max(40),
   correct: z.number().int().min(0).max(1000),
   total: z.number().int().min(0).max(1000),
-});
+}).refine((done) => done.correct <= done.total, { message: "correct cannot be more than total" });
 
 export type StudioResult = z.infer<typeof result>;
 

@@ -86,7 +86,7 @@ export const FIXED_SETS: readonly FixedSet[] = [
         "ㅏ": { say: "아" }, "ㅓ": { say: "어" }, "ㅗ": { say: "오" }, "ㅜ": { say: "우" }, "ㅡ": { say: "으" }, "ㅣ": { say: "이" },
         "ㅑ": { say: "야" }, "ㅕ": { say: "여" }, "ㅛ": { say: "요" }, "ㅠ": { say: "유" },
         "ㄱ": { say: "가", accept: ["k"] }, "ㄴ": { say: "나" }, "ㄷ": { say: "다", accept: ["t"] }, "ㄹ": { say: "라", accept: ["l"] }, "ㅁ": { say: "마" },
-        "ㅂ": { say: "바", accept: ["p"] }, "ㅅ": { say: "사" }, "ㅇ": { say: "앙", accept: ["silent"] }, "ㅈ": { say: "자" }, "ㅎ": { say: "하" },
+        "ㅂ": { say: "바", accept: ["p"] }, "ㅅ": { say: "사" }, "ㅇ": { say: "앙" }, "ㅈ": { say: "자" }, "ㅎ": { say: "하" },
         "ㅊ": { say: "차" }, "ㅋ": { say: "카" }, "ㅌ": { say: "타" }, "ㅍ": { say: "파" },
       },
     ),

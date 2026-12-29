@@ -97,7 +97,7 @@ function collectResults(page: ParsedPage, limit: number): WebSearchResult[] {
     seen.add(hit.url);
     // A snippet belongs to this result only if it comes before the next result.
     const next = page.hits[index + 1]?.start ?? Infinity;
-    const snippet = page.snippets.find((item) => item.start > hit.end && item.start < next)?.text ?? "";
+    const snippet = page.snippets.find((item) => item.start >= hit.end && item.start < next)?.text ?? "";
     results.push({ title: hit.title, url: hit.url, host: safeHttpUrl(hit.url)?.host ?? "", snippet });
   }
   return results;

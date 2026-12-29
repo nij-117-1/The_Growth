@@ -31,6 +31,7 @@ export function textList(value: unknown): string[] {
 }
 
 export function numberOf(value: unknown): number | null {
+  if (typeof value === "string" && value.trim() === "") return null;
   const parsed = typeof value === "string" ? Number(value) : value;
   return typeof parsed === "number" && Number.isFinite(parsed) ? Math.round(parsed) : null;
 }

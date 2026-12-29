@@ -36,5 +36,5 @@ export const OPTIONS: readonly Option[] = [
 /** Three to try: the chosen interest first, then what fits the time and money. */
 export function choose(interests: readonly Interest[], hours: number, canSpend: boolean): Option[] {
   const fits = (option: Option) => (option.hours <= hours ? 2 : 0) + (canSpend || !option.costs ? 2 : 0) + (interests.includes(option.interest) ? 5 : 0);
-  return [...OPTIONS].sort((a, b) => fits(b) - fits(a)).slice(0, 3);
+  return [...OPTIONS].filter((option) => canSpend || !option.costs).sort((a, b) => fits(b) - fits(a)).slice(0, 3);
 }

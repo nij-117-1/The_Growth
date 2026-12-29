@@ -22,19 +22,19 @@ import { FeedError } from "../lib/safe-get";
 
 /** Returns every configured feed provider (enabled or not). */
 export async function listFeedsAction(): Promise<RssActionResult<RssFeedConfig[]>> {
-  await validateIdentity();
-  return toResult(readFeeds);
+  const { username } = await validateIdentity();
+  return toResult(() => readFeeds(username));
 }
 
 /** Creates a new feed provider from validated input. */
 export async function createFeedAction(input: RssFeedInput): Promise<RssActionResult<RssFeedConfig>> {
-  await validateIdentity();
+  const { username } = await validateIdentity();
   return toResult(async () => {
     const parsed = RssFeedInputSchema.safeParse(input);
     if (!parsed.success) throw new FeedError(parsed.error.issues[0].message);
     const now = new Date().toISOString();
     const config: RssFeedConfig = { ...parsed.data, id: randomUUID(), createdAt: now, updatedAt: now };
-    await updateFeeds((feeds) => {
+    await updateFeeds(username, (feeds) => {
       if (feeds.some((feed) => feed.url === config.url)) throw new FeedError("You already follow this feed.");
       return { feeds: [...feeds, config], result: undefined };
     });
@@ -48,11 +48,11 @@ export async function updateFeedAction(
   id: string,
   input: Partial<RssFeedInput>
 ): Promise<RssActionResult<RssFeedConfig>> {
-  await validateIdentity();
+  const { username } = await validateIdentity();
   return toResult(async () => {
     const parsed = RssFeedPatchSchema.safeParse(input);
     if (!parsed.success) throw new FeedError(parsed.error.issues[0].message);
-    const updated = await updateFeeds((feeds) => {
+    const updated = await updateFeeds(username, (feeds) => {
       const previous = feeds.find((feed) => feed.id === id);
       if (!previous) throw new FeedError("This feed no longer exists. Reload the page.");
       const next: RssFeedConfig = { ...previous, ...parsed.data, id, updatedAt: new Date().toISOString() };
@@ -66,9 +66,9 @@ export async function updateFeedAction(
 
 /** Deletes a feed provider and its cached items. */
 export async function deleteFeedAction(id: string): Promise<RssActionResult<null>> {
-  await validateIdentity();
+  const { username } = await validateIdentity();
   return toResult(async () => {
-    await updateFeeds((feeds) => {
+    await updateFeeds(username, (feeds) => {
       const target = feeds.find((feed) => feed.id === id);
       if (target) invalidateFeed(target.url);
       return { feeds: feeds.filter((feed) => feed.id !== id), result: undefined };

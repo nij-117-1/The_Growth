@@ -21,9 +21,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Keeps only text and numbers from a model reply. Objects are dropped rather than shown as "[object Object]". */
 function toStringList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map((item) => String(item));
-  return value ? [String(value)] : [];
+  const items = Array.isArray(value) ? value : [value];
+  return items
+    .flatMap((item) => (typeof item === "string" || typeof item === "number" || typeof item === "boolean" ? [String(item)] : []))
+    .filter(Boolean);
 }
 
 /** Coerces the opponent's internal state into the InternalPosition shape, with the Python defaults. */

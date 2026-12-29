@@ -29,6 +29,25 @@ test("table cells escape pipes so one nutrient stays on one row", () => {
   assert.match(md, /\| Fibre \\\| soluble \| macronutrient \|/);
 });
 
+test("allergens: a list is shown, an empty list says none spotted with a caveat", () => {
+  const withAllergens = nutritionToMarkdown({ ...analysis, allergens: ["milk", "egg"] });
+  assert.match(withAllergens, /## Allergens\n- milk\n- egg\n/);
+
+  const none = nutritionToMarkdown({ ...analysis, allergens: [] });
+  assert.match(none, /## Allergens\nNone spotted\. This is not a guarantee: check the packaging\./);
+});
+
+test("allergens and portion are omitted when the saved result is from an older version", () => {
+  const md = nutritionToMarkdown(analysis);
+  assert.doesNotMatch(md, /## Allergens/);
+  assert.doesNotMatch(md, /Amounts are for/);
+});
+
+test("portion: the assumed amount is printed above the sections", () => {
+  const md = nutritionToMarkdown({ ...analysis, portion_assumed: "1 banana, 200 ml milk" });
+  assert.match(md, /Amounts are for: 1 banana, 200 ml milk/);
+});
+
 test("empty state: no nutrients and no gaps each show a plain message", () => {
   const md = nutritionToMarkdown({ ...analysis, nutrients: [], items_checked: [] });
   assert.match(md, /No nutrient values could be estimated\./);

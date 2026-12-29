@@ -53,3 +53,44 @@ test("computeProgress ignores a topic with a blank name", () => {
   const profile = computeProgress([entry("  ", 4), entry("sql", 7)]).updated_profile;
   assert.deepEqual(profile.topics_covered, ["sql"]);
 });
+
+test("computeProgress: a topic at exactly 7 is strong, just below is not", () => {
+  const atSeven = computeProgress([entry("a", 7), entry("b", 6.9)]).updated_profile;
+  assert.deepEqual(atSeven.strong_areas, ["a"]);
+});
+
+test("computeProgress: a topic at exactly 5 is not weak, just below is", () => {
+  const profile = computeProgress([entry("a", 5), entry("b", 4.9)]).updated_profile;
+  assert.deepEqual(profile.weak_areas, ["b"]);
+  assert.deepEqual(profile.recommended_next_topics, ["b"]);
+});
+
+test("computeProgress sorts recommended topics weakest first", () => {
+  const profile = computeProgress([entry("mid", 4), entry("low", 1), entry("ok", 6)]).updated_profile;
+  assert.deepEqual(profile.recommended_next_topics, ["low", "mid"]);
+});
+
+const confidenceCases: [number, number, string][] = [
+  // [answers, score each, expected confidence]
+  [2, 9, "not enough data"],
+  [3, 7, "high"],
+  [3, 5, "medium"],
+  [4, 4.9, "low"],
+];
+
+for (const [answers, score, expected] of confidenceCases) {
+  test(`computeProgress confidence: ${answers} answers at ${score} is ${expected}`, () => {
+    const history = Array.from({ length: answers }, (_, i) => entry("t", score, `q${i}`));
+    assert.equal(computeProgress(history).updated_profile.confidence_level, expected);
+  });
+}
+
+test("computeProgress reports a declining trend when recent answers score lower", () => {
+  const history = [8, 8, 8, 3, 3, 3].map((s, i) => entry("t", s, `q${i}`));
+  assert.equal(computeProgress(history).performance_trend, "declining");
+});
+
+test("computeProgress treats a change of exactly the margin as a trend", () => {
+  const history = [5, 5, 5, 5.5, 5.5, 5.5].map((s, i) => entry("t", s, `q${i}`));
+  assert.equal(computeProgress(history).performance_trend, "improving");
+});

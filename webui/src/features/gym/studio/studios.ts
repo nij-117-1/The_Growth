@@ -130,7 +130,7 @@ export const RELATED_TOOLS: Record<string, { href: string; title: string; blurb:
     { href: "/create/visual-feedback", title: "Visual Feedback", blurb: "Score a drawing and compare it with an earlier one." },
     { href: "/think/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." },
   ],
-  photography: [{ href: "/think/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." }],
+  photo: [{ href: "/think/observation-trainer", title: "Observation Trainer", blurb: "Look at a picture and find what you missed." }],
   music: [
     { href: "/organise/practice-log", title: "Practice Log", blurb: "Time your practice and note how it went." },
     { href: "/create/visual-feedback", title: "Posture check", blurb: "Get comments on a photo of how you sit or hold it." },

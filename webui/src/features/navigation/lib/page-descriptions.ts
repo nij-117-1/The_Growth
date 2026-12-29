@@ -57,6 +57,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/create/studio/recorder": ["Sing or play, then hear yourself. Nothing is uploaded.", "record voice singing music listen back"],
   "/think/bias": ["Scenarios that catch a thinking bias, so you learn to spot it.", "cognitive bias critical thinking decisions logic"],
   "/think/codes": ["Spot concealed messages, name the method and decode them.", "code cipher decode codebreaking secret message pattern caesar morse"],
+  "/think/codes/stego": ["Hide a message inside ordinary text or a picture, then find one that someone else hid.", "steganography hidden message zero width whitespace image conceal reveal code"],
   "/think/codes/signals": ["Sort messages into clean or coded, and see your misses and false alarms.", "code spot detect hidden message triage pattern signal"],
   "/think/maths": ["Learn maths topic by topic, with typed answers and worked steps.", "math arithmetic algebra calculation numbers"],
   "/think/focus-session": ["One task for one stretch of time, without distractions.", "focus concentrate procrastination distracted pomodoro phone study"],

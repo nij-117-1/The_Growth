@@ -238,6 +238,7 @@ export function parseFeedXml(xml: string, feedId: string, feedName: string, base
     throw new FeedError("That address is not an RSS or Atom feed. Look for a feed link, often /feed or /rss.");
   }
   // A repeated guid would collide in the list, so the first one wins.
-  const unique = new Map(result.items.map((item) => [item.guid, item]));
+  const unique = new Map<string, (typeof result.items)[number]>();
+  for (const item of result.items) if (!unique.has(item.guid)) unique.set(item.guid, item);
   return { ...result, items: [...unique.values()].slice(0, 200) };
 }

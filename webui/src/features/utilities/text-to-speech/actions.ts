@@ -3,11 +3,16 @@
 // src/features/utilities/text-to-speech/actions.ts
 /** Server actions for the read-aloud history. Scoped to the signed-in user. */
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
+import { isNextControlFlow } from "@/lib/action-result";
 import { makeEntry, validateSpeechText, type ActionResult, type SpeechEntry } from "./lib/history";
 import { appendHistory, loadHistory, saveHistory } from "./lib/store";
 
 function failure(cause: unknown, fallback: string): { ok: false; error: string } {
-  return { ok: false, error: cause instanceof Error ? cause.message : fallback };
+  // A sign-in redirect from getCurrentIdentity() must reach Next.js, not become an error message.
+  if (isNextControlFlow(cause)) throw cause;
+  // Internal error text (paths, provider or storage details) stays in the server log, not the UI.
+  console.error("Text-to-speech action failed", cause);
+  return { ok: false, error: fallback };
 }
 
 export async function loadSpeechHistory(): Promise<ActionResult<SpeechEntry[]>> {

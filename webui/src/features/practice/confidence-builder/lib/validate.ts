@@ -20,10 +20,11 @@ export function isFocus(value: unknown): value is ConfidenceFocus {
   return typeof value === "string" && value.trim() !== "" && value.trim().length <= FOCUS_MAX;
 }
 
-/** A calendar day in YYYY-MM-DD form. */
+/** A real calendar day in YYYY-MM-DD form. Impossible dates such as 2026-02-31 are rejected. */
 export function isDay(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  return !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
 
 export function isComfort(value: unknown): value is ComfortLevel {

@@ -39,5 +39,8 @@ test("undo removes only an untouched automatic entry", () => {
 test("study links carry the topic safely", () => {
   const links = studyLinks("A & B? #1");
   assert.equal(links.length, 3);
-  for (const link of links) assert.equal(new URL(link.href, "http://x").searchParams.get("topic"), "A & B? #1");
+  const withTopic = links.filter((link) => new URL(link.href, "http://x").searchParams.has("topic"));
+  assert.equal(withTopic.length, 2, "the two review and tutor links carry the topic");
+  for (const link of withTopic) assert.equal(new URL(link.href, "http://x").searchParams.get("topic"), "A & B? #1");
+  assert.ok(!new URL(links[0].href, "http://x").searchParams.has("topic"), "the explain agent link takes no topic");
 });

@@ -29,3 +29,33 @@ test("empty state: a list with no readable ingredients gives no score", () => {
   assert.doesNotMatch(md, /Health level/);
   assert.match(md, /No match spotted\. This is not a guarantee: read the label\./);
 });
+
+test("allergens: lists each allergen, or says none were spotted", () => {
+  const withAllergens = ingredientsResultToMarkdown({ ...result, allergens: ["peanuts", "milk"] });
+  assert.match(withAllergens, /## Allergens\n\n- peanuts\n- milk/);
+
+  const none = ingredientsResultToMarkdown({ ...result, allergens: [] });
+  assert.match(none, /## Allergens\n\nNone spotted\. This is not a guarantee: read the label\./);
+});
+
+test("older results without an allergens field omit the Allergens section", () => {
+  const md = ingredientsResultToMarkdown({ ...result, allergens: undefined });
+  assert.doesNotMatch(md, /## Allergens/);
+});
+
+test("uncertainty: shown under 'Not certain' only when present", () => {
+  const md = ingredientsResultToMarkdown({ ...result, uncertainty: "The fine print was blurred." });
+  assert.match(md, /## Not certain\n\nThe fine print was blurred\./);
+  assert.doesNotMatch(ingredientsResultToMarkdown({ ...result, uncertainty: undefined }), /Not certain/);
+});
+
+test("no 'things to avoid' request: the section is left out", () => {
+  const md = ingredientsResultToMarkdown({ ...result, checked_for: undefined, avoid_matches: undefined });
+  assert.doesNotMatch(md, /Things to avoid/);
+  assert.doesNotMatch(md, /No match spotted/);
+});
+
+test("risk factors: listed only when there are some", () => {
+  assert.match(ingredientsResultToMarkdown(result), /## Risk factors\n\n- High in added sugar/);
+  assert.doesNotMatch(ingredientsResultToMarkdown({ ...result, risk_factors: [] }), /Risk factors/);
+});

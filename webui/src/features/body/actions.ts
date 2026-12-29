@@ -9,7 +9,7 @@ import { getDeviceDay } from "@/features/device-day/server";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { shiftDay } from "@/features/tools/food-diary/lib/days";
 import { emptyDoc, sleepHours, upsertByDate } from "./lib/body";
-import { addTrainingMinutes, patchDayLog, readBody, updateBody } from "./lib/store";
+import { addTrainingMinutes, clearDaySleep, patchDayLog, readBody, updateBody } from "./lib/store";
 import { CheckSchema, EXPERIMENTS, MoveSchema, PLATE_HABITS, SettingsSchema, SleepSchema, type ActionResult, type BodyDoc } from "./types";
 
 async function change(update: (doc: BodyDoc) => BodyDoc, then?: (username: string, doc: BodyDoc) => Promise<unknown>): Promise<ActionResult<BodyDoc>> {
@@ -46,9 +46,13 @@ export async function saveNightAction(input: unknown): Promise<ActionResult<Body
 }
 
 export async function deleteNightAction(date: string): Promise<ActionResult<BodyDoc>> {
+  const today = await getDeviceDay();
   return change(
     (doc) => ({ ...doc, nights: doc.nights.filter((night) => night.date !== String(date)) }),
-    (username) => removeActivity(username, [`body-sleep:${String(date)}`]),
+    async (username) => {
+      await clearDaySleep(username, String(date), today);
+      await removeActivity(username, [`body-sleep:${String(date)}`]);
+    },
   );
 }
 

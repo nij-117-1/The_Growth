@@ -31,7 +31,8 @@ export const currencyFor = (tag: string) => CURRENCIES[tag] ?? CURRENCIES[tag.sp
 
 /** Currencies counted in large units, so prices start higher and have no decimals. */
 const PRICE_SCALE: Record<string, number> = { JPY: 100, KRW: 1000, VND: 1000, IDR: 1000, IRR: 1000, HUF: 100 };
-const DECIMAL_CURRENCIES = new Set(["USD", "EUR"]);
+/** Currencies that show cents, so a whole amount can still be typed as .00 or ,00. */
+export const DECIMAL_CURRENCIES = new Set(["USD", "EUR"]);
 
 const between = (random: Random, min: number, max: number) => min + Math.floor(random() * (max - min + 1));
 

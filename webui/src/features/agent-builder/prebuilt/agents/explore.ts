@@ -26,7 +26,7 @@ export const EXPLORE_AGENTS: PrebuiltAgent[] = [
       "What is new in my RSS feeds?",
       "Compare two popular approaches to caching",
     ],
-    tools: () => researcherTools(),
+    tools: ({ username }) => researcherTools(username),
   },
   {
     id: "builtin-reading-companion",

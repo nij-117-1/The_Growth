@@ -19,8 +19,8 @@ export type Dish = DishInput & { id: string; day: string };
 
 /** The first cooking time named in a step, in minutes, or null. "10-12 minutes" gives 10, so you check early. */
 export function stepMinutes(step: string): number | null {
-  const match = /(\d+)(?:\s*(?:-|–|to)\s*\d+)?\s*(hours?|hrs?|minutes?|mins?)\b/i.exec(step);
+  const match = /(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(hours?|hrs?|minutes?|mins?)\b/i.exec(step);
   if (!match) return null;
-  const minutes = Number(match[1]) * (match[2].toLowerCase().startsWith("h") ? 60 : 1);
+  const minutes = Math.round(Number(match[1]) * (match[2].toLowerCase().startsWith("h") ? 60 : 1));
   return minutes > 0 && minutes <= 600 ? minutes : null;
 }

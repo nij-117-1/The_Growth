@@ -16,14 +16,14 @@ import { FeedError } from "../lib/safe-get";
 /** Upper bound on the merged stream sent to the browser. */
 const MAX_MERGED = 500;
 
-async function requireFeed(id: string): Promise<RssFeedConfig> {
-  const feed = (await readFeeds()).find((item) => item.id === id);
+async function requireFeed(username: string, id: string): Promise<RssFeedConfig> {
+  const feed = (await readFeeds(username)).find((item) => item.id === id);
   if (!feed) throw new FeedError("This feed no longer exists. Reload the page.");
   return feed;
 }
 
-async function fetchMerged(bypassCache: boolean): Promise<RssFetchResult> {
-  const enabled = (await readFeeds()).filter((feed) => feed.enabled);
+async function fetchMerged(username: string, bypassCache: boolean): Promise<RssFetchResult> {
+  const enabled = (await readFeeds(username)).filter((feed) => feed.enabled);
   const failed: string[] = [];
   const results = await Promise.all(
     enabled.map(async (feed) => {
@@ -55,26 +55,26 @@ async function fetchMerged(bypassCache: boolean): Promise<RssFetchResult> {
 
 /** Fetches a single feed by id, serving from the TTL cache when possible. */
 export async function fetchFeedAction(id: string): Promise<RssActionResult<RssFetchResult>> {
-  await validateIdentity();
-  return toResult(async () => fetchFeed(await requireFeed(id)));
+  const { username } = await validateIdentity();
+  return toResult(async () => fetchFeed(await requireFeed(username, id)));
 }
 
 /** Forces a live refetch of a single feed. A failure keeps the cached copy. */
 export async function refreshFeedAction(id: string): Promise<RssActionResult<RssFetchResult>> {
-  await validateIdentity();
-  return toResult(async () => fetchFeed(await requireFeed(id), true));
+  const { username } = await validateIdentity();
+  return toResult(async () => fetchFeed(await requireFeed(username, id), true));
 }
 
 /** Fetches and merges items from every enabled feed. */
 export async function fetchAllFeedsAction(): Promise<RssActionResult<RssFetchResult>> {
-  await validateIdentity();
-  return toResult(() => fetchMerged(false));
+  const { username } = await validateIdentity();
+  return toResult(() => fetchMerged(username, false));
 }
 
 /** Forces a live refetch of every enabled feed, then returns the merged stream. */
 export async function refreshAllFeedsAction(): Promise<RssActionResult<RssFetchResult>> {
-  await validateIdentity();
-  return toResult(() => fetchMerged(true));
+  const { username } = await validateIdentity();
+  return toResult(() => fetchMerged(username, true));
 }
 
 /** Loads a raw address (form preview) without saving or caching anything. */

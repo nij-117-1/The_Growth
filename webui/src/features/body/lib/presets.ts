@@ -26,9 +26,9 @@ const MORE = ["Back of thigh, left", "Back of thigh, right", "Hip stretch, left"
 const EXTRA = ["Seated twist, right", "Side bend, left", "Side bend, right", "Ankle circles", "Wrist stretch", "Child's pose or seated fold", "Deep squat hold with support"];
 
 export const PRESETS: BodyPreset[] = [
-  holds("mobility-5", "Stretch, 5 minutes", SHORT),
-  holds("mobility-10", "Stretch, 10 minutes", [...SHORT, ...MORE]),
-  holds("mobility-15", "Stretch, 15 minutes", [...SHORT, ...MORE, ...EXTRA]),
+  holds("mobility-5", "Stretch, about 5 minutes", SHORT),
+  holds("mobility-10", "Stretch, about 10 minutes", [...SHORT, ...MORE]),
+  holds("mobility-15", "Stretch, about 15 minutes", [...SHORT, ...MORE, ...EXTRA]),
   {
     id: "strength",
     label: "Strength circuit, 2 rounds",

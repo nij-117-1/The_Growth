@@ -12,13 +12,14 @@ import { readState } from "./store";
 const STANDALONE: MasterSubjectScope = { activeId: "boxing-coach", legacyId: null };
 
 /**
- * Where coach progress lives: under the active subject when it already holds some (saved before the
- * coach worked without a subject), otherwise on its own, so no study subject is needed.
+ * Where coach progress lives. Without a subject it uses the shared standalone record. The oldest
+ * subject owns that record (untagged data from before subjects existed belongs to it). Every other
+ * subject keeps its own record, so progress never shows under a different subject.
  */
 export async function coachScope(username: string, scope: MasterSubjectScope): Promise<MasterSubjectScope> {
+  void username;
   if (!scope.activeId) return STANDALONE;
-  const own = await readState(username, scope);
-  return own.plan || Object.keys(own.progress).length ? scope : STANDALONE;
+  return scope.activeId === scope.legacyId ? STANDALONE : scope;
 }
 
 export async function loadMartialArtsData(username: string, clientToday?: unknown): Promise<MartialArtsData> {

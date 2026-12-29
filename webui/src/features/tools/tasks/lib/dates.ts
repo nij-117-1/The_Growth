@@ -4,8 +4,12 @@
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** True for a YYYY-MM-DD string that is a real calendar day. Rejects 2027-02-30, which Date would roll over. */
 export function isDateKey(value: unknown): value is string {
-  return typeof value === "string" && DATE_PATTERN.test(value);
+  if (typeof value !== "string" || !DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 export function dateKey(date: Date): string {

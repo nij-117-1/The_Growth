@@ -16,7 +16,8 @@ test("grading covers each outcome", () => {
   assert.equal(grade(proven, "Proven", [0, 1, 2]), "extra-pins");
   assert.equal(grade(proven, "Likely", [0, 2]), "too-cautious");
   assert.equal(grade({ ...proven, verdict: "Not shown", proof: [] }, "Likely", []), "too-far");
-  assert.equal(grade({ ...proven, verdict: "Not shown", proof: [] }, "Not shown", [1]), "clean");
+  assert.equal(grade({ ...proven, verdict: "Not shown", proof: [] }, "Not shown", [1]), "extra-pins");
+  assert.equal(grade({ ...proven, verdict: "Not shown", proof: [] }, "Not shown", []), "clean");
 });
 
 test("unusable answer keys are dropped and scrap numbers become indexes", () => {

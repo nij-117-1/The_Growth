@@ -77,7 +77,10 @@ function parseStartDate(value: string): { year: number; month: number; day: numb
 
 /** The calendar day `offsetDays` after start, or `months` months after start when given. */
 function dayAt(start: { year: number; month: number; day: number }, offsetDays: number, months = 0): string {
-  const date = new Date(Date.UTC(start.year, start.month - 1 + months, start.day + offsetDays));
+  // Clamp to the last day of the target month, so 31 January + 1 month is 28 February, not 3 March.
+  const targetMonth = start.month - 1 + months;
+  const lastDay = new Date(Date.UTC(start.year, targetMonth + 1, 0)).getUTCDate();
+  const date = new Date(Date.UTC(start.year, targetMonth, Math.min(start.day, lastDay) + offsetDays));
   return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
 }
 

@@ -59,7 +59,7 @@ export function revealZeroWidth(text: string): string | null {
   const match = new RegExp(`${MARK}([${ZERO}${ONE}]*)${MARK}`).exec(text);
   if (!match) return null;
   const hidden = match[1];
-  if (hidden.length % 8 !== 0) return null;
+  if (hidden.length === 0 || hidden.length % 8 !== 0) return null;
   const bits = Array.from(hidden, (char) => (char === ONE ? 1 : 0));
   return decodeUtf8(bitsToBytes(bits));
 }
@@ -101,7 +101,7 @@ export function revealWhitespace(text: string): string | null {
   }
   if (bits.length < 8) return null;
   const length = bitsToBytes(bits.slice(0, 8))[0];
-  if (bits.length < 8 + length * 8) return null;
+  if (length === 0 || bits.length < 8 + length * 8) return null;
   return decodeUtf8(bitsToBytes(bits.slice(8, 8 + length * 8)));
 }
 

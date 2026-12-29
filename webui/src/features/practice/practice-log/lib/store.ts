@@ -30,11 +30,9 @@ export async function updateSessions(
     const list = Array.isArray(stored) ? stored : [];
     const parsed = list.map((raw) => ({ raw, session: normalizeSession(raw) }));
     const outside = parsed.filter((p) => !p.session || !inMasterSubjectScope(p.session, scope)).map((p) => p.raw);
-    const outsideIds = new Set(parsed.filter((p) => p.session && !inMasterSubjectScope(p.session, scope)).map((p) => p.session!.id));
     const inside = parsed.flatMap((p) => (p.session && inMasterSubjectScope(p.session, scope) ? [p.session] : []));
-    const next = change(inside)
-      .filter((s) => !outsideIds.has(s.id))
-      .map((s) => ({ ...s, masterSubjectId: s.masterSubjectId ?? activeId }));
+    // Ids only need to be unique within a subject, so a session saved under another subject may share an id.
+    const next = change(inside).map((s) => ({ ...s, masterSubjectId: s.masterSubjectId ?? activeId }));
     return [...outside, ...next];
   });
 }

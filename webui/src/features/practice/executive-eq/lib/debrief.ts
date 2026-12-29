@@ -63,7 +63,7 @@ export function summarizeDebrief(reviews: readonly GradedReview[]): Debrief {
 /** The conversation and grades as Markdown, for copying out of the page. */
 export function transcriptMarkdown(session: ExecutiveEqSession): string {
   const { scenario, chatHistory, grades } = session;
-  const npcName = scenario.npc_profile.name ?? "NPC";
+  const npcName = scenario.npc_profile.name || "NPC";
   const npcTitle = scenario.npc_profile.title;
 
   const lines: string[] = [

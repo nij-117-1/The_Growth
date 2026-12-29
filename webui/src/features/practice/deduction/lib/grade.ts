@@ -31,7 +31,8 @@ export function grade(claim: Claim, pick: Verdict, pins: readonly number[]): Out
   const gap = VERDICTS.indexOf(pick) - VERDICTS.indexOf(claim.verdict);
   if (gap < 0) return "too-far";
   if (gap > 0) return "too-cautious";
-  if (claim.verdict === "Not shown") return "clean";
+  // "Not shown" has no proof, so any pinned scrap is an extra pin.
+  if (claim.verdict === "Not shown") return pins.length ? "extra-pins" : "clean";
   if (!claim.proof.every((i) => pins.includes(i))) return "missing-proof";
   return pins.some((i) => !claim.proof.includes(i)) ? "extra-pins" : "clean";
 }

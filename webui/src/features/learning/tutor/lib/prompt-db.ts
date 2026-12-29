@@ -118,7 +118,8 @@ export async function duplicatePromptInStore(name: string): Promise<PromptRespon
   const source = await readPromptFile(name);
   if (!source) throw new Error("Prompt not found.");
 
-  const base = `${name}-copy`.slice(0, 180);
+  // Shorten the original name, not the suffix, so the copy keeps its "-copy" marker.
+  const base = `${name.slice(0, 180 - "-copy".length)}-copy`;
   let candidate = base;
   for (let n = 2; await promptFileExists(candidate); n++) {
     candidate = `${base}-${n}`;

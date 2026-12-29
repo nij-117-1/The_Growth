@@ -1,7 +1,7 @@
 /** Per-user storage. The username must come from validateIdentity(). */
 import "server-only";
 import { updateDayLogs } from "@/features/path/lib/store";
-import { saveLog } from "@/features/path/recovery/lib/recovery";
+import { isEmptyLog, saveLog } from "@/features/path/recovery/lib/recovery";
 import type { DayLog } from "@/features/path/types";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import type { BodyDoc } from "../types";
@@ -29,6 +29,20 @@ export async function patchDayLog(username: string, date: string, today: string,
     await updateDayLogs(username, (logs) => {
       const found = logs.find((log) => log.date === date) ?? { ...BLANK, date };
       return saveLog(logs, { ...found, ...patch(found) }, today);
+    });
+  } catch (error) {
+    console.error("[body] Could not update the recovery log:", error);
+  }
+}
+
+/** Takes back the sleep copied into the recovery log for a day, when that night is deleted. Never throws. */
+export async function clearDaySleep(username: string, date: string, today: string): Promise<void> {
+  try {
+    await updateDayLogs(username, (logs) => {
+      const found = logs.find((log) => log.date === date);
+      if (!found) return logs;
+      const next = { ...found, sleepHours: null };
+      return isEmptyLog(next) ? logs.filter((log) => log.date !== date) : saveLog(logs, next, today);
     });
   } catch (error) {
     console.error("[body] Could not update the recovery log:", error);

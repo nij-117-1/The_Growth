@@ -1,5 +1,5 @@
 /** Checks what the learner typed against the generated value. Pure. */
-import type { Value } from "./values";
+import { DECIMAL_CURRENCIES, type Value } from "./values";
 
 export interface Answer {
   text: string;
@@ -51,7 +51,7 @@ export function isRight(value: Value, answer: Answer): boolean {
     case "number":
       return parseAmount(answer.text, false) === value.n;
     case "price":
-      return parseAmount(answer.text, !Number.isInteger(value.amount)) === value.amount;
+      return parseAmount(answer.text, DECIMAL_CURRENCIES.has(value.currency) || !Number.isInteger(value.amount)) === value.amount;
     case "time":
       return timeMatches(answer.text, value.hour, value.minute);
     case "date":

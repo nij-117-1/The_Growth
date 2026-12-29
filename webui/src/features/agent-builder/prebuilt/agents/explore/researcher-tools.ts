@@ -29,7 +29,7 @@ async function webSearch(query: string, time_range: SearchRequest["time_range"])
   return page.results.map((r) => ({ title: clip(r.title, 200), url: r.url, snippet: clip(r.snippet, 400) }));
 }
 
-export function researcherTools() {
+export function researcherTools(username: string) {
   return {
     web_search: readTool({
       id: "web_search",
@@ -95,7 +95,7 @@ export function researcherTools() {
       description: "List the RSS feeds saved in the app.",
       input: z.object({}),
       run: async () => ({
-        feeds: (await readFeeds()).filter((f) => f.enabled).map((f) => ({ id: f.id, name: f.name, category: f.category })),
+        feeds: (await readFeeds(username)).filter((f) => f.enabled).map((f) => ({ id: f.id, name: f.name, category: f.category })),
       }),
     }),
     rss_latest_items: readTool({
@@ -107,7 +107,7 @@ export function researcherTools() {
         limit: z.number().int().min(1).max(20).default(10).describe("How many posts"),
       }),
       run: async ({ feed_id, query, limit }) => {
-        const enabled = (await readFeeds()).filter((f) => f.enabled);
+        const enabled = (await readFeeds(username)).filter((f) => f.enabled);
         const chosen = feed_id ? enabled.filter((f) => f.id === feed_id) : enabled.slice(0, 20);
         if (feed_id && !chosen.length) throw new Error("No saved feed has that id.");
         const failed: string[] = [];
