@@ -34,6 +34,7 @@ const KEYWORDS: Record<string, string> = {
   riddle: "logic brain",
   battleground: "strategy pressure decision",
   "foresight-trainer": "consequences planning decision",
+  deduction: "deduction evidence reasoning detective",
   "guess-game": "questions deduction fun",
   "observation-trainer": "attention detail memory picture",
   simulator: "role play scenario environment",

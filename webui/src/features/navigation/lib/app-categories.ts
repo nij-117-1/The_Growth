@@ -28,6 +28,7 @@ export const APP_CATEGORIES: readonly Category[] = [
       Practise: [
         "/think/session", "/think/riddle", "/think/codes", "/think/codes/signals", "/think/observation-trainer",
         "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/guess-game", "/think/focus-session",
+        "/think/deduction",
       ],
     },
   },

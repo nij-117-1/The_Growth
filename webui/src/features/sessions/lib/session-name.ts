@@ -103,6 +103,8 @@ const SOURCES: Array<[key: string, read: (value: unknown) => string | null]> = [
   ["practice.foresight-trainer.session.v3", (v) => first(asObject(asObject(v).scenario).theme)],
   ["practice.guess-game.form.v1", (v) => submitted(v, (form) => [form.vocabulary_theme])],
   ["practice.guess-game.session.v1", (v) => first(asObject(v).category)],
+  // The case title, which gives no answer away.
+  ["practice.deduction.game.v1", (v) => first(asObject(asObject(v).data).title)],
   ["practice.puzzle.form.v1", (v) => submitted(v, (form) => [form.field_of_interest])],
   ["practice.puzzle.round.v3", (v) => first(asObject(asObject(v).settings).target_domain)],
   ["practice.riddle.form.v1", (v) => submitted(v, (form) => [form.field_of_interest])],

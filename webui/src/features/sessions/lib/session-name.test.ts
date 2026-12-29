@@ -39,4 +39,7 @@ assert.equal(
 );
 assert.equal(deriveSessionName({ "practice.debate.session.v2": "not json" }), null);
 
+// Case File: the case title names the session.
+assert.equal(deriveSessionName(data("practice.deduction.game.v1", { data: { title: "The blue pot" } })), "The blue pot");
+
 console.log("session-name: ok");

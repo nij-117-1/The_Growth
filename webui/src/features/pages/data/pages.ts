@@ -288,6 +288,14 @@ export const pages: Page[] = [
     tags: ["practice", "foresight", "decision", "strategy", "education"]
   },
   {
+    id: "deduction",
+    title: "Case File",
+    description: "Train deduction: judge what cluttered evidence really shows, and pin your proof.",
+    href: "/think/deduction",
+    category: "Practice",
+    tags: ["practice", "deduction", "reasoning", "evidence", "logic", "detective"]
+  },
+  {
     id: "guess-game",
     title: "Guess Game",
     description: "Train deductive thinking: narrow down a hidden answer with yes/no questions and clues.",
