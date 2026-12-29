@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: python-split-large-files
 description: Splits large or tangled Python files into smaller, focused modules (config, models, services, utils) while preserving behavior, public imports, and test patch targets. Handles circular imports, string references to module paths, and compatibility shims. Use when a Python file is too long, mixes responsibilities, or must be decomposed into a package. This is the Python-specific supplement to code-split-and-standardise; formatting, typing, and lint cleanup belong to python-standardise-code.
 ---

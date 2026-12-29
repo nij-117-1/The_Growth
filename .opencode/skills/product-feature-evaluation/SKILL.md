@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: product-feature-evaluation
 description: Evaluates a product, page, or feature of any app or website and gives prioritized suggestions to improve usability, functionality, UI/UX, and new upgrades. Use when the user asks to review, audit, critique, or evaluate a feature or page, asks "what should we improve", "what is missing", "how can this be better for users", wants usability or UX suggestions, a feature gap analysis, a product roadmap idea list, or an upgrade proposal, even if they do not say "evaluation".
 ---
@@ -76,6 +77,6 @@ Reference code as `path/to/file.tsx:line` so findings are clickable.
 
 ## Related skills
 - `user-empathy-experience` for the human side: user feelings, motivation, expectations, and features that make the user's life easier
-- `product-capability-design` for what capabilities and sub-features the product should have, a capability review, and what to build in the next phase
+- `feature-check` for what capabilities and sub-features the product should have, a capability review, and what to build in the next phase
 - `ui-ux-design-review` for building or fixing the screens you recommend changing
 - `eu-compliance-review` for privacy, consent, and AI-transparency issues

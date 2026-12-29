@@ -1,6 +1,7 @@
 /**
- * The page where an agent is built: the form on the left and a live test beside it (tabs on
- * small screens; on phones the tabs stick under the navbar and the test fills the screen). Saves through saveAgentAction. API keys and tool tokens never reach the
+ * The page where an agent is built: the form, split into tabs, and a live test beside it. On
+ * small screens the test is one more tab, and on phones it fills the screen. Every tab stays
+ * mounted, so hidden fields are still saved. Saves through saveAgentAction. API keys and tool tokens never reach the
  * browser, so blank secrets keep the saved ones.
  */
 "use client";
@@ -19,9 +20,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FormSection } from "@/components/ui/form-layout";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { SHARED_PROFILE_ID, SHARED_PROFILE_NAME, type AiProfileView } from "@/features/ai/types";
 import { chatHeightRef } from "@/hooks/usePhoneViewport";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
@@ -79,8 +80,34 @@ function starterList(text: string) {
   return text.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 4);
 }
 
-function Panel({ children }: { children: ReactNode }) {
-  return <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">{children}</div>;
+const SECTIONS = [
+  { id: "setup", label: "Setup" },
+  { id: "opening", label: "Opening" },
+  { id: "abilities", label: "Abilities" },
+  { id: "tools", label: "Tools" },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** One tab's fields. Hidden rather than removed, so nothing typed in it is lost. */
+function Panel({ id, open, children }: { id: SectionId; open: boolean; children: ReactNode }) {
+  return (
+    <section id={`agent-${id}`} aria-label={SECTIONS.find((section) => section.id === id)?.label} hidden={!open} className="min-w-0 space-y-5 rounded-xl border bg-card p-4 sm:p-5">
+      {children}
+    </section>
+  );
+}
+
+function SwitchRow({ label, help, checked, disabled, onChange }: { label: string; help: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3 text-sm has-disabled:cursor-default">
+      <span className="min-w-0">
+        <span className="block font-medium">{label}</span>
+        <span className="block text-muted-foreground">{help}</span>
+      </span>
+      <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} aria-label={label} />
+    </label>
+  );
 }
 
 export function AgentEditor({ agent, seed, candidates, models, prompts, skillLibrary, profileChanged }: AgentEditorProps) {
@@ -107,20 +134,23 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const [dirty, setDirty] = useState(Boolean(seed));
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [tab, setTab] = useState<"build" | "test">("build");
+  const [section, setSection] = useState<SectionId>("setup");
+  // Only matters below the large breakpoint, where the test is not beside the form.
+  const [testing, setTesting] = useState(false);
+  const [serverCount, setServerCount] = useState(agent?.mcpServers.length ?? 0);
   const hasTools = (agent?.mcpServers.length ?? 0) > 0;
-  const hasAbilities = hasTools || skills.length > 0 || subAgentIds.length > 0;
   const hasChoices = models.profiles.length > 0 || models.sharedConfigured;
   useUnsavedGuard(dirty && !pending);
   const buildScroll = useRef(0);
 
-  /** On phones each tab is its own screen: Test opens at the top, Configure where it was left. */
-  function showTab(next: "build" | "test") {
-    if (next === tab) return;
+  /** On phones each tab is its own screen: it opens at the top, the form where it was left. */
+  function show(next: SectionId | "test") {
     const phone = window.matchMedia("(max-width: 767.98px)").matches;
-    if (phone && tab === "build") buildScroll.current = window.scrollY;
-    setTab(next);
-    if (phone) requestAnimationFrame(() => window.scrollTo(0, next === "test" ? 0 : buildScroll.current));
+    if (phone && !testing) buildScroll.current = window.scrollY;
+    const back = testing && next === section;
+    setTesting(next === "test");
+    if (next !== "test") setSection(next);
+    if (phone) requestAnimationFrame(() => window.scrollTo(0, next === "test" ? 0 : back ? buildScroll.current : 0));
   }
 
   const errors = {
@@ -147,7 +177,8 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     setSaveError("");
     const missing = !name.trim() ? "agent-name" : !profileId ? "agent-model-profile" : !instructions.trim() ? "agent-instructions" : "";
     if (missing) {
-      setTab("build");
+      setSection("setup");
+      setTesting(false);
       setSaveError("Fill in the marked fields to save.");
       requestAnimationFrame(() => document.getElementById(missing)?.focus());
       return;
@@ -204,9 +235,17 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
 
   const skipped = [hasTools ? "tools" : "", subAgentIds.length ? "sub-agents" : "", memory ? "memory" : "", canvas ? "canvas" : "", cardsOn ? "cards" : ""].filter(Boolean);
 
+  // What each tab holds, so nothing switched on is hidden out of sight.
+  const counts: Record<SectionId, number> = {
+    setup: 0,
+    opening: starterList(starters).length + startForm.length,
+    abilities: (persona ? [persona] : [memory, profile, dashboard, canvas, cardsOn, chatRoomEligible]).filter(Boolean).length,
+    tools: persona ? 0 : serverCount + skills.length + subAgentIds.length,
+  };
+
   return (
     <div className="space-y-4">
-      <div className={cn("flex flex-wrap items-center justify-between gap-2 max-md:flex-nowrap", tab === "test" && "max-md:hidden")}>
+      <div className={cn("flex flex-wrap items-center justify-between gap-2 max-md:flex-nowrap", testing && "max-md:hidden")}>
         <div className="min-w-0">
           {/* Phones have the breadcrumb for this. */}
           <Link href="/agent-builder/setup" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:hidden md:min-h-6">
@@ -225,20 +264,34 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
         )}
       </div>
 
-      <div className="max-md:sticky max-md:top-(--navbar-height) max-md:z-20 max-md:-mx-4 max-md:bg-background max-md:px-4 max-md:py-2 lg:hidden">
-        <div className="grid grid-cols-2 gap-1 rounded-lg border p-1" role="group" aria-label="View">
-          {(["build", "test"] as const).map((value) => (
-            <Button key={value} type="button" variant={tab === value ? "secondary" : "ghost"} className="h-11 md:h-9" aria-pressed={tab === value} onClick={() => showTab(value)}>
-              {value === "build" ? "Configure" : "Test"}
-            </Button>
-          ))}
+      <nav aria-label="Agent settings" className="sticky top-(--navbar-height) z-20 border-b bg-background max-md:-mx-4 max-md:px-2">
+        <div className="flex gap-1 overflow-x-auto">
+          {[...SECTIONS, { id: "test", label: "Test" } as const].map(({ id, label }) => {
+            const isTest = id === "test";
+            const count = isTest ? 0 : counts[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={(isTest ? testing : section === id && !testing) ? "page" : undefined}
+                onClick={() => show(id)}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-md:flex-1 max-md:px-1",
+                  isTest ? "lg:hidden" : section === id && "lg:border-primary lg:text-foreground",
+                  (isTest ? testing : section === id && !testing) && "border-primary text-foreground",
+                )}
+              >
+                {label}
+                {count > 0 && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{count}</span>}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </nav>
 
       <div className="grid items-start gap-6 max-md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
-        <form onSubmit={onSubmit} noValidate className={cn("min-w-0 space-y-4 max-md:[&_:is(input,textarea)]:scroll-mt-36 max-md:[&_:is(input,textarea)]:scroll-mb-32", tab === "test" && "hidden lg:block")}>
-          <Panel>
-            <FormSection title="1. What is it?">
+        <form onSubmit={onSubmit} noValidate className={cn("min-w-0 space-y-4 [&_:is(input,textarea)]:scroll-mt-36 max-md:[&_:is(input,textarea)]:scroll-mb-32", testing && "hidden lg:block")}>
+          <Panel id="setup" open={section === "setup"}>
               <div className="grid gap-4 *:min-w-0 max-md:grid-cols-1 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="agent-name">Name</Label>
@@ -281,12 +334,9 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                   {profileChanged && profileId === KEEP_CURRENT_MODEL && (
                     <p className="text-xs text-amber-700 dark:text-amber-400">This agent&apos;s profile changed. Pick it again and save to use the new settings.</p>
                   )}
-                  <details className="text-xs text-muted-foreground">
-                    <summary className="min-h-11 cursor-pointer content-center md:min-h-0">How model profiles work</summary>
-                    <p>
-                      The agent copies the profile&apos;s model, address, and key when you save. Later profile edits do not change it until you pick the profile again and save. Messages, instructions, and tool results go to that provider.
-                    </p>
-                  </details>
+                  <p className="text-xs text-muted-foreground">
+                    Copied when you save, with its key. After editing a profile, pick it again. Chats go to that provider.
+                  </p>
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -299,11 +349,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                   className="h-11 text-base md:h-9 md:text-sm"
                 />
               </div>
-            </FormSection>
-          </Panel>
-
-          <Panel>
-            <FormSection title="2. What should it do?">
+              <hr />
               {!instructions.trim() && (
                 <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2">
                   <span className="text-xs text-muted-foreground max-md:col-span-2">Start from:</span>
@@ -348,6 +394,9 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                 name={name}
                 description={description}
               />
+          </Panel>
+
+          <Panel id="opening" open={section === "opening"}>
               <div className="space-y-1.5">
                 <Label htmlFor="agent-starters">Example questions (optional)</Label>
                 <VoiceTextarea
@@ -360,93 +409,69 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                 <p className="text-xs text-muted-foreground">One per line, up to four. People see them on an empty chat, and you can click them in the test.</p>
               </div>
               <StartFormField value={startForm} onChange={edit(setStartForm)} />
-            </FormSection>
           </Panel>
 
-          <Panel>
-            <FormSection title="3. Extra abilities (optional)" description="Memory, tools, skills, and helpers. A simple agent needs none." collapsible defaultOpen={hasAbilities || memory || profile || dashboard || canvas || cardsOn || persona || chatRoomEligible}>
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Chat rooms</legend>
-                <label className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
-                  <input type="checkbox" checked={chatRoomEligible || persona} disabled={persona} onChange={(event) => edit(setChatRoomEligible)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">Can join chat rooms</span>
-                    <span className="block text-muted-foreground">Lets you pick this agent when you start a room with several agents. It talks only in rooms and gets no tools there.</span>
-                  </span>
-                </label>
-                <label className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
-                  <input type="checkbox" checked={persona} onChange={(event) => edit(setPersona)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">Persona (talk only)</span>
-                    <span className="block text-muted-foreground">An agent for conversation only, in chat and in rooms. It has no tools, memory, skills, canvas, cards, or helpers, and turning this on clears them when you save.</span>
-                  </span>
-                </label>
-              </fieldset>
+          <Panel id="abilities" open={section === "abilities"}>
+            <div className="divide-y">
+              <SwitchRow label="Talk only (persona)" help="Conversation only. Saving clears tools, skills, helpers, memory, canvas, and cards." checked={persona} onChange={edit(setPersona)} />
+              <SwitchRow
+                label="Can join chat rooms"
+                help="Pick it when starting a room with several agents. It gets no tools there."
+                checked={chatRoomEligible || persona}
+                disabled={persona}
+                onChange={edit(setChatRoomEligible)}
+              />
+              {!persona &&
+                [
+                  { label: "Memory", help: "Keeps notes about each user. They can see, edit, and turn it off.", on: memory, set: setMemory },
+                  { label: "Profile", help: "Reads and updates the user's shared profile, which can reach this agent's tools.", on: profile, set: setProfile },
+                  { label: "Dashboard", help: "Posts topics to the user's shared dashboard and acts on them.", on: dashboard, set: setDashboard },
+                  { label: "Canvas", help: "A document beside the chat that you both edit. Needs a model with tool calling.", on: canvas, set: setCanvas },
+                  { label: "Cards", help: "Shows answers as cards you define. Needs a model with tool calling.", on: cardsOn, set: setCardsOn },
+                ].map((ability) => <SwitchRow key={ability.label} label={ability.label} help={ability.help} checked={ability.on} onChange={edit(ability.set)} />)}
+            </div>
+            {cardsOn && !persona && (
+              <div className="space-y-2 border-t pt-4">
+                <h2 className="text-sm font-semibold">Card shapes</h2>
+                <CardsField value={cards} onChange={edit(setCards)} instructions={instructions} onInstructionsChange={edit(setInstructions)} />
+              </div>
+            )}
+          </Panel>
 
-              {!persona && [
-                { label: "Allow memory", help: "Keeps notes about each user in this agent's own files. Users can see, edit, and turn it off.", on: memory, set: setMemory },
-                { label: "Allow profile", help: "Reads and updates the user's shared profile. It can reach this agent's tools.", on: profile, set: setProfile },
-                { label: "Allow dashboard", help: "Posts topics to the user's shared dashboard and acts on them.", on: dashboard, set: setDashboard },
-                { label: "Canvas", help: "Start new chats with a canvas: a document beside the chat that the agent and the user both edit. Each chat can turn it off. The model must support tool calling.", on: canvas, set: setCanvas },
-                { label: "Cards", help: "Let the agent show its answers as cards beside the chat, in the shapes you define below. The model must support tool calling.", on: cardsOn, set: setCardsOn },
-              ].map((ability) => (
-                <label key={ability.label} className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
-                  <input type="checkbox" checked={ability.on} onChange={(event) => edit(ability.set)(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary sm:size-4" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{ability.label}</span>
-                    <span className="block text-muted-foreground">{ability.help}</span>
-                  </span>
-                </label>
-              ))}
-
-              {cardsOn && !persona && (
+          <Panel id="tools" open={section === "tools"}>
+            {persona ? (
+              <p className="text-sm text-muted-foreground">A talk-only agent has no tools. Turn that off under Abilities to add some.</p>
+            ) : (
+              <div className="divide-y *:py-5 *:first:pt-0 *:last:pb-0">
                 <div className="space-y-2">
-                  <h3 className="text-sm font-medium">Cards</h3>
-                  <CardsField value={cards} onChange={edit(setCards)} instructions={instructions} onInstructionsChange={edit(setInstructions)} />
+                  <h2 className="text-sm font-semibold">MCP servers</h2>
+                  <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} onEdit={() => setDirty(true)} onCount={setServerCount} />
                 </div>
-              )}
-
-              {!persona && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-medium">Tools (MCP servers)</h3>
-                  <McpServersField agentId={agent?.id} initial={agent?.mcpServers ?? []} onEdit={() => setDirty(true)} />
-                </div>
-              )}
-
-              {!persona && (
-                <div className="space-y-2">
-                  <h3 className="text-sm font-medium">Skills</h3>
+                  <h2 className="text-sm font-semibold">Skills</h2>
                   <SkillsField rows={skills} onChange={edit(setSkills)} library={skillLibrary} />
                 </div>
-              )}
-
-              {!persona && <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Helpers (sub-agents)</legend>
-                {candidates.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Create another agent to let this one hand work to it.</p>
-                ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {candidates.map((candidate) => (
-                      <label key={candidate.id} className="flex min-h-11 items-start gap-3 rounded-md border p-3 text-sm">
-                        <input
-                          type="checkbox"
+                <fieldset className="space-y-2">
+                  <legend className="float-left mb-2 w-full text-sm font-semibold">Helpers (sub-agents)</legend>
+                  {candidates.length === 0 ? (
+                    <p className="clear-left text-sm text-muted-foreground">Create another agent to let this one hand work to it.</p>
+                  ) : (
+                    <div className="clear-left divide-y">
+                      {candidates.map((candidate) => (
+                        <SwitchRow
+                          key={candidate.id}
+                          label={candidate.name}
+                          help={candidate.description}
                           checked={subAgentIds.includes(candidate.id)}
-                          onChange={(event) =>
-                            edit(setSubAgentIds)(event.target.checked ? [...subAgentIds, candidate.id] : subAgentIds.filter((id) => id !== candidate.id))
-                          }
-                          className="mt-1 size-5 shrink-0 accent-primary sm:size-4"
+                          onChange={(on) => edit(setSubAgentIds)(on ? [...subAgentIds, candidate.id] : subAgentIds.filter((id) => id !== candidate.id))}
                         />
-                        <span className="min-w-0">
-                          <span className="block font-medium">{candidate.name}</span>
-                          {candidate.description && <span className="block truncate text-muted-foreground">{candidate.description}</span>}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">Each helper uses its own model, tools, and approvals.</p>
-              </fieldset>}
-            </FormSection>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">Each helper uses its own model, tools, and approvals.</p>
+                </fieldset>
+              </div>
+            )}
           </Panel>
 
           <div className="sticky bottom-0 z-20 space-y-2 rounded-xl border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-sm max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:px-4">
@@ -466,8 +491,8 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
         <div
           ref={chatHeightRef}
           className={cn(
-            "h-[55svh] min-h-80 max-md:h-[calc(var(--chat-height,70svh)-1rem-env(safe-area-inset-bottom))] lg:sticky lg:top-[calc(var(--navbar-height)+1rem)] lg:block lg:h-[calc(100svh-var(--navbar-height)-10rem)] lg:min-h-96",
-            tab === "build" && "hidden",
+            "h-[55svh] min-h-80 max-md:h-[calc(var(--chat-height,70svh)-1rem-env(safe-area-inset-bottom))] lg:sticky lg:top-[calc(var(--navbar-height)+3.75rem)] lg:block lg:h-[calc(100svh-var(--navbar-height)-10rem)] lg:min-h-96",
+            !testing && "hidden",
           )}
         >
           <TestPanel

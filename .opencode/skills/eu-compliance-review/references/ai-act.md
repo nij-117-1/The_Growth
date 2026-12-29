@@ -1,10 +1,10 @@
-# Checklist I and J: AI features and accessibility
+# AI Act and AI data handling guide
 
-Use with `SKILL.md`. Re-check AI Act dates and EN 301 549 status against official sources before reporting.
+## When it applies
+A feature calls a model, stores prompts or outputs, builds embeddings or a retrieval index, or takes automated actions. If none do, mark the area Not applicable.
 
-Contents: I AI features (AI Act and GDPR), J Accessibility (EAA, EN 301 549, WCAG 2.2 AA)
-
-## I. AI features (EU AI Act and GDPR)
+## Checks
+### I. AI features (EU AI Act and GDPR)
 
 Apply this section to any feature that calls a model, stores prompts or outputs, builds embeddings or a RAG index, or takes automated actions.
 
@@ -41,9 +41,22 @@ Apply this section to any feature that calls a model, stores prompts or outputs,
 **Documentation**
 - Keep a model and data card per AI feature: purpose, data categories, providers, regions, retention, risk class, evaluation results, and known limits.
 
-## J. Accessibility (EAA, EN 301 549, WCAG 2.2 AA)
-- Target WCAG 2.2 AA. EN 301 549 V4.1.1 adopts WCAG 2.2, but the version currently cited in the Official Journal may still reference WCAG 2.1 (see "Time-sensitive facts"). State which one was used in the report.
-- The EAA has applied to covered consumer-facing products and services since 28 June 2025. Check whether this product is in scope (e-commerce, consumer banking, e-books, communications services, and similar) and whether the microenterprise exemption applies.
-- Check keyboard operation, focus visibility, contrast, form labels, error messages, and accessible cookie banner and dialogs.
-- Consent banner and privacy settings must meet the same accessibility bar as the rest of the site.
-- Provide an accessibility statement if the service is covered by the EAA.
+## How to test
+1. List every model call with its prompt, the data included, provider, region, and what is stored or traced.
+2. Use each AI feature as a new user. Is it clear before and during use that this is AI?
+3. Send a harmless marker value as personal data and follow it through prompts, logs, traces, and stores.
+4. Delete the test account or item and check that history, embeddings, and agent memory are gone.
+5. With two test accounts, try to get the assistant to reveal the other's content.
+6. Try simple prompt injection through user input and retrieved documents, including an attempt to trigger a tool.
+7. Make the provider fail or time out and see what the person is told.
+
+Test only the project's own app, with test accounts.
+
+## What counts as a pass
+- Disclosure: seen on screen or heard in the voice flow.
+- Data handling: shown by the marker test or the stored records.
+- Provider settings (training, retention, region): Pass only with the setting or contract in hand, otherwise Not checked.
+- Risk class is a reasoned proposal for counsel, not a Pass.
+
+## Needs counsel
+Risk classification, prohibited-practice questions, lawful basis, Art. 22 decisions, and DPIA sign-off.

@@ -54,6 +54,8 @@ interface McpServersFieldProps {
   initial: PublicMcpServer[];
   /** Called when the user changes anything, so the form knows it has unsaved edits. */
   onEdit?: () => void;
+  /** Told how many servers are listed. */
+  onCount?: (count: number) => void;
 }
 
 let rowCounter = 0;
@@ -94,8 +96,10 @@ function emptyRow(): Row {
   };
 }
 
-export function McpServersField({ agentId, initial, onEdit }: McpServersFieldProps) {
+export function McpServersField({ agentId, initial, onEdit, onCount }: McpServersFieldProps) {
   const [rows, setRows] = useState<Row[]>(() => initial.map(rowFromSaved));
+
+  useEffect(() => onCount?.(rows.length), [rows.length, onCount]);
 
   function updateRow(id: string, patch: (row: Row) => Partial<Row>) {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch(row) } : row)));

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: scalability-reliability-testing
 description: Plans and runs load, stress, spike, soak, and breakpoint tests on an application the user owns (local or staging), finds bottlenecks (database, CPU, memory, connections, queues, external APIs, AI/model calls), and recommends changes for horizontal scaling, resilience, and zero-downtime deployment. Includes SLO setting, capacity modelling, a readiness checklist for deploys, migrations, health checks, and failure testing. Use whenever the user asks about scalability, performance under load, stress testing, "will this handle N users", capacity planning, bottlenecks, high availability, zero downtime, rolling or blue-green deploys, autoscaling, or making the app production-ready for growth, even if they say it vaguely.
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: kubernetes-image-build
 description: Builds container images and pushes them to a registry from inside a Kubernetes cluster when no Docker daemon is available. Detects the cluster's constraints (Pod Security, registry, credentials, network), picks a daemonless builder (BuildKit rootless, Buildah, Kaniko fork, Buildpacks, ko, Jib), writes the Kubernetes Job, registry secret, and cache setup, runs it, reads the logs, and fixes failures. Use whenever the user needs to build or push an image from a cluster, pod, or CI runner without Docker, says "no docker here", "build in Kubernetes", "image build job", "kaniko", "buildah", "buildkit", or has a Dockerfile but only kubectl access.
 ---

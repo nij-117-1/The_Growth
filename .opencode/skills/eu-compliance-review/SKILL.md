@@ -9,6 +9,24 @@ Technical compliance evaluation for engineers. Produces evidence and fixes, not 
 
 > Golden rule: collect less, store less, expose less, retain less.
 
+## Choose what to validate (do this first)
+| Choice | Guide to read | Sections |
+|---|---|---|
+| GDPR: data, rights, retention, security, third parties | `references/gdpr.md` | B to H |
+| Cookies and consent | `references/eprivacy.md` | A |
+| AI Act and AI data handling | `references/ai-act.md` | I |
+| Accessibility | `references/accessibility.md` | J |
+| Other EU rules: NIS2, Data Act, Cyber Resilience Act, DSA, consumer law | `references/other-eu-regulations.md` | |
+| ISO or SOC 2 readiness (not an EU law) | `references/iso-and-certifications.md` | |
+
+- If the request names what to check ("do we need a cookie banner?"), use that and do not ask.
+- Otherwise ask one question and let the user pick several, including "Everything" and "Not sure". Use a question tool if there is one.
+- For "Not sure", work through the applicability triage and recommend the areas, with a reason for each.
+- If you cannot ask, check GDPR, cookies, AI, and accessibility as far as they apply, and say so.
+- Read only the chosen guides. Each says when it applies, what to check, how to test, and what counts as a pass.
+- If you notice a likely Critical issue outside the chosen areas, report it briefly anyway.
+- For two or more areas on a large codebase, you may give each to a separate subagent. Give it the guide, the shared inventory, and the guardrails, then merge the results and remove duplicates.
+
 ## Scope
 Detect the project's stack first (look at `package.json`, `pyproject.toml`, `go.mod`, `pom.xml`, `Dockerfile`, `docker-compose.yml`, framework folders) and review whichever of these exist:
 - Front end (web pages, SPA, or mobile web view): consent, cookies and browser storage, trackers, privacy notice, forms, accessibility.
@@ -25,8 +43,8 @@ Rules and dates in this area change. Before stating any date or status, check th
 - **EN 301 549 V4.1.1** was published in September 2026 and aligns web clauses with WCAG 2.2. Presumption of conformity starts once it is cited in the Official Journal; check whether that has happened.
 If you cannot confirm, say "not verified" rather than repeating these.
 
-## Applicability triage (do this first)
-Which rules apply depends on who runs the product and who uses it. Infer from the repo and README where you can; ask the user only for what you cannot infer, in one short batch:
+## Applicability triage
+Ask only what the chosen areas need. Which rules apply depends on who runs the product and who uses it. Infer from the repo and README where you can; ask the user only for what you cannot infer, in one short batch:
 1. Who are the users: private individuals, employees of customer companies, minors?
 2. Is it offered to customers as a hosted service (SaaS), shipped as software, or used internally only?
 3. Where is it hosted, and where are the users (EU, UK, US, elsewhere)?
@@ -52,9 +70,8 @@ Then map the answers to consequences (confirm each in the report, do not just as
 | Software, including AI, supplied to the EU market | The Product Liability Directive applies. |
 
 Then:
-- Always run sections A to J.
-- Open `references/other-eu-regulations.md` for NIS2, Data Act, Cyber Resilience Act, Digital Services Act, product liability, consumer law, transfer status, and the sector-rules check. Report each as Applies, Likely not, or Unknown.
-- Open `references/iso-and-certifications.md` only when the user asks about ISO or SOC 2, or answer 7 is yes. It gives readiness mapping, not certification.
+- When `references/other-eu-regulations.md` is chosen, report each regime as Applies, Likely not, or Unknown. Its sector-rules check and transfer status are also worth reading for GDPR and AI reviews.
+- If answer 7 is yes and ISO or SOC 2 was not chosen, offer it. It gives readiness mapping, not certification.
 - If another regime such as HIPAA, CCPA/CPRA, or UK GDPR may apply, say so, mark it out of scope for this skill, and recommend counsel.
 
 ## Discover third parties and data flows
@@ -74,19 +91,13 @@ For each external party record: purpose, data sent, region, DPA or transfer mech
 ## Workflow
 
 1. **Inventory**: list every personal-data flow (forms, cookies, localStorage and sessionStorage, third-party scripts and fonts, API calls, logs, AI calls, file uploads, voice). Record purpose, legal basis, recipients, region, and retention for each in RoPA format. In code, search for `localStorage`, `sessionStorage`, `document.cookie`, `cookies()`, `fetch(` to external hosts, `console.log`, and the AI client calls.
-2. **Evaluate** each area below and score it: Pass / Partial / Fail / Not applicable. Cite the article.
-3. **Measure** when possible: run the app with an empty browser profile, check cookies and storage before any consent, check network requests on first load, and check keyboard and contrast (see `ui-ux-design-review` and `mobile-responsive-audit` for layout checks).
+2. **Evaluate** each chosen area with its guide and score each check: Pass / Partial / Fail / Not checked / Not applicable. Cite the article or criterion.
+3. **Test** as each guide says, on the running app, with test accounts and synthetic data.
 4. **Report** findings ordered by severity (Critical, High, Medium, Low) with file paths, the legal basis, and a concrete fix.
 5. **Implement** only approved fixes. Keep behaviour unchanged unless asked.
 6. **Verify**: run the project's own lint, type-check, test, and build commands (see its manifest scripts), then re-run the checks.
 
 If a dev server or browser is not available, say the findings are from code review only.
-
-## Checklists (read the relevant file before scoring)
-Always run A to J. The detailed checks live in two files so this file stays short:
-- `references/checklist-a-to-h.md`: A cookies, trackers, and consent (ePrivacy Art. 5(3), GDPR Arts. 4(11) and 7); B transparency (Arts. 12 to 14); C data minimisation and forms (Art. 5(1)(c), Art. 25); D data subject rights (Arts. 15 to 22); E retention and erasure (Art. 5(1)(e)); F logging, errors, and breach readiness (Arts. 5(1)(f), 32 to 34); G security of processing (Art. 32); H third parties, transfers, and processors (Arts. 28, 44 to 49).
-- `references/checklist-ai-and-accessibility.md`: I AI features (AI Act transparency, risk class, GDPR for AI, AI security, documentation); J accessibility (EAA, EN 301 549, WCAG 2.2 AA).
-Apply section I to any feature that calls a model, stores prompts or outputs, builds embeddings or a retrieval index, or takes automated actions.
 
 ## Report structure
 
@@ -95,6 +106,9 @@ Apply section I to any feature that calls a model, stores prompts or outputs, bu
 
 ## Summary
 <2 to 3 sentences: what was reviewed, the biggest risks, overall posture>
+
+## Coverage
+| Area | Checked / Not checked | How (run or code only) | Pass / Partial / Fail / Not checked counts |
 
 ## What I checked and how
 <browser run or code review only; date; sources checked for time-sensitive rules>
@@ -134,10 +148,10 @@ Severity guide:
 - Do not copy the app's name or private details into web search queries; search the rule, not the project.
 
 ## Output format
-Use the report structure above: summary, method, applicability, inventory, findings in the scoring table, quick fixes, items for counsel, and what was not verified. Keep it factual and evidence-based.
+Use the report structure above: summary, coverage, method, applicability, inventory, findings in the scoring table, quick fixes, items for counsel, and what was not verified. Keep it factual and evidence-based.
 
 ## Related skills
-- `security-code-review` and `pentest-self-assessment` for deeper technical security testing behind sections F and G
+- `security-code-review` and `pentest-self-assessment` for deeper technical security testing behind sections F and G, only if the user asks for a penetration test in the second case
 - `ui-ux-design-review` and `mobile-responsive-audit` for consent banner design, accessibility, and phone behavior
 - `nextjs-development`, `react-native`, and `mastra-agents` for stack-specific fixes (server-only env vars, secure storage, AI data flows)
 - `llm-form-structured-output` when personal data goes from forms to a model; `enterprise-solution-design` for governance and DPA structure

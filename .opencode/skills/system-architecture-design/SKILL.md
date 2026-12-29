@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: system-architecture-design
 description: Principal system architect for designing scalable, resilient distributed systems with capacity estimates, C4 diagrams, data models, interface contracts, ADRs, and failure-mode analysis. Scales the design to the real need and avoids complexity the numbers do not justify. Use when asked for system design, scale estimation, architecture blueprints, C4 diagrams, ADRs, or failure-mode analysis.
 ---

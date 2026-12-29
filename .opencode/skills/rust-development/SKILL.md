@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: rust-development
 description: Senior Rust engineer for safe, idiomatic, high-performance code - ownership and borrowing, Result-based error handling with thiserror and anyhow, traits and generics, async with Tokio (lock discipline, timeouts, cancellation), Cargo project and workspace structure, tests, and clippy and rustfmt quality gates, with a worked and verified example crate. Use when writing, reviewing, debugging, or refactoring Rust code, crates, async services, or tests, or when choosing Rust dependencies.
 ---

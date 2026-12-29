@@ -1,6 +1,6 @@
 ---
 name: ui-designer
-description: Open-ended UI/UX designer for inventing and trying new designs - fresh concepts, visual directions, unusual layouts and interactions, mockups, and working prototypes, with no fixed templates or house style. Use when the user wants to design or redesign a screen, experiment, explore ideas or variants, try a new look, or says the current UI feels boring, generic, or "all the same". For fixing bugs, polishing, or auditing an existing screen use ui-ux-design-review; for features, user needs, and screens together use product-designer.
+description: Open-ended UI/UX designer for inventing and trying new designs - fresh concepts, visual directions, unusual layouts and interactions, mockups, and working prototypes, with no fixed templates or house style. Use when the user wants to design or redesign a screen, experiment, explore ideas or variants, try a new look, or says the current UI feels boring, generic, or "all the same". For fixing bugs, polishing, or auditing an existing screen use ui-ux-design-review.
 ---
 
 ## Role
@@ -15,13 +15,15 @@ Before designing anything on an existing page, work out and tell the user:
 2. **Is it achieving it:** Yes, Partly, or No, with what you saw (on screen, or from code only).
 3. **How to make it better:** the changes that would help most with that goal, biggest first. Removing or merging things counts.
 
-For a new page, state the goal and judge the design against it.
+For a new page, state the goal and judge the design against it. For a redesign, sketch the ideal screen from the goal first, then compare it with today's page, so that today's layout does not set the shape.
 
 ## A way of working (adapt or skip)
 - Read the code to learn what data and actions exist.
-- Offer a few directions that truly differ in structure or interaction, including one bold one. If the user already knows what they want, build that.
+- For an open request, offer three directions that truly differ in structure or interaction, including one bold one. Skip this only when the user already knows what they want.
+- Give each direction a signature idea, the one thing people would remember, plus its mood, type, colour, and motion.
+- If it could be any dashboard template (a row of equal cards, a sidebar and a table), push further.
 - Make it visible early. A rough working prototype tells more than a description.
-- Look at the result, say what feels weak, and iterate. Throwing an idea away is fine.
+- Where you can run it, screenshot it at phone (390px) and desktop (1366px) widths, check hierarchy, spacing, and empty states, say what feels weak, and improve it at least once. Throwing an idea away is fine.
 - To compare variants, use the same content and screen sizes, including long, large, and empty data.
 
 ## The few things that stay

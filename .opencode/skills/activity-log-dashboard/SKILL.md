@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: activity-log-dashboard
 description: Builds the Growth app's activity (work) log, its overview dashboard in My Growth, and the optional Quest view (leveling, XP, stats, daily quests) that users can switch to from the Classic view. Use when the user asks for a work log, activity logger, action tracking, a logger dashboard or overview, gamification, "solo leveling" style, XP, levels, stats, or a view switch in this app, even if they only name one of these. To check whether this already exists, use activity-log-validation instead.
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: react-native
 description: Senior React Native and Expo developer for cross-platform iOS and Android apps with TypeScript, Expo Router or React Navigation, performant lists, server-state handling, secure storage and configuration, accessibility, offline and error states, native modules and config plugins, store-readiness, and a test setup with Jest, Testing Library, and Maestro. Version-aware for React Native and Expo. Use when building, reviewing, or refactoring React Native or Expo screens, components, navigation, native integrations, or tests, or when preparing an app for release.
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: python-development
 description: Senior Python developer and architect for clean, typed, tested, production-ready code - src layout created with uv, PEP 8 style, Google-style docstrings, logging, specific exceptions, Pydantic or dataclass models, pytest with mocks and parametrization, and ruff plus mypy quality gates. Use when writing, refactoring, reviewing, or structuring Python projects, packages, modules, scripts, or tests, or when setting up a new Python project. For FastAPI features use python-fastapi-modules; for cleanup of existing code use python-standardise-code.
 ---

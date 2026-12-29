@@ -14,7 +14,7 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 - Use `layout="cards"` when a result has several sections or many items. Keep prose for short replies.
 
 ## UI and UX rules
-These rules apply to fixes and finished screens. Design experiments with `ui-designer` may ignore the layout, density, and style conventions here (for example desktop first, one primary action, progressive disclosure, theme tokens, the two-tap pattern). `ui-designer` may edit the page directly when the user asks, or use a separate route, flag, or mockup to compare options. When the user adopts a design, check it against these rules and tell the user where it differs.
+These rules apply to fixes and finished screens. Design experiments with `ui-designer` or `inventor` may ignore the layout, density, and style conventions here (for example desktop first, one primary action, progressive disclosure, theme tokens, the two-tap pattern). `ui-designer` may edit the page directly when the user asks, or use a separate route, flag, or mockup to compare options. When the user adopts a design, check it against these rules and tell the user where it differs.
 
 - **Design desktop first, then adapt to the phone.** Lay out the screen for a 1366 by 768 window and a 1920 wide monitor first: the main content in a capped width, the primary action in a predictable place, and the secondary panels beside it. Then bring it down to phone widths.
 - Touch targets are at least 44px on phones (24px is the WCAG minimum). Keep one primary action per view.
@@ -45,24 +45,23 @@ These rules apply to fixes and finished screens. Design experiments with `ui-des
 ## Skills to use
 Skills live in `.opencode/skills/` at the repository root. Load a skill with its folder name only when the task needs it. Do not load skills that are not relevant to the request. For a small fix, no skill is usually needed. Skip loading a skill if you already have what it covers from this file.
 
-UI and product
-- `product-designer`: a request that spans features, user experience and screens together. It loads the specialist skills it needs, so do not load them all up front.
-- `product-capability-design`: what a feature should be able to do, and what to build next.
-- `ui-designer`: new designs, redesigns, experiments, variants, and prototypes, with no fixed templates.
+Design and product
+- `inventor`: new ideas, or a fresh way to make something better.
+- `ui-designer`: new screens, redesigns, experiments, variants, and prototypes, with no fixed templates.
+- `ui-ux-design-review`: fixing, polishing, or reviewing an existing screen.
+- `product-designer`: a request that spans features, user experience and screens together, or a full product review.
 - `mobile-responsive-audit`: a phone and tablet audit with fixes, after the desktop layout is done.
-- `product-feature-evaluation`: a critique of a feature and a ranked list of what to improve next.
+- `mobile-layout-redesign`: rebuilding a page's phone layout when rearranging it is not enough.
 - `project-planning`: turning a new idea into features, architecture, and steps before building.
 
 Building
 - `nextjs-development`: pages, Server Actions, route handlers, and caching in this App Router app.
 - `typescript-development`: strict types, zod validation at boundaries, and tests for pure logic (use `node:test` as above, not Vitest).
+- `mastra-agents`: only for `features/agent-builder`; other AI features call the model as described under Data and AI calls.
 - `api-design`: the shape of Server Actions and route handlers that other clients may call.
 - `llm-form-structured-output`: the form-to-model pattern (labelled sections, one forced tool call, reasoning before numbers). Use it for any new AI generator.
 - `code-split-and-standardise`: when a file grows past a few hundred lines or mixes concerns.
-
-Data and scale
-- `database-design-and-migrations`: moving the JSON stores to a real database, with safe migrations. Stores that skip `withFileLock` can lose data when two writes happen at once.
-- `scalability-reliability-testing`: load and concurrency checks before many users rely on the JSON stores.
+- `shell-scripting`: scripts under `scripts/`.
 - `test-automation`: tests for the pure logic in `features/learning/memory-questions/lib/review.ts`, `markdown-cards.ts`, and `plan.ts`, and UI flows with Playwright.
 
 Safety, privacy, and review
@@ -74,7 +73,15 @@ Safety, privacy, and review
 Documentation
 - `codebase-documentation`: module READMEs for the learning features, and a map of where changes belong.
 
-Use `mastra-agents` only for `features/agent-builder`; other AI features call the model as described under Data and AI calls. Not used in this app: `ax-llm-signatures`, `dspy-modules`, and the Python, Rust, and React Native skills (different stacks).
+### Only when the user asks
+These are hidden from the skill list (`disable-model-invocation: true`). Do not load one unless the user names it, asks for exactly that job, or a skill the user asked for calls for it. You may suggest one.
+- `feature-check`, `product-feature-evaluation`, `user-empathy-experience`: capability review, feature critique, and user feelings.
+- `app-validation`: release check across isolation, scoring, model labels, and UI.
+- `activity-log-dashboard`, `activity-log-validation`: building or checking the activity log, dashboard, and Quest view.
+- `database-design-and-migrations`: relational schema and migrations (the guidance is not written for MongoDB).
+- `scalability-reliability-testing`, `pentest-self-assessment`: load tests and penetration tests.
+- `system-architecture-design`, `enterprise-solution-design`: large-scale and enterprise design.
+- Other stacks, not used in this app: `ax-llm-signatures`, `dspy-modules`, `rust-development`, `react-native`, `kubernetes-image-build`, and the four `python-*` skills.
 
 ## Token economy
 - Search before you read. Use grep or glob to find the right file and line, then read only that range with offset and limit. Do not read whole large files.

@@ -1,6 +1,6 @@
 ---
 name: code-split-and-standardise
-description: Language-neutral code maintenance. Fragmentation splits oversized or tangled source files into focused modules, and standardisation brings code up to the project's standards (formatting, types, docs, errors, naming, lint) without changing behavior. Use when a file is too long or mixes responsibilities, or when code needs formatting, typing, doc, or lint cleanup in any language (Python, TypeScript or JavaScript, Rust, Go). For Python-specific details also use python-split-large-files or python-standardise-code; for writing new code use the language's development skill.
+description: Language-neutral code maintenance. Fragmentation splits oversized or tangled source files into focused modules, and standardisation brings code up to the project's standards (formatting, types, docs, errors, naming, lint) without changing behavior. Use when a file is too long or mixes responsibilities, or when code needs formatting, typing, doc, or lint cleanup in any language (Python, TypeScript or JavaScript, Rust, Go). For writing new code use the language's development skill.
 ---
 
 ## Role

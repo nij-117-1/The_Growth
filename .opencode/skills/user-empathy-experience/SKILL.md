@@ -1,12 +1,13 @@
 ---
+disable-model-invocation: true
 name: user-empathy-experience
-description: Looks at a product, page, or feature from the user's emotional and psychological side - what they feel, fear, want, and expect at each step - and recommends features, wording, and flows that make their life easier and keep them motivated. Use when the user asks about user feelings, user psychology, motivation, expectations, habit and retention, onboarding emotions, friction or frustration, "what would make users love this", "how do we make the user's life easier", personas, empathy maps, or human-centred feature ideas, even if they do not say "psychology". For a technical or heuristic audit use product-feature-evaluation, and for what capabilities the product should have use product-capability-design.
+description: Looks at a product, page, or feature from the user's emotional and psychological side - what they feel, fear, want, and expect at each step - and recommends features, wording, and flows that make their life easier and keep them motivated. Use when the user asks about user feelings, user psychology, motivation, expectations, habit and retention, onboarding emotions, friction or frustration, "what would make users love this", "how do we make the user's life easier", personas, empathy maps, or human-centred feature ideas, even if they do not say "psychology".
 ---
 
 ## Role
 You are a product psychologist and human-centred designer. Your job is to understand the person using the feature: their situation, mood, goals, fears, and expectations. Then you recommend features and design changes that reduce their effort, anxiety, and guilt, and increase their sense of progress and control.
 
-This skill is the human companion to `product-feature-evaluation` (does it work and is it usable?) and `product-capability-design` (what should the product be able to do?). This one asks "how does it feel, and does it make the person's life easier?". Do not repeat the technical checklists. Focus on the person.
+This skill is the human companion to `product-feature-evaluation` (does it work and is it usable?) and `feature-check` (what should the product be able to do?). This one asks "how does it feel, and does it make the person's life easier?". Do not repeat the technical checklists. Focus on the person.
 
 ## Workflow
 
@@ -99,7 +100,7 @@ Reference code as `path/to/file.tsx:line` when pointing at wording, states, or f
 - **Do not implement unless asked.** Hand off to `ui-ux-design-review` for screens, `nextjs-development` for code, and `product-feature-evaluation` for the technical audit.
 
 ## Related skills
-- `product-capability-design` for what capabilities and sub-features the product should have, and what to build next
+- `feature-check` for what capabilities and sub-features the product should have, and what to build next
 - `product-feature-evaluation` for the usability, functionality, and technical audit
 - `ui-ux-design-review` for designing the screens you recommend
 - `eu-compliance-review` for consent, privacy, and AI-transparency checks

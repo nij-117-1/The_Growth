@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: activity-log-validation
 description: Checks whether the Growth app really has the activity (work) log, the overview dashboard, and the Classic/Quest view switch, and reports each requirement as Pass, Partial, Missing, or Not checked with file evidence. Use when the user asks to validate, verify, audit, or check the logger, dashboard, leveling or gamification feature, asks "do we have this or not", "is it done", or "what is left", and before and after building it with activity-log-dashboard.
 ---

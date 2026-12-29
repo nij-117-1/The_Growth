@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: database-design-and-migrations
 description: Senior database engineer for relational schema design, normalization, keys and constraints, indexing, query tuning with execution plans, transactions and isolation, and safe zero-downtime migrations using expand and contract, with rollback and backfill plans. Written to be engine-aware (PostgreSQL, MySQL, SQLite) and to follow the project's ORM and migration tool. Use when designing or changing tables, writing migrations, adding indexes, fixing slow queries, or planning data backfills.
 ---

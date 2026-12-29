@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: dspy-modules
 description: Create, edit, test, and debug DSPy (Python) signatures and modules - dspy.Signature classes, Predict, ChainOfThought, ReAct, custom dspy.Module pipelines, language-model configuration (including OpenAI-compatible endpoints), typed structured outputs, testing without a model, and evaluation or optimization. Use whenever the user is writing or changing DSPy code, asks for an LLM task as "a DSPy signature or module", wants a prompt turned into a typed Python LLM component, or mentions dspy.Predict, dspy.InputField, or dspy.OutputField. For TypeScript use ax-llm-signatures instead.
 license: MIT

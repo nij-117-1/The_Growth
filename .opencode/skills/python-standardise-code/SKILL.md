@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: python-standardise-code
 description: Standardises existing Python code to PEP 8 and team conventions without changing behavior - ruff formatting and linting, type hints checked by mypy or pyright, Google-style docstrings, logging instead of print in library code, specific exceptions, Pydantic or dataclass models, and uv-based tooling with a tested pyproject configuration. Supports staged adoption for legacy code so the diff stays reviewable. Use when cleaning up, reviewing, or aligning Python code with standards, or when setting up ruff, mypy, and uv. This is the Python supplement to code-split-and-standardise; splitting files belongs to python-split-large-files.
 ---

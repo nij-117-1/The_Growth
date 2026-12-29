@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: python-fastapi-modules
 description: Builds and structures modular FastAPI services as pluggable feature modules (router, schemas, services, dependencies, exceptions, models) inside a larger app, with thin routers, HTTP-free services, domain errors mapped to responses, dependency-injected sessions and auth, and tests using TestClient and dependency overrides. Includes a Flask Blueprint mapping and a complete tested example module. Use when adding or structuring a FastAPI module, router, or endpoint, splitting a growing API into modules, or testing FastAPI routes and services.
 ---

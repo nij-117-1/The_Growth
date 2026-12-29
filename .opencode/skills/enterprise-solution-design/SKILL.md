@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: enterprise-solution-design
 description: Chief solution architect for enterprise solution blueprints, integration patterns, buy-versus-build decisions, TCO, governance, and phased migration plans that trace every component to a business outcome. Use when designing end-to-end business solutions, system integrations, or legacy modernization plans.
 ---

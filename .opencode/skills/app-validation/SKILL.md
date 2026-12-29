@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: app-validation
 description: Evaluates the Growth app (the whole app, one area, or a newly added sub-app), decides which checks apply to it, and confirms Yes, Partly, or No with file evidence for data isolation between users and between skills (master subjects such as Python), Solo Leveling style scoring (XP, levels, stats, quests) where it makes sense, whether AI pages show which LLM is used, and UI/UX on phone and desktop. Then reviews capabilities and product design. Use when the user asks to validate, confirm, evaluate, or release-check an app, after adding a new app, sub-app, or skill to the product, or asks "is it isolated", "is it multi-tenant", "can users see each other's data", "is each skill's data separate", "does it support leveling", "which model is used", or "does it work on mobile". It checks and reports; it does not fix.
 ---
@@ -113,7 +114,7 @@ Load `ui-ux-design-review` and review each app with its desktop and mobile templ
 Code reading cannot prove a layout. Anything visual stays Not checked until seen in a browser. Ask before starting the dev server (`npm run dev`, port 8010), and use test accounts.
 
 ## 6. Capability and product design review
-Do this after the checks, so advice rests on what you confirmed. Load `product-designer`; it loads `product-capability-design` and the other specialists as it needs them. Use capability design to say what each app can do today and what is missing for its real purpose, and product design to say what to improve and in what order. Do not load them again for work already done in step 5.
+Do this after the checks, so advice rests on what you confirmed. If the user asked for product advice or named `product-designer`, load it; it loads `feature-check` and the other specialists as it needs them. Use capability design to say what each app can do today and what is missing for its real purpose, and product design to say what to improve and in what order. Do not load them again for work already done in step 5.
 
 These are recommendations. They never change a Pass or a verdict. For a whole-app run, review every area briefly and go deep on at most three, agreed with the user.
 
