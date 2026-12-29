@@ -71,7 +71,7 @@ Safety, privacy, and review
 - `git-workflow-and-pr`: commits, branches, and pull requests.
 
 Documentation
-- `codebase-documentation`: module READMEs for the learning features, and a map of where changes belong.
+- `codebase-documentation`: module READMEs for the learning features, a map of where changes belong, and `dependency.md` and `setup.md` in the app folder.
 
 ### Only when the user asks
 These are hidden from the skill list (`disable-model-invocation: true`). Do not load one unless the user names it, asks for exactly that job, or a skill the user asked for calls for it. You may suggest one.
@@ -81,7 +81,7 @@ These are hidden from the skill list (`disable-model-invocation: true`). Do not 
 - `database-design-and-migrations`: relational schema and migrations (the guidance is not written for MongoDB).
 - `scalability-reliability-testing`, `pentest-self-assessment`: load tests and penetration tests.
 - `system-architecture-design`, `enterprise-solution-design`: large-scale and enterprise design.
-- Other stacks, not used in this app: `ax-llm-signatures`, `dspy-modules`, `rust-development`, `react-native`, `kubernetes-image-build`, and the four `python-*` skills.
+- Other stacks, not used in this app: `ax-llm-signatures`, `dspy-modules`, `rust-development`, `react-native`, `kubernetes-image-build`, `python-development`, `python-fastapi-modules`.
 
 ## Token economy
 - Search before you read. Use grep or glob to find the right file and line, then read only that range with offset and limit. Do not read whole large files.
