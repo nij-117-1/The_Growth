@@ -1,6 +1,6 @@
 {
   "generatedFrom": "docs/APP_LISTER.md",
-  "count": 358,
+  "count": 359,
   "entries": [
     {
       "route": "/",
@@ -721,6 +721,13 @@
       "slug": "gym",
       "specFile": "e2e/specs/gym.spec.ts",
       "user": "e2e103",
+      "role": "user"
+    },
+    {
+      "route": "/gym/edge",
+      "slug": "gym-edge",
+      "specFile": "e2e/specs/gym-edge.spec.ts",
+      "user": "e2e359",
       "role": "user"
     },
     {

@@ -1,7 +1,7 @@
 // Builds e2e/manifest.json from docs/APP_LISTER.md: one entry per unique route.
 // Each entry gets its own spec file and its own test user, so parallel runs never share data.
 // Run from test_setup/: node scripts/make-manifest.mjs
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -24,14 +24,19 @@ export function slugOf(route) {
 
 // Usernames must match ^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$, so they are short and numbered.
 // Admin routes get an admin account; everything else gets a normal one.
-const entries = routes.map((route, i) => {
+// Specs name their account, so a route keeps its number for good; new routes get the next free one.
+const previous = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")).entries : [];
+const userOf = new Map(previous.map((entry) => [entry.route, entry.user]));
+let highest = Math.max(0, ...previous.map((entry) => Number(entry.user.slice(3, 6))));
+
+const entries = routes.map((route) => {
   const slug = slugOf(route);
   const isAdminRoute = route === "/admin" || route.startsWith("/admin/");
   return {
     route,
     slug,
     specFile: `e2e/specs/${slug}.spec.ts`,
-    user: `e2e${String(i + 1).padStart(3, "0")}${isAdminRoute ? "a" : ""}`,
+    user: userOf.get(route) ?? `e2e${String(++highest).padStart(3, "0")}${isAdminRoute ? "a" : ""}`,
     role: isAdminRoute ? "admin" : "user",
   };
 });

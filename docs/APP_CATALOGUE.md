@@ -329,7 +329,7 @@ Jobs, interviews and projects.
 - **Get known** `/path/known` — Build real work and a reputation.
   - _Tabs and modes:_ My work, Ideas, My profile
 
-## Organise (1)
+## Organise (2)
 
 Practice records for a skill.
 
@@ -337,6 +337,7 @@ Practice records for a skill.
 
 - **Practice Log** `/organise/practice-log` — Log practice sessions, run a round timer, and see your weekly minutes and streaks for a physical or creative skill.
   - _Tabs and modes:_ Log, Timer, Insights
+- **The Edge** `/gym/edge` — Push one skill up a ladder of harder bars. Call your shot, beat the clock, and see which rule broke. Not yet linked from the menu.
 
 ## Personal (32)
 

@@ -245,10 +245,11 @@ Can be added to a skill's board at `/dashboard?view=skill`.
 - Get known `/path/known`
   - _Tabs and modes:_ My work, Ideas, My profile
 
-### Organise (1)
+### Organise (2)
 
 - Practice Log `/organise/practice-log`
   - _Tabs and modes:_ Log, Timer, Insights
+- The Edge `/gym/edge`
 
 ### Other (1)
 
