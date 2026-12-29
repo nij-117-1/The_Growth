@@ -1,0 +1,113 @@
+import { expect, test } from "@playwright/test";
+import { expectHealthy, watchPage } from "../support/health";
+import { signIn } from "../support/session";
+
+test.describe("/general/live-transcription", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page, "e2e094");
+  });
+
+  test("the page loads, shows its heading and the session area", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await expect(page.getByRole("heading", { name: "Live Transcription", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New session" }).first()).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the setup notice points to AI Settings, or Record is ready to use", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    // The Record button only appears inside a selected session, so open one first.
+    await page.getByRole("button", { name: "New session" }).first().click();
+    await expect(page.getByLabel("Session name")).toBeVisible();
+    const notice = page.getByText("Transcription needs a base URL, model and API key.");
+    const record = page.getByRole("button", { name: "Record", exact: true });
+    await expect(record).toBeVisible();
+    // Either transcription is not set up (notice + link) or it is set up (Record is enabled).
+    // Recording is never started here: the microphone is not available in this sandbox.
+    if (await notice.isVisible()) {
+      await expect(page.getByRole("link", { name: "Open AI Settings" })).toHaveAttribute("href", "/settings/ai");
+      await expect(record).toBeDisabled();
+    } else {
+      await expect(record).toBeEnabled();
+    }
+    await expectHealthy(page, problems);
+  });
+
+  test("New session creates a session with an empty transcript and a Session name field", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    await expect(page.getByLabel("Session name")).toHaveValue(/^Session /);
+    await expect(page.getByRole("list", { name: "Sessions" })).toBeVisible();
+    await expect(page.getByText("Press Record and say something like")).toBeVisible();
+    await expect(page.getByText("Record some speech first.")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("renaming a session shows its new name in the session list", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    const nameField = page.getByLabel("Session name");
+    await expect(nameField).toBeVisible();
+    const name = `Q3 planning ${Date.now()}`;
+    await nameField.fill(name);
+    await nameField.press("Enter");
+    await expect(page.getByRole("list", { name: "Sessions" }).getByText(name)).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("pressing Record without microphone permission shows the permission message and does not record", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    const record = page.getByRole("button", { name: "Record", exact: true });
+    await expect(page.getByLabel("Session name")).toBeVisible();
+    // Microphone is not available in this sandbox and no permission is granted, so no audio is captured.
+    test.skip(!(await record.isEnabled()), "Transcription is not set up, so Record is disabled");
+    await record.click();
+    await expect(
+      page.getByRole("alert").filter({
+        hasText: /Microphone access is blocked|could not be opened|No microphone was found|Could not start the microphone|only allows the microphone|cannot record audio/,
+      }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
+    await expect(record).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("Generate notes is shown but disabled until there is speech", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    // Not clicked: pressing it sends the transcript to an AI model.
+    const generate = page.getByRole("button", { name: "Generate notes" });
+    await expect(generate).toBeVisible();
+    await expect(generate).toBeDisabled();
+    await expectHealthy(page, problems);
+  });
+
+  test("deleting a session asks first, and cancelling keeps it", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    // Unique name: the seeded account keeps sessions between runs.
+    const name = `Keep me ${Date.now()}`;
+    await page.getByLabel("Session name").fill(name);
+    await page.getByLabel("Session name").press("Enter");
+    const list = page.getByRole("list", { name: "Sessions" });
+    await expect(list.getByText(name)).toBeVisible();
+
+    let dialogMessage = "";
+    page.once("dialog", async (dialog) => {
+      dialogMessage = dialog.message();
+      await dialog.dismiss();
+    });
+    await page.getByRole("button", { name: `Delete ${name}` }).click();
+    await expect.poll(() => dialogMessage).toContain(`Delete "${name}"`);
+    await expect(list.getByText(name)).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+});

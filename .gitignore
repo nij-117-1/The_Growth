@@ -226,3 +226,8 @@ __marimo__/
 webui/data/ai-settings.json
 webui/data/ai-settings.json.tmp
 webui/data/user-data/
+
+# Playwright test setup (test_setup/): installed packages and run output
+test_setup/node_modules/
+test_setup/test-results/
+test_setup/playwright-report/

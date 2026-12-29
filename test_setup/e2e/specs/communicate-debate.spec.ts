@@ -1,0 +1,87 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectHealthy, watchPage } from "../support/health";
+import { signIn } from "../support/session";
+
+/**
+ * Opens the page and starts a new session, so the debate setup form is shown.
+ * "Start debate" and the model-backed buttons (Suggest topics, Sharpen) are never clicked here.
+ */
+async function openSetup(page: Page): Promise<void> {
+  await page.goto("/communicate/debate");
+  const newSession = page.getByRole("button", { name: "New session" }).first();
+  await expect(newSession).toBeVisible({ timeout: 20_000 });
+  await newSession.click();
+  await expect(page.getByLabel("What do you want to argue about?")).toBeVisible({ timeout: 20_000 });
+}
+
+test.describe("/communicate/debate", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page, "e2e050");
+  });
+
+  test("the page loads and shows its heading", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/communicate/debate");
+    await expect(page.getByRole("heading", { name: "Debate Engine", exact: true }).first()).toBeVisible({ timeout: 20_000 });
+    await expectHealthy(page, problems);
+  });
+
+  test("the page opens on the session list with New session enabled", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/communicate/debate");
+    await expect(page.getByRole("heading", { name: "Your debate sessions" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "New session" }).first()).toBeEnabled();
+    await expectHealthy(page, problems);
+  });
+
+  test("a new session shows the setup form with the side choices and Start debate", async ({ page }) => {
+    const problems = watchPage(page);
+    await openSetup(page);
+    await expect(page.getByText("Your side", { exact: true })).toBeVisible();
+    await expect(page.getByText("For", { exact: true })).toBeVisible();
+    await expect(page.getByText("Against", { exact: true })).toBeVisible();
+    await expect(page.getByText("Both", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start debate" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Suggest topics" })).toBeEnabled();
+    await expectHealthy(page, problems);
+  });
+
+  test("Surprise me replaces the topic with a different preset", async ({ page }) => {
+    const problems = watchPage(page);
+    await openSetup(page);
+    const topic = page.getByLabel("What do you want to argue about?");
+    await expect(topic).toHaveValue("Universal Basic Income");
+    await page.getByRole("button", { name: "Surprise me" }).click();
+    await expect(topic).not.toHaveValue("Universal Basic Income");
+    await expect(topic).not.toHaveValue("");
+    await expectHealthy(page, problems);
+  });
+
+  test("a typed topic and the Both side are kept on screen", async ({ page }) => {
+    const problems = watchPage(page);
+    await openSetup(page);
+    const topic = page.getByLabel("What do you want to argue about?");
+    await topic.fill("A four-day work week should be the norm");
+    await expect(topic).toHaveValue("A four-day work week should be the norm");
+    await page.getByText("Both", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: /^Both/ })).toBeChecked();
+    await expectHealthy(page, problems);
+  });
+
+  test("an empty topic shows the validation message and no debate starts", async ({ page }) => {
+    const problems = watchPage(page);
+    await openSetup(page);
+    await page.getByLabel("What do you want to argue about?").fill("");
+    await page.getByRole("button", { name: "Start debate" }).click();
+    await expect(page.getByText("Type a topic, or press Surprise me.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start debate" })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the record panel is hidden until a debate has been judged", async ({ page }) => {
+    const problems = watchPage(page);
+    await openSetup(page);
+    await expect(page.getByText("Your record", { exact: true })).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+});

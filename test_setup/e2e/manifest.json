@@ -1,0 +1,2512 @@
+{
+  "generatedFrom": "docs/APP_LISTER.md",
+  "count": 358,
+  "entries": [
+    {
+      "route": "/",
+      "slug": "home",
+      "specFile": "e2e/specs/home.spec.ts",
+      "user": "e2e001",
+      "role": "user"
+    },
+    {
+      "route": "/[...catchAll]",
+      "slug": "catchall",
+      "specFile": "e2e/specs/catchall.spec.ts",
+      "user": "e2e002",
+      "role": "user"
+    },
+    {
+      "route": "/admin",
+      "slug": "admin",
+      "specFile": "e2e/specs/admin.spec.ts",
+      "user": "e2e003a",
+      "role": "admin"
+    },
+    {
+      "route": "/admin/billing",
+      "slug": "admin-billing",
+      "specFile": "e2e/specs/admin-billing.spec.ts",
+      "user": "e2e004a",
+      "role": "admin"
+    },
+    {
+      "route": "/admin/pages",
+      "slug": "admin-pages",
+      "specFile": "e2e/specs/admin-pages.spec.ts",
+      "user": "e2e005a",
+      "role": "admin"
+    },
+    {
+      "route": "/admin/settings",
+      "slug": "admin-settings",
+      "specFile": "e2e/specs/admin-settings.spec.ts",
+      "user": "e2e006a",
+      "role": "admin"
+    },
+    {
+      "route": "/admin/users",
+      "slug": "admin-users",
+      "specFile": "e2e/specs/admin-users.spec.ts",
+      "user": "e2e007a",
+      "role": "admin"
+    },
+    {
+      "route": "/agent-builder",
+      "slug": "agent-builder",
+      "specFile": "e2e/specs/agent-builder.spec.ts",
+      "user": "e2e008",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/a2a",
+      "slug": "agent-builder-a2a",
+      "specFile": "e2e/specs/agent-builder-a2a.spec.ts",
+      "user": "e2e009",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/admin-approvals",
+      "slug": "agent-builder-admin-approvals",
+      "specFile": "e2e/specs/agent-builder-admin-approvals.spec.ts",
+      "user": "e2e010",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/by-skill",
+      "slug": "agent-builder-by-skill",
+      "specFile": "e2e/specs/agent-builder-by-skill.spec.ts",
+      "user": "e2e011",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/chat",
+      "slug": "agent-builder-chat",
+      "specFile": "e2e/specs/agent-builder-chat.spec.ts",
+      "user": "e2e012",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/dashboard",
+      "slug": "agent-builder-dashboard",
+      "specFile": "e2e/specs/agent-builder-dashboard.spec.ts",
+      "user": "e2e013",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/memory",
+      "slug": "agent-builder-memory",
+      "specFile": "e2e/specs/agent-builder-memory.spec.ts",
+      "user": "e2e014",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/prebuilt",
+      "slug": "agent-builder-prebuilt",
+      "specFile": "e2e/specs/agent-builder-prebuilt.spec.ts",
+      "user": "e2e015",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/profile",
+      "slug": "agent-builder-profile",
+      "specFile": "e2e/specs/agent-builder-profile.spec.ts",
+      "user": "e2e016",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/prompts",
+      "slug": "agent-builder-prompts",
+      "specFile": "e2e/specs/agent-builder-prompts.spec.ts",
+      "user": "e2e017",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/prompts/[itemId]",
+      "slug": "agent-builder-prompts-itemid",
+      "specFile": "e2e/specs/agent-builder-prompts-itemid.spec.ts",
+      "user": "e2e018",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/setup",
+      "slug": "agent-builder-setup",
+      "specFile": "e2e/specs/agent-builder-setup.spec.ts",
+      "user": "e2e019",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/setup/[agentId]",
+      "slug": "agent-builder-setup-agentid",
+      "specFile": "e2e/specs/agent-builder-setup-agentid.spec.ts",
+      "user": "e2e020",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/setup/build",
+      "slug": "agent-builder-setup-build",
+      "specFile": "e2e/specs/agent-builder-setup-build.spec.ts",
+      "user": "e2e021",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/setup/new",
+      "slug": "agent-builder-setup-new",
+      "specFile": "e2e/specs/agent-builder-setup-new.spec.ts",
+      "user": "e2e022",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/skills",
+      "slug": "agent-builder-skills",
+      "specFile": "e2e/specs/agent-builder-skills.spec.ts",
+      "user": "e2e023",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/skills/[itemId]",
+      "slug": "agent-builder-skills-itemid",
+      "specFile": "e2e/specs/agent-builder-skills-itemid.spec.ts",
+      "user": "e2e024",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/subject",
+      "slug": "agent-builder-subject",
+      "specFile": "e2e/specs/agent-builder-subject.spec.ts",
+      "user": "e2e025",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/traces",
+      "slug": "agent-builder-traces",
+      "specFile": "e2e/specs/agent-builder-traces.spec.ts",
+      "user": "e2e026",
+      "role": "user"
+    },
+    {
+      "route": "/agent-builder/traces/[traceId]",
+      "slug": "agent-builder-traces-traceid",
+      "specFile": "e2e/specs/agent-builder-traces-traceid.spec.ts",
+      "user": "e2e027",
+      "role": "user"
+    },
+    {
+      "route": "/chat",
+      "slug": "chat",
+      "specFile": "e2e/specs/chat.spec.ts",
+      "user": "e2e028",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents",
+      "slug": "chat-agents",
+      "specFile": "e2e/specs/chat-agents.spec.ts",
+      "user": "e2e029",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-creative-assets",
+      "slug": "chat-agents-agent-builtin-creative-assets",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-creative-assets.spec.ts",
+      "user": "e2e030",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-explain",
+      "slug": "chat-agents-agent-builtin-explain",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-explain.spec.ts",
+      "user": "e2e031",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-language-explorer",
+      "slug": "chat-agents-agent-builtin-language-explorer",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-language-explorer.spec.ts",
+      "user": "e2e032",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-language-helper",
+      "slug": "chat-agents-agent-builtin-language-helper",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-language-helper.spec.ts",
+      "user": "e2e033",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-language-tutor",
+      "slug": "chat-agents-agent-builtin-language-tutor",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-language-tutor.spec.ts",
+      "user": "e2e034",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-prompt-engineer",
+      "slug": "chat-agents-agent-builtin-prompt-engineer",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-prompt-engineer.spec.ts",
+      "user": "e2e035",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-social-posts",
+      "slug": "chat-agents-agent-builtin-social-posts",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-social-posts.spec.ts",
+      "user": "e2e036",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-story-time",
+      "slug": "chat-agents-agent-builtin-story-time",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-story-time.spec.ts",
+      "user": "e2e037",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-writer",
+      "slug": "chat-agents-agent-builtin-writer",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-writer.spec.ts",
+      "user": "e2e038",
+      "role": "user"
+    },
+    {
+      "route": "/chat/agents?agent=builtin-writing-assistant",
+      "slug": "chat-agents-agent-builtin-writing-assistant",
+      "specFile": "e2e/specs/chat-agents-agent-builtin-writing-assistant.spec.ts",
+      "user": "e2e039",
+      "role": "user"
+    },
+    {
+      "route": "/chat/personas",
+      "slug": "chat-personas",
+      "specFile": "e2e/specs/chat-personas.spec.ts",
+      "user": "e2e040",
+      "role": "user"
+    },
+    {
+      "route": "/chat/tutor",
+      "slug": "chat-tutor",
+      "specFile": "e2e/specs/chat-tutor.spec.ts",
+      "user": "e2e041",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/chat-rooms",
+      "slug": "communicate-chat-rooms",
+      "specFile": "e2e/specs/communicate-chat-rooms.spec.ts",
+      "user": "e2e042",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/chat-rooms/[roomId]",
+      "slug": "communicate-chat-rooms-roomid",
+      "specFile": "e2e/specs/communicate-chat-rooms-roomid.spec.ts",
+      "user": "e2e043",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/chat-rooms/[roomId]/edit",
+      "slug": "communicate-chat-rooms-roomid-edit",
+      "specFile": "e2e/specs/communicate-chat-rooms-roomid-edit.spec.ts",
+      "user": "e2e044",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/chat-rooms/new",
+      "slug": "communicate-chat-rooms-new",
+      "specFile": "e2e/specs/communicate-chat-rooms-new.spec.ts",
+      "user": "e2e045",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/clarity-trainer",
+      "slug": "communicate-clarity-trainer",
+      "specFile": "e2e/specs/communicate-clarity-trainer.spec.ts",
+      "user": "e2e046",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/confidence-builder",
+      "slug": "communicate-confidence-builder",
+      "specFile": "e2e/specs/communicate-confidence-builder.spec.ts",
+      "user": "e2e047",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/confidence-builder/[id]",
+      "slug": "communicate-confidence-builder-id",
+      "specFile": "e2e/specs/communicate-confidence-builder-id.spec.ts",
+      "user": "e2e048",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/confidence-builder/new",
+      "slug": "communicate-confidence-builder-new",
+      "specFile": "e2e/specs/communicate-confidence-builder-new.spec.ts",
+      "user": "e2e049",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/debate",
+      "slug": "communicate-debate",
+      "specFile": "e2e/specs/communicate-debate.spec.ts",
+      "user": "e2e050",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/everyday-talk",
+      "slug": "communicate-everyday-talk",
+      "specFile": "e2e/specs/communicate-everyday-talk.spec.ts",
+      "user": "e2e051",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/executive-eq",
+      "slug": "communicate-executive-eq",
+      "specFile": "e2e/specs/communicate-executive-eq.spec.ts",
+      "user": "e2e052",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/extempore",
+      "slug": "communicate-extempore",
+      "specFile": "e2e/specs/communicate-extempore.spec.ts",
+      "user": "e2e053",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/flattery-trainer",
+      "slug": "communicate-flattery-trainer",
+      "specFile": "e2e/specs/communicate-flattery-trainer.spec.ts",
+      "user": "e2e054",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/hard-talk",
+      "slug": "communicate-hard-talk",
+      "specFile": "e2e/specs/communicate-hard-talk.spec.ts",
+      "user": "e2e055",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/joke-coach",
+      "slug": "communicate-joke-coach",
+      "specFile": "e2e/specs/communicate-joke-coach.spec.ts",
+      "user": "e2e056",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/negotiation",
+      "slug": "communicate-negotiation",
+      "specFile": "e2e/specs/communicate-negotiation.spec.ts",
+      "user": "e2e057",
+      "role": "user"
+    },
+    {
+      "route": "/communicate/real-situations",
+      "slug": "communicate-real-situations",
+      "specFile": "e2e/specs/communicate-real-situations.spec.ts",
+      "user": "e2e058",
+      "role": "user"
+    },
+    {
+      "route": "/create",
+      "slug": "create",
+      "specFile": "e2e/specs/create.spec.ts",
+      "user": "e2e059",
+      "role": "user"
+    },
+    {
+      "route": "/create/daily-task",
+      "slug": "create-daily-task",
+      "specFile": "e2e/specs/create-daily-task.spec.ts",
+      "user": "e2e060",
+      "role": "user"
+    },
+    {
+      "route": "/create/idea-gym",
+      "slug": "create-idea-gym",
+      "specFile": "e2e/specs/create-idea-gym.spec.ts",
+      "user": "e2e061",
+      "role": "user"
+    },
+    {
+      "route": "/create/mixer",
+      "slug": "create-mixer",
+      "specFile": "e2e/specs/create-mixer.spec.ts",
+      "user": "e2e062",
+      "role": "user"
+    },
+    {
+      "route": "/create/story-sayer",
+      "slug": "create-story-sayer",
+      "specFile": "e2e/specs/create-story-sayer.spec.ts",
+      "user": "e2e063",
+      "role": "user"
+    },
+    {
+      "route": "/create/story-sayer/[id]",
+      "slug": "create-story-sayer-id",
+      "specFile": "e2e/specs/create-story-sayer-id.spec.ts",
+      "user": "e2e064",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio",
+      "slug": "create-studio",
+      "specFile": "e2e/specs/create-studio.spec.ts",
+      "user": "e2e065",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/[studio]",
+      "slug": "create-studio-studio",
+      "specFile": "e2e/specs/create-studio-studio.spec.ts",
+      "user": "e2e066",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/any",
+      "slug": "create-studio-any",
+      "specFile": "e2e/specs/create-studio-any.spec.ts",
+      "user": "e2e067",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/art",
+      "slug": "create-studio-art",
+      "specFile": "e2e/specs/create-studio-art.spec.ts",
+      "user": "e2e068",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/business",
+      "slug": "create-studio-business",
+      "specFile": "e2e/specs/create-studio-business.spec.ts",
+      "user": "e2e069",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/chord-player",
+      "slug": "create-studio-chord-player",
+      "specFile": "e2e/specs/create-studio-chord-player.spec.ts",
+      "user": "e2e070",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/colour-trainer",
+      "slug": "create-studio-colour-trainer",
+      "specFile": "e2e/specs/create-studio-colour-trainer.spec.ts",
+      "user": "e2e071",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/design",
+      "slug": "create-studio-design",
+      "specFile": "e2e/specs/create-studio-design.spec.ts",
+      "user": "e2e072",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/ear-trainer",
+      "slug": "create-studio-ear-trainer",
+      "specFile": "e2e/specs/create-studio-ear-trainer.spec.ts",
+      "user": "e2e073",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/figure-timer",
+      "slug": "create-studio-figure-timer",
+      "specFile": "e2e/specs/create-studio-figure-timer.spec.ts",
+      "user": "e2e074",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/making",
+      "slug": "create-studio-making",
+      "specFile": "e2e/specs/create-studio-making.spec.ts",
+      "user": "e2e075",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/metronome",
+      "slug": "create-studio-metronome",
+      "specFile": "e2e/specs/create-studio-metronome.spec.ts",
+      "user": "e2e076",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/music",
+      "slug": "create-studio-music",
+      "specFile": "e2e/specs/create-studio-music.spec.ts",
+      "user": "e2e077",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/performance",
+      "slug": "create-studio-performance",
+      "specFile": "e2e/specs/create-studio-performance.spec.ts",
+      "user": "e2e078",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/photo",
+      "slug": "create-studio-photo",
+      "specFile": "e2e/specs/create-studio-photo.spec.ts",
+      "user": "e2e079",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/recorder",
+      "slug": "create-studio-recorder",
+      "specFile": "e2e/specs/create-studio-recorder.spec.ts",
+      "user": "e2e080",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/rhythm-trainer",
+      "slug": "create-studio-rhythm-trainer",
+      "specFile": "e2e/specs/create-studio-rhythm-trainer.spec.ts",
+      "user": "e2e081",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/science",
+      "slug": "create-studio-science",
+      "specFile": "e2e/specs/create-studio-science.spec.ts",
+      "user": "e2e082",
+      "role": "user"
+    },
+    {
+      "route": "/create/studio/writing",
+      "slug": "create-studio-writing",
+      "specFile": "e2e/specs/create-studio-writing.spec.ts",
+      "user": "e2e083",
+      "role": "user"
+    },
+    {
+      "route": "/create/visual-feedback",
+      "slug": "create-visual-feedback",
+      "specFile": "e2e/specs/create-visual-feedback.spec.ts",
+      "user": "e2e084",
+      "role": "user"
+    },
+    {
+      "route": "/dashboard",
+      "slug": "dashboard",
+      "specFile": "e2e/specs/dashboard.spec.ts",
+      "user": "e2e085",
+      "role": "user"
+    },
+    {
+      "route": "/dashboard/skill-preview",
+      "slug": "dashboard-skill-preview",
+      "specFile": "e2e/specs/dashboard-skill-preview.spec.ts",
+      "user": "e2e086",
+      "role": "user"
+    },
+    {
+      "route": "/dashboard?view=skill",
+      "slug": "dashboard-view-skill",
+      "specFile": "e2e/specs/dashboard-view-skill.spec.ts",
+      "user": "e2e087",
+      "role": "user"
+    },
+    {
+      "route": "/example",
+      "slug": "example",
+      "specFile": "e2e/specs/example.spec.ts",
+      "user": "e2e088",
+      "role": "user"
+    },
+    {
+      "route": "/example/settings",
+      "slug": "example-settings",
+      "specFile": "e2e/specs/example-settings.spec.ts",
+      "user": "e2e089",
+      "role": "user"
+    },
+    {
+      "route": "/general",
+      "slug": "general",
+      "specFile": "e2e/specs/general.spec.ts",
+      "user": "e2e090",
+      "role": "user"
+    },
+    {
+      "route": "/general/ai-detector",
+      "slug": "general-ai-detector",
+      "specFile": "e2e/specs/general-ai-detector.spec.ts",
+      "user": "e2e091",
+      "role": "user"
+    },
+    {
+      "route": "/general/charts",
+      "slug": "general-charts",
+      "specFile": "e2e/specs/general-charts.spec.ts",
+      "user": "e2e092",
+      "role": "user"
+    },
+    {
+      "route": "/general/diagram",
+      "slug": "general-diagram",
+      "specFile": "e2e/specs/general-diagram.spec.ts",
+      "user": "e2e093",
+      "role": "user"
+    },
+    {
+      "route": "/general/live-transcription",
+      "slug": "general-live-transcription",
+      "specFile": "e2e/specs/general-live-transcription.spec.ts",
+      "user": "e2e094",
+      "role": "user"
+    },
+    {
+      "route": "/general/markdown-viewer",
+      "slug": "general-markdown-viewer",
+      "specFile": "e2e/specs/general-markdown-viewer.spec.ts",
+      "user": "e2e095",
+      "role": "user"
+    },
+    {
+      "route": "/general/rss",
+      "slug": "general-rss",
+      "specFile": "e2e/specs/general-rss.spec.ts",
+      "user": "e2e096",
+      "role": "user"
+    },
+    {
+      "route": "/general/rss/manager",
+      "slug": "general-rss-manager",
+      "specFile": "e2e/specs/general-rss-manager.spec.ts",
+      "user": "e2e097",
+      "role": "user"
+    },
+    {
+      "route": "/general/rss/viewer",
+      "slug": "general-rss-viewer",
+      "specFile": "e2e/specs/general-rss-viewer.spec.ts",
+      "user": "e2e098",
+      "role": "user"
+    },
+    {
+      "route": "/general/text-to-speech",
+      "slug": "general-text-to-speech",
+      "specFile": "e2e/specs/general-text-to-speech.spec.ts",
+      "user": "e2e099",
+      "role": "user"
+    },
+    {
+      "route": "/general/vision",
+      "slug": "general-vision",
+      "specFile": "e2e/specs/general-vision.spec.ts",
+      "user": "e2e100",
+      "role": "user"
+    },
+    {
+      "route": "/general/web-search",
+      "slug": "general-web-search",
+      "specFile": "e2e/specs/general-web-search.spec.ts",
+      "user": "e2e101",
+      "role": "user"
+    },
+    {
+      "route": "/growth",
+      "slug": "growth",
+      "specFile": "e2e/specs/growth.spec.ts",
+      "user": "e2e102",
+      "role": "user"
+    },
+    {
+      "route": "/gym",
+      "slug": "gym",
+      "specFile": "e2e/specs/gym.spec.ts",
+      "user": "e2e103",
+      "role": "user"
+    },
+    {
+      "route": "/gym/progress",
+      "slug": "gym-progress",
+      "specFile": "e2e/specs/gym-progress.spec.ts",
+      "user": "e2e104",
+      "role": "user"
+    },
+    {
+      "route": "/gym/work",
+      "slug": "gym-work",
+      "specFile": "e2e/specs/gym-work.spec.ts",
+      "user": "e2e105",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/[id]",
+      "slug": "gym-x-id",
+      "specFile": "e2e/specs/gym-x-id.spec.ts",
+      "user": "e2e106",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/create-challenge",
+      "slug": "gym-x-create-challenge",
+      "specFile": "e2e/specs/gym-x-create-challenge.spec.ts",
+      "user": "e2e107",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/create-journal",
+      "slug": "gym-x-create-journal",
+      "specFile": "e2e/specs/gym-x-create-journal.spec.ts",
+      "user": "e2e108",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/create-reinvent",
+      "slug": "gym-x-create-reinvent",
+      "specFile": "e2e/specs/gym-x-create-reinvent.spec.ts",
+      "user": "e2e109",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/create-unblock",
+      "slug": "gym-x-create-unblock",
+      "specFile": "e2e/specs/gym-x-create-unblock.spec.ts",
+      "user": "e2e110",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-apologise",
+      "slug": "gym-x-feel-apologise",
+      "specFile": "e2e/specs/gym-x-feel-apologise.spec.ts",
+      "user": "e2e111",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-comfort",
+      "slug": "gym-x-feel-comfort",
+      "specFile": "e2e/specs/gym-x-feel-comfort.spec.ts",
+      "user": "e2e112",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-friends",
+      "slug": "gym-x-feel-friends",
+      "specFile": "e2e/specs/gym-x-feel-friends.spec.ts",
+      "user": "e2e113",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-keep-touch",
+      "slug": "gym-x-feel-keep-touch",
+      "specFile": "e2e/specs/gym-x-feel-keep-touch.spec.ts",
+      "user": "e2e114",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-limits",
+      "slug": "gym-x-feel-limits",
+      "specFile": "e2e/specs/gym-x-feel-limits.spec.ts",
+      "user": "e2e115",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-listening",
+      "slug": "gym-x-feel-listening",
+      "specFile": "e2e/specs/gym-x-feel-listening.spec.ts",
+      "user": "e2e116",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-perspective",
+      "slug": "gym-x-feel-perspective",
+      "specFile": "e2e/specs/gym-x-feel-perspective.spec.ts",
+      "user": "e2e117",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-reframe",
+      "slug": "gym-x-feel-reframe",
+      "specFile": "e2e/specs/gym-x-feel-reframe.spec.ts",
+      "user": "e2e118",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-repair",
+      "slug": "gym-x-feel-repair",
+      "specFile": "e2e/specs/gym-x-feel-repair.spec.ts",
+      "user": "e2e119",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-say-no",
+      "slug": "gym-x-feel-say-no",
+      "specFile": "e2e/specs/gym-x-feel-say-no.spec.ts",
+      "user": "e2e120",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-thank",
+      "slug": "gym-x-feel-thank",
+      "specFile": "e2e/specs/gym-x-feel-thank.spec.ts",
+      "user": "e2e121",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/feel-trust",
+      "slug": "gym-x-feel-trust",
+      "specFile": "e2e/specs/gym-x-feel-trust.spec.ts",
+      "user": "e2e122",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-[studio]-drill",
+      "slug": "gym-x-studio-studio-drill",
+      "specFile": "e2e/specs/gym-x-studio-studio-drill.spec.ts",
+      "user": "e2e123",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-[studio]-feedback",
+      "slug": "gym-x-studio-studio-feedback",
+      "specFile": "e2e/specs/gym-x-studio-studio-feedback.spec.ts",
+      "user": "e2e124",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-[studio]-learn",
+      "slug": "gym-x-studio-studio-learn",
+      "specFile": "e2e/specs/gym-x-studio-studio-learn.spec.ts",
+      "user": "e2e125",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-[studio]-master",
+      "slug": "gym-x-studio-studio-master",
+      "specFile": "e2e/specs/gym-x-studio-studio-master.spec.ts",
+      "user": "e2e126",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-[studio]-project",
+      "slug": "gym-x-studio-studio-project",
+      "specFile": "e2e/specs/gym-x-studio-studio-project.spec.ts",
+      "user": "e2e127",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-art-perspective",
+      "slug": "gym-x-studio-art-perspective",
+      "specFile": "e2e/specs/gym-x-studio-art-perspective.spec.ts",
+      "user": "e2e128",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-art-shapes",
+      "slug": "gym-x-studio-art-shapes",
+      "specFile": "e2e/specs/gym-x-studio-art-shapes.spec.ts",
+      "user": "e2e129",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-art-style",
+      "slug": "gym-x-studio-art-style",
+      "specFile": "e2e/specs/gym-x-studio-art-style.spec.ts",
+      "user": "e2e130",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-business-idea-test",
+      "slug": "gym-x-studio-business-idea-test",
+      "specFile": "e2e/specs/gym-x-studio-business-idea-test.spec.ts",
+      "user": "e2e131",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-business-pitch",
+      "slug": "gym-x-studio-business-pitch",
+      "specFile": "e2e/specs/gym-x-studio-business-pitch.spec.ts",
+      "user": "e2e132",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-business-problems",
+      "slug": "gym-x-studio-business-problems",
+      "specFile": "e2e/specs/gym-x-studio-business-problems.spec.ts",
+      "user": "e2e133",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-design-critique",
+      "slug": "gym-x-studio-design-critique",
+      "specFile": "e2e/specs/gym-x-studio-design-critique.spec.ts",
+      "user": "e2e134",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-design-layout",
+      "slug": "gym-x-studio-design-layout",
+      "specFile": "e2e/specs/gym-x-studio-design-layout.spec.ts",
+      "user": "e2e135",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-design-redesign",
+      "slug": "gym-x-studio-design-redesign",
+      "specFile": "e2e/specs/gym-x-studio-design-redesign.spec.ts",
+      "user": "e2e136",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-making-cooking",
+      "slug": "gym-x-studio-making-cooking",
+      "specFile": "e2e/specs/gym-x-studio-making-cooking.spec.ts",
+      "user": "e2e137",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-making-crafts",
+      "slug": "gym-x-studio-making-crafts",
+      "specFile": "e2e/specs/gym-x-studio-making-crafts.spec.ts",
+      "user": "e2e138",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-making-fashion",
+      "slug": "gym-x-studio-making-fashion",
+      "specFile": "e2e/specs/gym-x-studio-making-fashion.spec.ts",
+      "user": "e2e139",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-making-home",
+      "slug": "gym-x-studio-making-home",
+      "specFile": "e2e/specs/gym-x-studio-making-home.spec.ts",
+      "user": "e2e140",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-making-woodwork",
+      "slug": "gym-x-studio-making-woodwork",
+      "specFile": "e2e/specs/gym-x-studio-making-woodwork.spec.ts",
+      "user": "e2e141",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-music-melody",
+      "slug": "gym-x-studio-music-melody",
+      "specFile": "e2e/specs/gym-x-studio-music-melody.spec.ts",
+      "user": "e2e142",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-music-practice",
+      "slug": "gym-x-studio-music-practice",
+      "specFile": "e2e/specs/gym-x-studio-music-practice.spec.ts",
+      "user": "e2e143",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-music-songwriting",
+      "slug": "gym-x-studio-music-songwriting",
+      "specFile": "e2e/specs/gym-x-studio-music-songwriting.spec.ts",
+      "user": "e2e144",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-performance-acting",
+      "slug": "gym-x-studio-performance-acting",
+      "specFile": "e2e/specs/gym-x-studio-performance-acting.spec.ts",
+      "user": "e2e145",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-performance-dance",
+      "slug": "gym-x-studio-performance-dance",
+      "specFile": "e2e/specs/gym-x-studio-performance-dance.spec.ts",
+      "user": "e2e146",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-performance-improv",
+      "slug": "gym-x-studio-performance-improv",
+      "specFile": "e2e/specs/gym-x-studio-performance-improv.spec.ts",
+      "user": "e2e147",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-performance-presence",
+      "slug": "gym-x-studio-performance-presence",
+      "specFile": "e2e/specs/gym-x-studio-performance-presence.spec.ts",
+      "user": "e2e148",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-photo-composition",
+      "slug": "gym-x-studio-photo-composition",
+      "specFile": "e2e/specs/gym-x-studio-photo-composition.spec.ts",
+      "user": "e2e149",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-photo-editing",
+      "slug": "gym-x-studio-photo-editing",
+      "specFile": "e2e/specs/gym-x-studio-photo-editing.spec.ts",
+      "user": "e2e150",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-photo-shots",
+      "slug": "gym-x-studio-photo-shots",
+      "specFile": "e2e/specs/gym-x-studio-photo-shots.spec.ts",
+      "user": "e2e151",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-photo-story",
+      "slug": "gym-x-studio-photo-story",
+      "specFile": "e2e/specs/gym-x-studio-photo-story.spec.ts",
+      "user": "e2e152",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-science-experiment",
+      "slug": "gym-x-studio-science-experiment",
+      "specFile": "e2e/specs/gym-x-studio-science-experiment.spec.ts",
+      "user": "e2e153",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-science-hypothesis",
+      "slug": "gym-x-studio-science-hypothesis",
+      "specFile": "e2e/specs/gym-x-studio-science-hypothesis.spec.ts",
+      "user": "e2e154",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-science-invention",
+      "slug": "gym-x-studio-science-invention",
+      "specFile": "e2e/specs/gym-x-studio-science-invention.spec.ts",
+      "user": "e2e155",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-writing-character",
+      "slug": "gym-x-studio-writing-character",
+      "specFile": "e2e/specs/gym-x-studio-writing-character.spec.ts",
+      "user": "e2e156",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-writing-dialogue",
+      "slug": "gym-x-studio-writing-dialogue",
+      "specFile": "e2e/specs/gym-x-studio-writing-dialogue.spec.ts",
+      "user": "e2e157",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-writing-poetry",
+      "slug": "gym-x-studio-writing-poetry",
+      "specFile": "e2e/specs/gym-x-studio-writing-poetry.spec.ts",
+      "user": "e2e158",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/studio-writing-story",
+      "slug": "gym-x-studio-writing-story",
+      "specFile": "e2e/specs/gym-x-studio-writing-story.spec.ts",
+      "user": "e2e159",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/think-argument",
+      "slug": "gym-x-think-argument",
+      "specFile": "e2e/specs/gym-x-think-argument.spec.ts",
+      "user": "e2e160",
+      "role": "user"
+    },
+    {
+      "route": "/gym/x/think-problem-lab",
+      "slug": "gym-x-think-problem-lab",
+      "specFile": "e2e/specs/gym-x-think-problem-lab.spec.ts",
+      "user": "e2e161",
+      "role": "user"
+    },
+    {
+      "route": "/habits",
+      "slug": "habits",
+      "specFile": "e2e/specs/habits.spec.ts",
+      "user": "e2e162",
+      "role": "user"
+    },
+    {
+      "route": "/habits/[id]",
+      "slug": "habits-id",
+      "specFile": "e2e/specs/habits-id.spec.ts",
+      "user": "e2e163",
+      "role": "user"
+    },
+    {
+      "route": "/learn",
+      "slug": "learn",
+      "specFile": "e2e/specs/learn.spec.ts",
+      "user": "e2e164",
+      "role": "user"
+    },
+    {
+      "route": "/learn/adaptive-tutor",
+      "slug": "learn-adaptive-tutor",
+      "specFile": "e2e/specs/learn-adaptive-tutor.spec.ts",
+      "user": "e2e165",
+      "role": "user"
+    },
+    {
+      "route": "/learn/adaptive-tutor?tool=prompts",
+      "slug": "learn-adaptive-tutor-tool-prompts",
+      "specFile": "e2e/specs/learn-adaptive-tutor-tool-prompts.spec.ts",
+      "user": "e2e166",
+      "role": "user"
+    },
+    {
+      "route": "/learn/arxiv",
+      "slug": "learn-arxiv",
+      "specFile": "e2e/specs/learn-arxiv.spec.ts",
+      "user": "e2e167",
+      "role": "user"
+    },
+    {
+      "route": "/learn/arxiv/paper/[...id]",
+      "slug": "learn-arxiv-paper-id",
+      "specFile": "e2e/specs/learn-arxiv-paper-id.spec.ts",
+      "user": "e2e168",
+      "role": "user"
+    },
+    {
+      "route": "/learn/course-builder",
+      "slug": "learn-course-builder",
+      "specFile": "e2e/specs/learn-course-builder.spec.ts",
+      "user": "e2e169",
+      "role": "user"
+    },
+    {
+      "route": "/learn/how-to-be-1-percent",
+      "slug": "learn-how-to-be-1-percent",
+      "specFile": "e2e/specs/learn-how-to-be-1-percent.spec.ts",
+      "user": "e2e170",
+      "role": "user"
+    },
+    {
+      "route": "/learn/key-points",
+      "slug": "learn-key-points",
+      "specFile": "e2e/specs/learn-key-points.spec.ts",
+      "user": "e2e171",
+      "role": "user"
+    },
+    {
+      "route": "/learn/knowledge-map",
+      "slug": "learn-knowledge-map",
+      "specFile": "e2e/specs/learn-knowledge-map.spec.ts",
+      "user": "e2e172",
+      "role": "user"
+    },
+    {
+      "route": "/learn/knowledge-map/[id]",
+      "slug": "learn-knowledge-map-id",
+      "specFile": "e2e/specs/learn-knowledge-map-id.spec.ts",
+      "user": "e2e173",
+      "role": "user"
+    },
+    {
+      "route": "/learn/knowledge-map?tool=skills",
+      "slug": "learn-knowledge-map-tool-skills",
+      "specFile": "e2e/specs/learn-knowledge-map-tool-skills.spec.ts",
+      "user": "e2e174",
+      "role": "user"
+    },
+    {
+      "route": "/learn/milestones",
+      "slug": "learn-milestones",
+      "specFile": "e2e/specs/learn-milestones.spec.ts",
+      "user": "e2e175",
+      "role": "user"
+    },
+    {
+      "route": "/learn/pareto-topics",
+      "slug": "learn-pareto-topics",
+      "specFile": "e2e/specs/learn-pareto-topics.spec.ts",
+      "user": "e2e176",
+      "role": "user"
+    },
+    {
+      "route": "/learn/pareto-topics/[id]",
+      "slug": "learn-pareto-topics-id",
+      "specFile": "e2e/specs/learn-pareto-topics-id.spec.ts",
+      "user": "e2e177",
+      "role": "user"
+    },
+    {
+      "route": "/learn/pareto-topics/new",
+      "slug": "learn-pareto-topics-new",
+      "specFile": "e2e/specs/learn-pareto-topics-new.spec.ts",
+      "user": "e2e178",
+      "role": "user"
+    },
+    {
+      "route": "/learn/reader",
+      "slug": "learn-reader",
+      "specFile": "e2e/specs/learn-reader.spec.ts",
+      "user": "e2e179",
+      "role": "user"
+    },
+    {
+      "route": "/learn/reader/[id]",
+      "slug": "learn-reader-id",
+      "specFile": "e2e/specs/learn-reader-id.spec.ts",
+      "user": "e2e180",
+      "role": "user"
+    },
+    {
+      "route": "/learn/resource-suggestor",
+      "slug": "learn-resource-suggestor",
+      "specFile": "e2e/specs/learn-resource-suggestor.spec.ts",
+      "user": "e2e181",
+      "role": "user"
+    },
+    {
+      "route": "/learn/roadmap",
+      "slug": "learn-roadmap",
+      "specFile": "e2e/specs/learn-roadmap.spec.ts",
+      "user": "e2e182",
+      "role": "user"
+    },
+    {
+      "route": "/learn/roadmap/[id]",
+      "slug": "learn-roadmap-id",
+      "specFile": "e2e/specs/learn-roadmap-id.spec.ts",
+      "user": "e2e183",
+      "role": "user"
+    },
+    {
+      "route": "/learn/roadmap?tool=daily-plan",
+      "slug": "learn-roadmap-tool-daily-plan",
+      "specFile": "e2e/specs/learn-roadmap-tool-daily-plan.spec.ts",
+      "user": "e2e184",
+      "role": "user"
+    },
+    {
+      "route": "/learn/roadmap?tool=now",
+      "slug": "learn-roadmap-tool-now",
+      "specFile": "e2e/specs/learn-roadmap-tool-now.spec.ts",
+      "user": "e2e185",
+      "role": "user"
+    },
+    {
+      "route": "/learn/sessions",
+      "slug": "learn-sessions",
+      "specFile": "e2e/specs/learn-sessions.spec.ts",
+      "user": "e2e186",
+      "role": "user"
+    },
+    {
+      "route": "/learn/skill-architect/[id]",
+      "slug": "learn-skill-architect-id",
+      "specFile": "e2e/specs/learn-skill-architect-id.spec.ts",
+      "user": "e2e187",
+      "role": "user"
+    },
+    {
+      "route": "/learn/skill-architect/new",
+      "slug": "learn-skill-architect-new",
+      "specFile": "e2e/specs/learn-skill-architect-new.spec.ts",
+      "user": "e2e188",
+      "role": "user"
+    },
+    {
+      "route": "/learn/tasks",
+      "slug": "learn-tasks",
+      "specFile": "e2e/specs/learn-tasks.spec.ts",
+      "user": "e2e189",
+      "role": "user"
+    },
+    {
+      "route": "/learn/tasks/new",
+      "slug": "learn-tasks-new",
+      "specFile": "e2e/specs/learn-tasks-new.spec.ts",
+      "user": "e2e190",
+      "role": "user"
+    },
+    {
+      "route": "/learn/tasks?tool=guide",
+      "slug": "learn-tasks-tool-guide",
+      "specFile": "e2e/specs/learn-tasks-tool-guide.spec.ts",
+      "user": "e2e191",
+      "role": "user"
+    },
+    {
+      "route": "/learn/tools",
+      "slug": "learn-tools",
+      "specFile": "e2e/specs/learn-tools.spec.ts",
+      "user": "e2e192",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-of-the-day",
+      "slug": "learn-topic-of-the-day",
+      "specFile": "e2e/specs/learn-topic-of-the-day.spec.ts",
+      "user": "e2e193",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-of-the-day/[id]",
+      "slug": "learn-topic-of-the-day-id",
+      "specFile": "e2e/specs/learn-topic-of-the-day-id.spec.ts",
+      "user": "e2e194",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-of-the-day/[id]/[topicId]",
+      "slug": "learn-topic-of-the-day-id-topicid",
+      "specFile": "e2e/specs/learn-topic-of-the-day-id-topicid.spec.ts",
+      "user": "e2e195",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-of-the-day/[id]/new",
+      "slug": "learn-topic-of-the-day-id-new",
+      "specFile": "e2e/specs/learn-topic-of-the-day-id-new.spec.ts",
+      "user": "e2e196",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-suggestions",
+      "slug": "learn-topic-suggestions",
+      "specFile": "e2e/specs/learn-topic-suggestions.spec.ts",
+      "user": "e2e197",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-suggestions/new",
+      "slug": "learn-topic-suggestions-new",
+      "specFile": "e2e/specs/learn-topic-suggestions-new.spec.ts",
+      "user": "e2e198",
+      "role": "user"
+    },
+    {
+      "route": "/learn/topic-suggestions?tool=subtopics",
+      "slug": "learn-topic-suggestions-tool-subtopics",
+      "specFile": "e2e/specs/learn-topic-suggestions-tool-subtopics.spec.ts",
+      "user": "e2e199",
+      "role": "user"
+    },
+    {
+      "route": "/learn/trends",
+      "slug": "learn-trends",
+      "specFile": "e2e/specs/learn-trends.spec.ts",
+      "user": "e2e200",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic",
+      "slug": "linguistic",
+      "specFile": "e2e/specs/linguistic.spec.ts",
+      "user": "e2e201",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/culture",
+      "slug": "linguistic-culture",
+      "specFile": "e2e/specs/linguistic-culture.spec.ts",
+      "user": "e2e202",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/everyday",
+      "slug": "linguistic-everyday",
+      "specFile": "e2e/specs/linguistic-everyday.spec.ts",
+      "user": "e2e203",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/idioms",
+      "slug": "linguistic-idioms",
+      "specFile": "e2e/specs/linguistic-idioms.spec.ts",
+      "user": "e2e204",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/language-profiles",
+      "slug": "linguistic-language-profiles",
+      "specFile": "e2e/specs/linguistic-language-profiles.spec.ts",
+      "user": "e2e205",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/language-tester",
+      "slug": "linguistic-language-tester",
+      "specFile": "e2e/specs/linguistic-language-tester.spec.ts",
+      "user": "e2e206",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/language-tester/challenge",
+      "slug": "linguistic-language-tester-challenge",
+      "specFile": "e2e/specs/linguistic-language-tester-challenge.spec.ts",
+      "user": "e2e207",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/language-tester/fib",
+      "slug": "linguistic-language-tester-fib",
+      "specFile": "e2e/specs/linguistic-language-tester-fib.spec.ts",
+      "user": "e2e208",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/language-tester/roleplay",
+      "slug": "linguistic-language-tester-roleplay",
+      "specFile": "e2e/specs/linguistic-language-tester-roleplay.spec.ts",
+      "user": "e2e209",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/lesson",
+      "slug": "linguistic-lesson",
+      "specFile": "e2e/specs/linguistic-lesson.spec.ts",
+      "user": "e2e210",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/numbers",
+      "slug": "linguistic-numbers",
+      "specFile": "e2e/specs/linguistic-numbers.spec.ts",
+      "user": "e2e211",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/overheard",
+      "slug": "linguistic-overheard",
+      "specFile": "e2e/specs/linguistic-overheard.spec.ts",
+      "user": "e2e212",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/patterns",
+      "slug": "linguistic-patterns",
+      "specFile": "e2e/specs/linguistic-patterns.spec.ts",
+      "user": "e2e213",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/poet-engine",
+      "slug": "linguistic-poet-engine",
+      "specFile": "e2e/specs/linguistic-poet-engine.spec.ts",
+      "user": "e2e214",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/politeness",
+      "slug": "linguistic-politeness",
+      "specFile": "e2e/specs/linguistic-politeness.spec.ts",
+      "user": "e2e215",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/reply",
+      "slug": "linguistic-reply",
+      "specFile": "e2e/specs/linguistic-reply.spec.ts",
+      "user": "e2e216",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/rewriter",
+      "slug": "linguistic-rewriter",
+      "specFile": "e2e/specs/linguistic-rewriter.spec.ts",
+      "user": "e2e217",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/roleplay",
+      "slug": "linguistic-roleplay",
+      "specFile": "e2e/specs/linguistic-roleplay.spec.ts",
+      "user": "e2e218",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/roleplay/roles",
+      "slug": "linguistic-roleplay-roles",
+      "specFile": "e2e/specs/linguistic-roleplay-roles.spec.ts",
+      "user": "e2e219",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/sentence-of-the-day",
+      "slug": "linguistic-sentence-of-the-day",
+      "specFile": "e2e/specs/linguistic-sentence-of-the-day.spec.ts",
+      "user": "e2e220",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/snap",
+      "slug": "linguistic-snap",
+      "specFile": "e2e/specs/linguistic-snap.spec.ts",
+      "user": "e2e221",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/sounds",
+      "slug": "linguistic-sounds",
+      "specFile": "e2e/specs/linguistic-sounds.spec.ts",
+      "user": "e2e222",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/story",
+      "slug": "linguistic-story",
+      "specFile": "e2e/specs/linguistic-story.spec.ts",
+      "user": "e2e223",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/today",
+      "slug": "linguistic-today",
+      "specFile": "e2e/specs/linguistic-today.spec.ts",
+      "user": "e2e224",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/translator",
+      "slug": "linguistic-translator",
+      "specFile": "e2e/specs/linguistic-translator.spec.ts",
+      "user": "e2e225",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/word-family",
+      "slug": "linguistic-word-family",
+      "specFile": "e2e/specs/linguistic-word-family.spec.ts",
+      "user": "e2e226",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/word-of-the-day",
+      "slug": "linguistic-word-of-the-day",
+      "specFile": "e2e/specs/linguistic-word-of-the-day.spec.ts",
+      "user": "e2e227",
+      "role": "user"
+    },
+    {
+      "route": "/linguistic/words",
+      "slug": "linguistic-words",
+      "specFile": "e2e/specs/linguistic-words.spec.ts",
+      "user": "e2e228",
+      "role": "user"
+    },
+    {
+      "route": "/login",
+      "slug": "login",
+      "specFile": "e2e/specs/login.spec.ts",
+      "user": "e2e229",
+      "role": "user"
+    },
+    {
+      "route": "/money/practice",
+      "slug": "money-practice",
+      "specFile": "e2e/specs/money-practice.spec.ts",
+      "user": "e2e230",
+      "role": "user"
+    },
+    {
+      "route": "/organise/practice-log",
+      "slug": "organise-practice-log",
+      "specFile": "e2e/specs/organise-practice-log.spec.ts",
+      "user": "e2e231",
+      "role": "user"
+    },
+    {
+      "route": "/path",
+      "slug": "path",
+      "specFile": "e2e/specs/path.spec.ts",
+      "user": "e2e232",
+      "role": "user"
+    },
+    {
+      "route": "/path/coach",
+      "slug": "path-coach",
+      "specFile": "e2e/specs/path-coach.spec.ts",
+      "user": "e2e233",
+      "role": "user"
+    },
+    {
+      "route": "/path/coach/view",
+      "slug": "path-coach-view",
+      "specFile": "e2e/specs/path-coach-view.spec.ts",
+      "user": "e2e234",
+      "role": "user"
+    },
+    {
+      "route": "/path/known",
+      "slug": "path-known",
+      "specFile": "e2e/specs/path-known.spec.ts",
+      "user": "e2e235",
+      "role": "user"
+    },
+    {
+      "route": "/path/map",
+      "slug": "path-map",
+      "specFile": "e2e/specs/path-map.spec.ts",
+      "user": "e2e236",
+      "role": "user"
+    },
+    {
+      "route": "/path/map/new",
+      "slug": "path-map-new",
+      "specFile": "e2e/specs/path-map-new.spec.ts",
+      "user": "e2e237",
+      "role": "user"
+    },
+    {
+      "route": "/path/recovery",
+      "slug": "path-recovery",
+      "specFile": "e2e/specs/path-recovery.spec.ts",
+      "user": "e2e238",
+      "role": "user"
+    },
+    {
+      "route": "/personal",
+      "slug": "personal",
+      "specFile": "e2e/specs/personal.spec.ts",
+      "user": "e2e239",
+      "role": "user"
+    },
+    {
+      "route": "/personal/body",
+      "slug": "personal-body",
+      "specFile": "e2e/specs/personal-body.spec.ts",
+      "user": "e2e240",
+      "role": "user"
+    },
+    {
+      "route": "/personal/body/sleep",
+      "slug": "personal-body-sleep",
+      "specFile": "e2e/specs/personal-body-sleep.spec.ts",
+      "user": "e2e241",
+      "role": "user"
+    },
+    {
+      "route": "/personal/body/timer",
+      "slug": "personal-body-timer",
+      "specFile": "e2e/specs/personal-body-timer.spec.ts",
+      "user": "e2e242",
+      "role": "user"
+    },
+    {
+      "route": "/personal/brain-check-in",
+      "slug": "personal-brain-check-in",
+      "specFile": "e2e/specs/personal-brain-check-in.spec.ts",
+      "user": "e2e243",
+      "role": "user"
+    },
+    {
+      "route": "/personal/budget",
+      "slug": "personal-budget",
+      "specFile": "e2e/specs/personal-budget.spec.ts",
+      "user": "e2e244",
+      "role": "user"
+    },
+    {
+      "route": "/personal/calculators",
+      "slug": "personal-calculators",
+      "specFile": "e2e/specs/personal-calculators.spec.ts",
+      "user": "e2e245",
+      "role": "user"
+    },
+    {
+      "route": "/personal/decisions",
+      "slug": "personal-decisions",
+      "specFile": "e2e/specs/personal-decisions.spec.ts",
+      "user": "e2e246",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel",
+      "slug": "personal-feel",
+      "specFile": "e2e/specs/personal-feel.spec.ts",
+      "user": "e2e247",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel/bounce-back",
+      "slug": "personal-feel-bounce-back",
+      "specFile": "e2e/specs/personal-feel-bounce-back.spec.ts",
+      "user": "e2e248",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel/check-in",
+      "slug": "personal-feel-check-in",
+      "specFile": "e2e/specs/personal-feel-check-in.spec.ts",
+      "user": "e2e249",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel/patterns",
+      "slug": "personal-feel-patterns",
+      "specFile": "e2e/specs/personal-feel-patterns.spec.ts",
+      "user": "e2e250",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel/pause",
+      "slug": "personal-feel-pause",
+      "specFile": "e2e/specs/personal-feel-pause.spec.ts",
+      "user": "e2e251",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel/stress",
+      "slug": "personal-feel-stress",
+      "specFile": "e2e/specs/personal-feel-stress.spec.ts",
+      "user": "e2e252",
+      "role": "user"
+    },
+    {
+      "route": "/personal/feel/wait",
+      "slug": "personal-feel-wait",
+      "specFile": "e2e/specs/personal-feel-wait.spec.ts",
+      "user": "e2e253",
+      "role": "user"
+    },
+    {
+      "route": "/personal/food-diary",
+      "slug": "personal-food-diary",
+      "specFile": "e2e/specs/personal-food-diary.spec.ts",
+      "user": "e2e254",
+      "role": "user"
+    },
+    {
+      "route": "/personal/ingredients",
+      "slug": "personal-ingredients",
+      "specFile": "e2e/specs/personal-ingredients.spec.ts",
+      "user": "e2e255",
+      "role": "user"
+    },
+    {
+      "route": "/personal/log",
+      "slug": "personal-log",
+      "specFile": "e2e/specs/personal-log.spec.ts",
+      "user": "e2e256",
+      "role": "user"
+    },
+    {
+      "route": "/personal/money-first-step",
+      "slug": "personal-money-first-step",
+      "specFile": "e2e/specs/personal-money-first-step.spec.ts",
+      "user": "e2e257",
+      "role": "user"
+    },
+    {
+      "route": "/personal/motivation",
+      "slug": "personal-motivation",
+      "specFile": "e2e/specs/personal-motivation.spec.ts",
+      "user": "e2e258",
+      "role": "user"
+    },
+    {
+      "route": "/personal/motivation/quote",
+      "slug": "personal-motivation-quote",
+      "specFile": "e2e/specs/personal-motivation-quote.spec.ts",
+      "user": "e2e259",
+      "role": "user"
+    },
+    {
+      "route": "/personal/motivation/reflect",
+      "slug": "personal-motivation-reflect",
+      "specFile": "e2e/specs/personal-motivation-reflect.spec.ts",
+      "user": "e2e260",
+      "role": "user"
+    },
+    {
+      "route": "/personal/motivation?tool=quote",
+      "slug": "personal-motivation-tool-quote",
+      "specFile": "e2e/specs/personal-motivation-tool-quote.spec.ts",
+      "user": "e2e261",
+      "role": "user"
+    },
+    {
+      "route": "/personal/motivation?tool=reflect",
+      "slug": "personal-motivation-tool-reflect",
+      "specFile": "e2e/specs/personal-motivation-tool-reflect.spec.ts",
+      "user": "e2e262",
+      "role": "user"
+    },
+    {
+      "route": "/personal/notes",
+      "slug": "personal-notes",
+      "specFile": "e2e/specs/personal-notes.spec.ts",
+      "user": "e2e263",
+      "role": "user"
+    },
+    {
+      "route": "/personal/nutrition",
+      "slug": "personal-nutrition",
+      "specFile": "e2e/specs/personal-nutrition.spec.ts",
+      "user": "e2e264",
+      "role": "user"
+    },
+    {
+      "route": "/personal/promises",
+      "slug": "personal-promises",
+      "specFile": "e2e/specs/personal-promises.spec.ts",
+      "user": "e2e265",
+      "role": "user"
+    },
+    {
+      "route": "/personal/recipe-finder",
+      "slug": "personal-recipe-finder",
+      "specFile": "e2e/specs/personal-recipe-finder.spec.ts",
+      "user": "e2e266",
+      "role": "user"
+    },
+    {
+      "route": "/personal/review",
+      "slug": "personal-review",
+      "specFile": "e2e/specs/personal-review.spec.ts",
+      "user": "e2e267",
+      "role": "user"
+    },
+    {
+      "route": "/personal/trip-checklist",
+      "slug": "personal-trip-checklist",
+      "specFile": "e2e/specs/personal-trip-checklist.spec.ts",
+      "user": "e2e268",
+      "role": "user"
+    },
+    {
+      "route": "/practice",
+      "slug": "practice",
+      "specFile": "e2e/specs/practice.spec.ts",
+      "user": "e2e269",
+      "role": "user"
+    },
+    {
+      "route": "/practice/speech-rehearsal",
+      "slug": "practice-speech-rehearsal",
+      "specFile": "e2e/specs/practice-speech-rehearsal.spec.ts",
+      "user": "e2e270",
+      "role": "user"
+    },
+    {
+      "route": "/practice/story-bank",
+      "slug": "practice-story-bank",
+      "specFile": "e2e/specs/practice-story-bank.spec.ts",
+      "user": "e2e271",
+      "role": "user"
+    },
+    {
+      "route": "/practice/testing-portal",
+      "slug": "practice-testing-portal",
+      "specFile": "e2e/specs/practice-testing-portal.spec.ts",
+      "user": "e2e272",
+      "role": "user"
+    },
+    {
+      "route": "/promise-land",
+      "slug": "promise-land",
+      "specFile": "e2e/specs/promise-land.spec.ts",
+      "user": "e2e273",
+      "role": "user"
+    },
+    {
+      "route": "/register",
+      "slug": "register",
+      "specFile": "e2e/specs/register.spec.ts",
+      "user": "e2e274",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory",
+      "slug": "remember-memory",
+      "specFile": "e2e/specs/remember-memory.spec.ts",
+      "user": "e2e275",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-helper",
+      "slug": "remember-memory-helper",
+      "specFile": "e2e/specs/remember-memory-helper.spec.ts",
+      "user": "e2e276",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-questions",
+      "slug": "remember-memory-questions",
+      "specFile": "e2e/specs/remember-memory-questions.spec.ts",
+      "user": "e2e277",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-questions/[id]",
+      "slug": "remember-memory-questions-id",
+      "specFile": "e2e/specs/remember-memory-questions-id.spec.ts",
+      "user": "e2e278",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-quiz",
+      "slug": "remember-memory-quiz",
+      "specFile": "e2e/specs/remember-memory-quiz.spec.ts",
+      "user": "e2e279",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-revision",
+      "slug": "remember-memory-revision",
+      "specFile": "e2e/specs/remember-memory-revision.spec.ts",
+      "user": "e2e280",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-revision/[id]",
+      "slug": "remember-memory-revision-id",
+      "specFile": "e2e/specs/remember-memory-revision-id.spec.ts",
+      "user": "e2e281",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory-revision/sets",
+      "slug": "remember-memory-revision-sets",
+      "specFile": "e2e/specs/remember-memory-revision-sets.spec.ts",
+      "user": "e2e282",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory/[exercise]",
+      "slug": "remember-memory-exercise",
+      "specFile": "e2e/specs/remember-memory-exercise.spec.ts",
+      "user": "e2e283",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory/list",
+      "slug": "remember-memory-list",
+      "specFile": "e2e/specs/remember-memory-list.spec.ts",
+      "user": "e2e284",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory/names",
+      "slug": "remember-memory-names",
+      "specFile": "e2e/specs/remember-memory-names.spec.ts",
+      "user": "e2e285",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory/numbers",
+      "slug": "remember-memory-numbers",
+      "specFile": "e2e/specs/remember-memory-numbers.spec.ts",
+      "user": "e2e286",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory/palace",
+      "slug": "remember-memory-palace",
+      "specFile": "e2e/specs/remember-memory-palace.spec.ts",
+      "user": "e2e287",
+      "role": "user"
+    },
+    {
+      "route": "/remember/memory/words",
+      "slug": "remember-memory-words",
+      "specFile": "e2e/specs/remember-memory-words.spec.ts",
+      "user": "e2e288",
+      "role": "user"
+    },
+    {
+      "route": "/settings",
+      "slug": "settings",
+      "specFile": "e2e/specs/settings.spec.ts",
+      "user": "e2e289",
+      "role": "user"
+    },
+    {
+      "route": "/settings/account",
+      "slug": "settings-account",
+      "specFile": "e2e/specs/settings-account.spec.ts",
+      "user": "e2e290",
+      "role": "user"
+    },
+    {
+      "route": "/settings/ai",
+      "slug": "settings-ai",
+      "specFile": "e2e/specs/settings-ai.spec.ts",
+      "user": "e2e291",
+      "role": "user"
+    },
+    {
+      "route": "/settings/quest",
+      "slug": "settings-quest",
+      "specFile": "e2e/specs/settings-quest.spec.ts",
+      "user": "e2e292",
+      "role": "user"
+    },
+    {
+      "route": "/skills",
+      "slug": "skills",
+      "specFile": "e2e/specs/skills.spec.ts",
+      "user": "e2e293",
+      "role": "user"
+    },
+    {
+      "route": "/start",
+      "slug": "start",
+      "specFile": "e2e/specs/start.spec.ts",
+      "user": "e2e294",
+      "role": "user"
+    },
+    {
+      "route": "/tasks",
+      "slug": "tasks",
+      "specFile": "e2e/specs/tasks.spec.ts",
+      "user": "e2e295",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/counters",
+      "slug": "tasks-counters",
+      "specFile": "e2e/specs/tasks-counters.spec.ts",
+      "user": "e2e296",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/daily-schedule",
+      "slug": "tasks-daily-schedule",
+      "specFile": "e2e/specs/tasks-daily-schedule.spec.ts",
+      "user": "e2e297",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/daily-schedule/[id]",
+      "slug": "tasks-daily-schedule-id",
+      "specFile": "e2e/specs/tasks-daily-schedule-id.spec.ts",
+      "user": "e2e298",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/habits",
+      "slug": "tasks-habits",
+      "specFile": "e2e/specs/tasks-habits.spec.ts",
+      "user": "e2e299",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/habits/[id]",
+      "slug": "tasks-habits-id",
+      "specFile": "e2e/specs/tasks-habits-id.spec.ts",
+      "user": "e2e300",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/promise-land",
+      "slug": "tasks-promise-land",
+      "specFile": "e2e/specs/tasks-promise-land.spec.ts",
+      "user": "e2e301",
+      "role": "user"
+    },
+    {
+      "route": "/tasks/reminders",
+      "slug": "tasks-reminders",
+      "specFile": "e2e/specs/tasks-reminders.spec.ts",
+      "user": "e2e302",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/challenges",
+      "slug": "test-yourself-challenges",
+      "specFile": "e2e/specs/test-yourself-challenges.spec.ts",
+      "user": "e2e303",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/expert-answer",
+      "slug": "test-yourself-expert-answer",
+      "specFile": "e2e/specs/test-yourself-expert-answer.spec.ts",
+      "user": "e2e304",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/grader",
+      "slug": "test-yourself-grader",
+      "specFile": "e2e/specs/test-yourself-grader.spec.ts",
+      "user": "e2e305",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/mastery",
+      "slug": "test-yourself-mastery",
+      "specFile": "e2e/specs/test-yourself-mastery.spec.ts",
+      "user": "e2e306",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/mcq",
+      "slug": "test-yourself-mcq",
+      "specFile": "e2e/specs/test-yourself-mcq.spec.ts",
+      "user": "e2e307",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/scores",
+      "slug": "test-yourself-scores",
+      "specFile": "e2e/specs/test-yourself-scores.spec.ts",
+      "user": "e2e308",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/solve-mcq",
+      "slug": "test-yourself-solve-mcq",
+      "specFile": "e2e/specs/test-yourself-solve-mcq.spec.ts",
+      "user": "e2e309",
+      "role": "user"
+    },
+    {
+      "route": "/test-yourself/theoretical",
+      "slug": "test-yourself-theoretical",
+      "specFile": "e2e/specs/test-yourself-theoretical.spec.ts",
+      "user": "e2e310",
+      "role": "user"
+    },
+    {
+      "route": "/think",
+      "slug": "think",
+      "specFile": "e2e/specs/think.spec.ts",
+      "user": "e2e311",
+      "role": "user"
+    },
+    {
+      "route": "/think/[drill]",
+      "slug": "think-drill",
+      "specFile": "e2e/specs/think-drill.spec.ts",
+      "user": "e2e312",
+      "role": "user"
+    },
+    {
+      "route": "/think/battleground",
+      "slug": "think-battleground",
+      "specFile": "e2e/specs/think-battleground.spec.ts",
+      "user": "e2e313",
+      "role": "user"
+    },
+    {
+      "route": "/think/bias",
+      "slug": "think-bias",
+      "specFile": "e2e/specs/think-bias.spec.ts",
+      "user": "e2e314",
+      "role": "user"
+    },
+    {
+      "route": "/think/codes",
+      "slug": "think-codes",
+      "specFile": "e2e/specs/think-codes.spec.ts",
+      "user": "e2e315",
+      "role": "user"
+    },
+    {
+      "route": "/think/codes/signals",
+      "slug": "think-codes-signals",
+      "specFile": "e2e/specs/think-codes-signals.spec.ts",
+      "user": "e2e316",
+      "role": "user"
+    },
+    {
+      "route": "/think/codes/stego",
+      "slug": "think-codes-stego",
+      "specFile": "e2e/specs/think-codes-stego.spec.ts",
+      "user": "e2e317",
+      "role": "user"
+    },
+    {
+      "route": "/think/cross-examine",
+      "slug": "think-cross-examine",
+      "specFile": "e2e/specs/think-cross-examine.spec.ts",
+      "user": "e2e318",
+      "role": "user"
+    },
+    {
+      "route": "/think/daily",
+      "slug": "think-daily",
+      "specFile": "e2e/specs/think-daily.spec.ts",
+      "user": "e2e319",
+      "role": "user"
+    },
+    {
+      "route": "/think/deduction",
+      "slug": "think-deduction",
+      "specFile": "e2e/specs/think-deduction.spec.ts",
+      "user": "e2e320",
+      "role": "user"
+    },
+    {
+      "route": "/think/focus-memory",
+      "slug": "think-focus-memory",
+      "specFile": "e2e/specs/think-focus-memory.spec.ts",
+      "user": "e2e321",
+      "role": "user"
+    },
+    {
+      "route": "/think/focus-session",
+      "slug": "think-focus-session",
+      "specFile": "e2e/specs/think-focus-session.spec.ts",
+      "user": "e2e322",
+      "role": "user"
+    },
+    {
+      "route": "/think/foresight-trainer",
+      "slug": "think-foresight-trainer",
+      "specFile": "e2e/specs/think-foresight-trainer.spec.ts",
+      "user": "e2e323",
+      "role": "user"
+    },
+    {
+      "route": "/think/guess-game",
+      "slug": "think-guess-game",
+      "specFile": "e2e/specs/think-guess-game.spec.ts",
+      "user": "e2e324",
+      "role": "user"
+    },
+    {
+      "route": "/think/maths",
+      "slug": "think-maths",
+      "specFile": "e2e/specs/think-maths.spec.ts",
+      "user": "e2e325",
+      "role": "user"
+    },
+    {
+      "route": "/think/numbers",
+      "slug": "think-numbers",
+      "specFile": "e2e/specs/think-numbers.spec.ts",
+      "user": "e2e326",
+      "role": "user"
+    },
+    {
+      "route": "/think/observation-trainer",
+      "slug": "think-observation-trainer",
+      "specFile": "e2e/specs/think-observation-trainer.spec.ts",
+      "user": "e2e327",
+      "role": "user"
+    },
+    {
+      "route": "/think/pattern-logic",
+      "slug": "think-pattern-logic",
+      "specFile": "e2e/specs/think-pattern-logic.spec.ts",
+      "user": "e2e328",
+      "role": "user"
+    },
+    {
+      "route": "/think/puzzle",
+      "slug": "think-puzzle",
+      "specFile": "e2e/specs/think-puzzle.spec.ts",
+      "user": "e2e329",
+      "role": "user"
+    },
+    {
+      "route": "/think/riddle",
+      "slug": "think-riddle",
+      "specFile": "e2e/specs/think-riddle.spec.ts",
+      "user": "e2e330",
+      "role": "user"
+    },
+    {
+      "route": "/think/session",
+      "slug": "think-session",
+      "specFile": "e2e/specs/think-session.spec.ts",
+      "user": "e2e331",
+      "role": "user"
+    },
+    {
+      "route": "/think/simulator",
+      "slug": "think-simulator",
+      "specFile": "e2e/specs/think-simulator.spec.ts",
+      "user": "e2e332",
+      "role": "user"
+    },
+    {
+      "route": "/think/spatial",
+      "slug": "think-spatial",
+      "specFile": "e2e/specs/think-spatial.spec.ts",
+      "user": "e2e333",
+      "role": "user"
+    },
+    {
+      "route": "/tools",
+      "slug": "tools",
+      "specFile": "e2e/specs/tools.spec.ts",
+      "user": "e2e334",
+      "role": "user"
+    },
+    {
+      "route": "/tools/brain-dump",
+      "slug": "tools-brain-dump",
+      "specFile": "e2e/specs/tools-brain-dump.spec.ts",
+      "user": "e2e335",
+      "role": "user"
+    },
+    {
+      "route": "/tools/brain-dump/[id]",
+      "slug": "tools-brain-dump-id",
+      "specFile": "e2e/specs/tools-brain-dump-id.spec.ts",
+      "user": "e2e336",
+      "role": "user"
+    },
+    {
+      "route": "/tools/brain-dump/new",
+      "slug": "tools-brain-dump-new",
+      "specFile": "e2e/specs/tools-brain-dump-new.spec.ts",
+      "user": "e2e337",
+      "role": "user"
+    },
+    {
+      "route": "/tools/chatbot",
+      "slug": "tools-chatbot",
+      "specFile": "e2e/specs/tools-chatbot.spec.ts",
+      "user": "e2e338",
+      "role": "user"
+    },
+    {
+      "route": "/tools/counter-countdown",
+      "slug": "tools-counter-countdown",
+      "specFile": "e2e/specs/tools-counter-countdown.spec.ts",
+      "user": "e2e339",
+      "role": "user"
+    },
+    {
+      "route": "/tools/creative-assets",
+      "slug": "tools-creative-assets",
+      "specFile": "e2e/specs/tools-creative-assets.spec.ts",
+      "user": "e2e340",
+      "role": "user"
+    },
+    {
+      "route": "/tools/habit-tracker",
+      "slug": "tools-habit-tracker",
+      "specFile": "e2e/specs/tools-habit-tracker.spec.ts",
+      "user": "e2e341",
+      "role": "user"
+    },
+    {
+      "route": "/tools/message-refiner",
+      "slug": "tools-message-refiner",
+      "specFile": "e2e/specs/tools-message-refiner.spec.ts",
+      "user": "e2e342",
+      "role": "user"
+    },
+    {
+      "route": "/tools/prompt-generator",
+      "slug": "tools-prompt-generator",
+      "specFile": "e2e/specs/tools-prompt-generator.spec.ts",
+      "user": "e2e343",
+      "role": "user"
+    },
+    {
+      "route": "/tools/prompt-refiner",
+      "slug": "tools-prompt-refiner",
+      "specFile": "e2e/specs/tools-prompt-refiner.spec.ts",
+      "user": "e2e344",
+      "role": "user"
+    },
+    {
+      "route": "/tools/reminders",
+      "slug": "tools-reminders",
+      "specFile": "e2e/specs/tools-reminders.spec.ts",
+      "user": "e2e345",
+      "role": "user"
+    },
+    {
+      "route": "/tools/social-posts",
+      "slug": "tools-social-posts",
+      "specFile": "e2e/specs/tools-social-posts.spec.ts",
+      "user": "e2e346",
+      "role": "user"
+    },
+    {
+      "route": "/tools/tasks",
+      "slug": "tools-tasks",
+      "specFile": "e2e/specs/tools-tasks.spec.ts",
+      "user": "e2e347",
+      "role": "user"
+    },
+    {
+      "route": "/utilities",
+      "slug": "utilities",
+      "specFile": "e2e/specs/utilities.spec.ts",
+      "user": "e2e348",
+      "role": "user"
+    },
+    {
+      "route": "/wellbeing/martial-arts",
+      "slug": "wellbeing-martial-arts",
+      "specFile": "e2e/specs/wellbeing-martial-arts.spec.ts",
+      "user": "e2e349",
+      "role": "user"
+    },
+    {
+      "route": "/work/career",
+      "slug": "work-career",
+      "specFile": "e2e/specs/work-career.spec.ts",
+      "user": "e2e350",
+      "role": "user"
+    },
+    {
+      "route": "/work/career/choose",
+      "slug": "work-career-choose",
+      "specFile": "e2e/specs/work-career-choose.spec.ts",
+      "user": "e2e351",
+      "role": "user"
+    },
+    {
+      "route": "/work/career/cv",
+      "slug": "work-career-cv",
+      "specFile": "e2e/specs/work-career-cv.spec.ts",
+      "user": "e2e352",
+      "role": "user"
+    },
+    {
+      "route": "/work/interview",
+      "slug": "work-interview",
+      "specFile": "e2e/specs/work-interview.spec.ts",
+      "user": "e2e353",
+      "role": "user"
+    },
+    {
+      "route": "/work/projects",
+      "slug": "work-projects",
+      "specFile": "e2e/specs/work-projects.spec.ts",
+      "user": "e2e354",
+      "role": "user"
+    },
+    {
+      "route": "/work/projects/generate",
+      "slug": "work-projects-generate",
+      "specFile": "e2e/specs/work-projects-generate.spec.ts",
+      "user": "e2e355",
+      "role": "user"
+    },
+    {
+      "route": "/work/projects?tool=blueprint",
+      "slug": "work-projects-tool-blueprint",
+      "specFile": "e2e/specs/work-projects-tool-blueprint.spec.ts",
+      "user": "e2e356",
+      "role": "user"
+    },
+    {
+      "route": "/work/projects?tool=generate",
+      "slug": "work-projects-tool-generate",
+      "specFile": "e2e/specs/work-projects-tool-generate.spec.ts",
+      "user": "e2e357",
+      "role": "user"
+    },
+    {
+      "route": "/work/projects?tool=ideas",
+      "slug": "work-projects-tool-ideas",
+      "specFile": "e2e/specs/work-projects-tool-ideas.spec.ts",
+      "user": "e2e358",
+      "role": "user"
+    }
+  ]
+}
