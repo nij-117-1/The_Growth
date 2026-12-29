@@ -107,6 +107,7 @@ export function Codebreaker({ username, initial }: { username: string; initial: 
         <h1 className="text-2xl font-bold tracking-tight">Codebreaker</h1>
         <p className="text-sm text-muted-foreground">Spot a concealed message, name the method, decode it and explain how you knew.</p>
         <Link href="/think/codes/signals" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Signal Desk: practise telling coded messages from clean ones</Link>
+        <Link href="/think/codes/stego" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Steganography Lab: hide and find messages inside text and pictures</Link>
       </header>
 
       <div className={`${card} flex flex-wrap items-end gap-3 space-y-0`}>
