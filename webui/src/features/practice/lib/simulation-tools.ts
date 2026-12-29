@@ -7,6 +7,7 @@ import { battlegroundTools } from "./battleground-tools";
 import { foresightTrainerTools } from "./foresight-trainer-tools";
 import { guessGameTools } from "./guess-game-tools";
 import { deductionTools } from "./deduction-tools";
+import { crossExamineTools } from "./cross-examine-tools";
 import { interviewTools } from "./interview-tools";
 import { observationTrainerTools } from "./observation-trainer-tools";
 import { simulatorTools } from "./simulator-tools";
@@ -16,6 +17,7 @@ export const simulationTools: LearningTool[] = [
   ...foresightTrainerTools,
   ...guessGameTools,
   ...deductionTools,
+  ...crossExamineTools,
   ...interviewTools,
   ...observationTrainerTools,
   ...simulatorTools,

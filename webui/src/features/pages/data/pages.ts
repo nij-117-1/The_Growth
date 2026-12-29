@@ -288,6 +288,14 @@ export const pages: Page[] = [
     tags: ["practice", "foresight", "decision", "strategy", "education"]
   },
   {
+    id: "cross-examine",
+    title: "Cross-Examine",
+    description: "Question three witnesses, find the liar, and tell a lie from an honest mistake.",
+    href: "/think/cross-examine",
+    category: "Practice",
+    tags: ["practice", "liar", "lie", "interrogation", "witness", "spy"]
+  },
+  {
     id: "deduction",
     title: "Case File",
     description: "Train deduction: judge what cluttered evidence really shows, and pin your proof.",

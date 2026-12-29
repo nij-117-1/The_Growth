@@ -15,6 +15,7 @@ const EXTRAS: HubLink[] = [
   { title: "My progress", blurb: "This month beside last month.", href: "/gym/progress", group: "Learn and apply" },
   { title: "Bias Trainer", blurb: "Spot the mental shortcut hiding in a scenario.", href: "/think/bias", group: "Reason it out" },
   { title: "Case File", blurb: "Work out what cluttered evidence really shows.", href: "/think/deduction", group: "Reason it out" },
+  { title: "Cross-Examine", blurb: "One witness is lying. Question them and prove it.", href: "/think/cross-examine", group: "Reason it out" },
   { title: "Codebreaker", blurb: "Spot concealed messages, name the method and decode them.", href: "/think/codes", group: "Reason it out" },
   { title: "Puzzle", blurb: "Solve a puzzle, with hints when you need them.", href: "/think/puzzle", group: MORE },
   { title: "Riddle", blurb: "Work out a riddle step by step.", href: "/think/riddle", group: MORE },

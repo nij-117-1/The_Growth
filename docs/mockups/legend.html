@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legend: a spy drill prototype</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { max-width: 640px; margin: 0 auto; padding: 16px; }
+  button { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #8886; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+  .stack { display: grid; gap: 8px; margin: 12px 0; }
+  .card { border: 1px solid #8886; border-radius: 8px; padding: 8px 12px; margin: 0; }
+  .muted { opacity: .7; }
+  progress { width: 100%; }
+  input { font: inherit; min-height: 40px; width: 8em; }
+</style>
+<main id="app"></main>
+<script>
+const LEGEND = [
+  "Your name is Mira Kostova.",
+  "You were born in Plovdiv in 1991.",
+  "You buy tiles for a firm called Brightline.",
+  "You arrived in Varna on Wednesday, by train.",
+  "You are staying at the Hotel Lazur, room 214.",
+  "You are meeting a supplier, Mr Petrov, on Friday.",
+];
+const SCENE = [
+  "A man in a green scarf holds a newspaper upside down.",
+  "The wall clock says 10:40.",
+  "Two cups sit on the table by the window. Only one chair is pulled out.",
+  "A waiter with a bandaged left hand clears a tray.",
+  "A red suitcase stands beside the coat rack.",
+  "A woman pays in coins and leaves without her receipt.",
+  "The poster by the door advertises a jazz night on Sunday.",
+];
+// First option is correct. "invent" questions have no right answer: you must give the same one twice.
+const QUESTIONS = [
+  { q: "Name?", a: ["Mira Kostova", "Mira Koleva", "Maria Kostova"] },
+  { q: "What did you eat on the train?", invent: "food", a: ["A cheese pastry", "A sandwich", "Nothing", "Some fruit"] },
+  { q: "Who do you work for?", a: ["Brightline", "Brightway", "Lineright"] },
+  { q: "So you have been in Varna since Monday?", a: ["No, since Wednesday", "Yes", "Around then, yes"] },
+  { q: "Which floor is your office on?", invent: "floor", a: ["Second", "Third", "Fourth", "Ground"] },
+  { q: "Room number?", a: ["214", "241", "412"] },
+  { q: "Long ride. Did you get hungry? What did you have?", again: "food", a: ["A cheese pastry", "A sandwich", "Nothing", "Some fruit"] },
+  { q: "When is your meeting?", a: ["Friday", "Thursday", "Saturday"] },
+  { q: "I'll send flowers to your office. Which floor?", again: "floor", a: ["Second", "Third", "Fourth", "Ground"] },
+];
+const REPORT = [
+  ["A man was reading a newspaper upside down.", true],
+  ["The clock showed 10:40.", true],
+  ["The waiter's right hand was bandaged.", false],
+  ["There was a red suitcase near the coat rack.", true],
+  ["The man's scarf was blue.", false],
+  ["A dog lay under one of the tables.", false],
+  ["The poster was for a jazz night.", true],
+  ["A woman paid by card.", false],
+];
+const SECONDS = { legend: 45, scene: 30, question: 8 };
+const SUMS = 6;
+
+const app = document.getElementById("app");
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls ?? "" });
+const button = (text, onclick) => Object.assign(el("button", text), { onclick });
+const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1]);
+let timer, slips, told, report;
+
+function screen(title, ...nodes) {
+  clearInterval(timer);
+  app.replaceChildren(el("h1", title), ...nodes);
+}
+function countdown(seconds, done) {
+  const bar = Object.assign(el("progress"), { max: seconds, value: seconds });
+  bar.setAttribute("aria-label", "Time left");
+  const end = Date.now() + seconds * 1000;
+  queueMicrotask(() => (timer = setInterval(() => {
+    bar.value = Math.max(0, (end - Date.now()) / 1000);
+    if (bar.value <= 0) { clearInterval(timer); done(); }
+  }, 100)));
+  return bar;
+}
+const cards = (list) => { const d = el("div", "", "stack"); d.append(...list.map((t) => el("p", t, "card"))); return d; };
+
+function start() {
+  slips = []; told = {}; report = [];
+  screen("Legend",
+    el("p", "Learn a cover story. Watch a café. Cross town. Then answer an officer, and report what you saw. You cannot go back."),
+    button("Start", legend));
+}
+function legend() {
+  screen("1. Your cover", countdown(SECONDS.legend, scene), cards(LEGEND), button("I have it", scene));
+}
+function scene() {
+  screen("2. The café", el("p", "Look. You will be asked later.", "muted"), countdown(SECONDS.scene, walk), cards(SCENE), button("Leave", walk));
+}
+function walk(n = 0) {
+  if (typeof n !== "number") n = 0;
+  if (n === SUMS) return interview(0);
+  const x = 13 + Math.floor(Math.random() * 60), y = 4 + Math.floor(Math.random() * 30);
+  const input = Object.assign(el("input"), { inputMode: "numeric", autocomplete: "off" });
+  input.setAttribute("aria-label", `${x} plus ${y}`);
+  const form = el("form");
+  form.append(input, button("Next"));
+  form.onsubmit = (e) => { e.preventDefault(); if (Number(input.value) === x + y) walk(n + 1); else input.value = ""; };
+  screen("3. Crossing town", el("p", `Keep your head busy. Sum ${n + 1} of ${SUMS}: ${x} + ${y}`), form);
+  input.focus();
+}
+function interview(i) {
+  if (i === QUESTIONS.length) return debrief(0);
+  const item = QUESTIONS[i];
+  const answer = (choice) => {
+    if (item.invent) told[item.invent] = choice;
+    else if (choice === null) slips.push(`You hesitated at "${item.q}"`);
+    else if (item.again) { if (choice !== told[item.again]) slips.push(`Your story changed. First "${told[item.again] ?? "nothing"}", then "${choice}".`); }
+    else if (choice !== item.a[0]) slips.push(`"${item.q}" You said "${choice}". Your cover says "${item.a[0]}".`);
+    interview(i + 1);
+  };
+  const options = el("div", "", "stack");
+  options.append(...shuffle(item.a).map((a) => button(a, () => answer(a))));
+  screen("4. The officer", el("h2", item.q), countdown(SECONDS.question, () => answer(null)), options);
+}
+function debrief(i) {
+  if (i === REPORT.length) return result();
+  const [claim, truth] = REPORT[i];
+  const options = el("div", "", "stack");
+  for (const [label, yes, sure] of [["Yes, I am sure", true, true], ["I think so", true, false], ["I don't think so", false, false], ["No, I am sure", false, true]]) {
+    options.append(button(label, () => { report.push({ claim, truth, right: yes === truth, sure }); debrief(i + 1); }));
+  }
+  screen("5. Your report", el("p", `Item ${i + 1} of ${REPORT.length}`, "muted"), el("h2", claim), options);
+}
+function result() {
+  const right = report.filter((r) => r.right).length;
+  const bad = report.filter((r) => !r.right && r.sure);
+  const list = (title, rows, none) => [el("h2", title), cards(rows.length ? rows : [none])];
+  screen("Debrief",
+    el("p", slips.length === 0 ? "Your cover held." : slips.length === 1 ? "The officer is suspicious." : "Your cover is blown."),
+    ...list("Cover", slips, "No slips."),
+    el("h2", `Report: ${right} of ${REPORT.length} right`),
+    ...list("Sure, and wrong (the dangerous ones)", bad.map((r) => `${r.claim} This was ${r.truth ? "true" : "false"}.`), "None. When you said you were sure, you were right."),
+    button("Run it again", start));
+}
+start();
+</script>
+</html>
