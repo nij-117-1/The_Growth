@@ -94,12 +94,12 @@ Optional, and only when needed: a start form (ask before the first message), set
 
 ## 10. UI standard for agent pages
 
-These rules come from the webui `AGENTS.md` and the agent pages. They apply to every agent page and every agent card.
+These rules come from the webui `AGENTS.md` and the agent pages. They apply to every agent page and every agent card. A page marked `Adopted design` is not failed or changed back for differing from house style; accessibility, keeping input and data, and not misleading the user still apply.
 
 - **Title is the header.** The agent's name is the page header, directly under the top navbar.
 - **Skill badge.** The navbar shows the skill that activated the agent. A general agent shows "General". A coach shows its own skill.
 - **Purpose line.** One line under the title, the same as the description.
-- **Desktop first.** Lay out for a 1366 by 768 window and a 1920 wide monitor first. Use the desktop template of `ui-ux-design-review`, then the mobile template.
+- **Desktop first.** Lay out for a 1366 by 768 window and a 1920 wide monitor first. Use the desktop template of `screen-fix`, then the mobile template.
 - **One primary action** per view, in a predictable place.
 - **Every state.** Empty (with a real example), loading (name the step, keep the input visible), error (plain message, input kept), and success (next actions: copy, regenerate, save).
 - **Touch targets** of at least 44px on phones.
@@ -114,7 +114,7 @@ These rules come from the webui `AGENTS.md` and the agent pages. They apply to e
 3. **Write the instructions** (section 4) with `##` sections.
 4. **Add tools** only as needed (section 5), with the right approval level.
 5. **Test in the draft.** The test panel runs an unsaved draft. The preview runs no tools, sub-agents, memory, or threads, so check tool behaviour in a saved or prebuilt agent instead.
-6. **Check the UI** with `ui-ux-design-review`. Record the status: `Pass`, `Partial`, or `Not checked`, with the file evidence.
+6. **Check the UI** with `screen-fix`. Record the status: `Pass`, `Partial`, or `Not checked`, with the file evidence.
 7. **Write test cases** with the `test-automation` skill. Cover the happy path, the scope rule, the off switch, approval gating for each write tool, and the error path. Keep them next to the code as `*.test.ts`, using `node:test`.
 8. **Check the trace rule and data rule** (section 9).
 9. **Review as an administrator** for a shared agent. Check the approval levels and the memory and profile switches.

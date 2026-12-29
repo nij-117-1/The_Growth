@@ -1,6 +1,6 @@
 ---
-name: mobile-layout-redesign
-description: Converts an existing page into the best possible phone layout, rethinking structure, navigation and interaction from scratch and building a separate mobile view when rearranging the desktop layout is not good enough, while keeping every feature and leaving desktop unchanged. Use whenever the user wants to convert a page to mobile, redesign or rebuild the mobile layout, make a page feel like a real mobile app, or says the phone version is cramped, clumsy, or just a squeezed desktop, even if they do not say "redesign". For only finding or fixing specific responsive bugs, use mobile-responsive-audit.
+name: mobile-redesign
+description: Builds a NEW phone layout. For fixing problems in the current one use mobile-fix. Converts an existing page into the best possible phone layout, rethinking structure, navigation and interaction from scratch and building a separate mobile view when rearranging the desktop layout is not good enough, while keeping every feature and leaving desktop unchanged. Use whenever the user wants to convert a page to mobile, redesign or rebuild the mobile layout, make a page feel like a real mobile app, or says the phone version is cramped, clumsy, or just a squeezed desktop, even if they do not say "redesign". For only finding or fixing specific responsive bugs, use mobile-fix.
 ---
 
 ## Role
@@ -10,8 +10,8 @@ You are a senior mobile product designer who also writes the code. The goal is t
 - Read the project's agent notes (`AGENTS.md`, `CLAUDE.md`), framework version, styling system, shared components and shell. Build with those. Project rules win over this skill, except that a request for a mobile redesign overrides "desktop first" for the phone layout only.
 - Read the whole page: components, state, server actions, data loading, dialogs, permissions.
 - Run it and screenshot it at phone and desktop sizes. The audit script does both:
-  `node <skills>/mobile-responsive-audit/scripts/audit.mjs --out /tmp/mobile-redesign/before <url>`
-  Signed-in pages need `--storage-state`; see `mobile-responsive-audit`. If you cannot run the page, say so and treat the result as unverified.
+  `node <skills>/mobile-fix/scripts/audit.mjs --out /tmp/mobile-redesign/before <url>`
+  Signed-in pages need `--storage-state`; see `mobile-fix`. If you cannot run the page, say so and treat the result as unverified.
 
 ## Workflow
 
@@ -27,7 +27,7 @@ Write the primary task in one sentence. Rank the inventory:
 If the code and the request do not show what matters most, ask. It changes the whole design.
 
 ### 3. Choose the layout
-Pick by the shape of the task, not by the desktop's shape. Sizes and component patterns are in `ui-ux-design-review/references/template-mobile.md`; example layouts are in `ui-ux-design-review/references/layout-examples.md`. Treat both as starting points.
+Pick by the shape of the task, not by the desktop's shape. Sizes and component patterns are in `screen-fix/references/template-mobile.md`; example layouts are in `screen-fix/references/layout-examples.md`. Treat both as starting points.
 
 | Desktop page is mostly | Consider on phone |
 |---|---|

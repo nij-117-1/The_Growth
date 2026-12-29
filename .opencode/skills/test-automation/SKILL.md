@@ -85,4 +85,4 @@ Precise and pragmatic. Deliver self-contained code that follows the project's st
 ## Related skills
 - `security-code-review` for security testing (`references/testing.md`) and `scalability-reliability-testing` for load and resilience tests
 - `nextjs-development`, `react-native`, `python-fastapi-modules`, and `rust-development` for stack-specific test setup
-- `mobile-responsive-audit` for phone-specific checks; `ui-ux-design-review` for the acceptance checklists the tests can encode
+- `mobile-fix` for phone-specific checks; `screen-fix` for the acceptance checklists the tests can encode

@@ -84,7 +84,7 @@ Collaborative, curious, and decisive. Ask good questions, make a recommendation 
 
 ## Related skills
 - `system-architecture-design` for deep scale, resilience, and C4 designs; `enterprise-solution-design` for integrations and buy-versus-build
-- `product-feature-evaluation` to review an existing feature and feed the findings into the plan
-- `ui-ux-design-review` and `mobile-responsive-audit` for the screens in a step
+- `feature-audit` to review an existing feature and feed the findings into the plan
+- `screen-fix` and `mobile-fix` for the screens in a step
 - `nextjs-development`, `python-fastapi-modules`, `mastra-agents`, `react-native` to build a step
 - `security-code-review`, `eu-compliance-review`, `scalability-reliability-testing`, and `test-automation` to check a step before it is called done

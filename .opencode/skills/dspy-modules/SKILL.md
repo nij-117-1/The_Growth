@@ -193,5 +193,5 @@ Check each optimizer's current arguments in the docs before use, keep a held-out
 ## Related skills
 - `ax-llm-signatures` for the TypeScript equivalent and for converting a DSPy class to Ax
 - `llm-form-structured-output` for forced tool-call output with reasoning before scores
-- `python-development` and `python-standardise-code` for project layout, typing, and lint setup
+- `python-development` and `code-split-and-standardise` for project layout, typing, and lint setup
 - `test-automation` for wider test strategy; `security-code-review` for prompt-injection and data-leak review

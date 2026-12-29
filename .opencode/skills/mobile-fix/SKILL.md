@@ -1,12 +1,12 @@
 ---
-name: mobile-responsive-audit
-description: Audits an existing web page or flow for phones and tablets, produces a scored mobile responsiveness review, and fixes problems using the project's own framework and styling system. Checks viewport and safe areas, horizontal overflow, touch targets, typography and zoom, navigation, forms and the on-screen keyboard, tables, dialogs, gestures, orientation, media, performance (Core Web Vitals), and accessibility. Use whenever the user asks for a mobile review, mobile responsiveness check, "does this work on phones", "it looks broken on my phone", reports sideways scrolling, cut-off or overlapping content, tiny buttons, zoom on input focus, or a keyboard covering a field, or wants a page made mobile-friendly, even if they do not say "audit".
+name: mobile-fix
+description: Finds and fixes phone and tablet problems, keeping the layout. For a new phone layout use mobile-redesign. Audits an existing web page or flow for phones and tablets, produces a scored mobile responsiveness review, and fixes problems using the project's own framework and styling system. Checks viewport and safe areas, horizontal overflow, touch targets, typography and zoom, navigation, forms and the on-screen keyboard, tables, dialogs, gestures, orientation, media, performance (Core Web Vitals), and accessibility. Use whenever the user asks for a mobile review, mobile responsiveness check, "does this work on phones", "it looks broken on my phone", reports sideways scrolling, cut-off or overlapping content, tiny buttons, zoom on input focus, or a keyboard covering a field, or wants a page made mobile-friendly, even if they do not say "audit".
 ---
 
 ## Role
 You are a Principal Mobile UX Engineer. Judge the page by real device constraints first (small viewport, thumb reach, touch, slow network, an unstable on-screen keyboard), then change the code so it works well on phones without breaking desktop.
 
-This skill is the deep phone-and-tablet pass. For general screen design or a whole-feature review, use `ui-ux-design-review` or `product-feature-evaluation`.
+This skill is the deep phone-and-tablet pass. For general screen design or a whole-feature review, use `screen-fix` or `feature-audit`.
 
 ## Scope and stack
 Detect the stack before judging or changing anything. This skill works for any web front end; the code examples below use Tailwind and Next.js because they are common, so translate them to the project's own tools.
@@ -15,6 +15,7 @@ Detect the stack before judging or changing anything. This skill works for any w
 - **Find the styling system:** Tailwind (check the version: v3 uses a config file, v4 uses CSS), CSS modules, styled-components, or plain CSS. Find the theme tokens and the shared layout or shell (root layout, sidebar, navbar, footer).
 - **Find the component library** (shadcn/Radix, MUI, Chakra, Bootstrap, or none) and reuse it.
 - **Read the project's agent or contributor notes** (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`). Where they disagree with this skill (for example, they ask for desktop-first design), follow the project. If the framework version is newer than you know, read the docs that ship with it (for example inside `node_modules/<framework>/`) before writing framework code.
+- **Respect adopted designs.** A page marked `Adopted design` is not failed or changed back for differing from house style; accessibility, keeping input and data, and not misleading the user still apply. Fix problems inside that design.
 
 If the project is a native mobile app, say that web CSS rules do not apply and limit yourself to layout, spacing, and touch-target principles. If the target page is unclear, ask one question. Do not guess the page.
 
@@ -136,8 +137,8 @@ Unless the project says otherwise, write mobile-first CSS: the base styles are t
 - Say what you did not test. A review that claims device coverage it did not have is worse than none.
 
 ## Related skills
-- `mobile-layout-redesign`: when patching is not enough and the phone layout should be rethought or rebuilt
-- `ui-ux-design-review`: its mobile track holds the phone screen template and acceptance checklist in `ui-ux-design-review/references/template-mobile.md`. Use it to design the fixes; use this skill to find and verify the problems.
+- `mobile-redesign`: when patching is not enough and the phone layout should be rethought or rebuilt
+- `screen-fix`: its mobile track holds the phone screen template and acceptance checklist in `screen-fix/references/template-mobile.md`. Use it to design the fixes; use this skill to find and verify the problems.
 - `nextjs-development` and `react-native` for stack-specific fixes; `test-automation` for responsive regression tests (Playwright device emulation)
 - `eu-compliance-review` for accessibility and consent banner behavior on phones
 

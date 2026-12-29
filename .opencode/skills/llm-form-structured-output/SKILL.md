@@ -238,4 +238,4 @@ See `references/usage-adaptation-providers.md` for the sample `run.ts`, the five
 ## Related skills
 - `mastra-agents`, `ax-llm-signatures`, and `dspy-modules` for other ways to get typed model output
 - `eu-compliance-review` for personal data sent to a provider; `security-code-review` for prompt injection and key handling
-- `ui-ux-design-review` for the form and result states; `test-automation` for stubbed-model tests
+- `screen-fix` for the form and result states; `test-automation` for stubbed-model tests

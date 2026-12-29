@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
-name: product-feature-evaluation
-description: Evaluates a product, page, or feature of any app or website and gives prioritized suggestions to improve usability, functionality, UI/UX, and new upgrades. Use when the user asks to review, audit, critique, or evaluate a feature or page, asks "what should we improve", "what is missing", "how can this be better for users", wants usability or UX suggestions, a feature gap analysis, a product roadmap idea list, or an upgrade proposal, even if they do not say "evaluation".
+name: feature-audit
+description: Finds what is weak in a feature TODAY. For what it should do next use feature-check. Evaluates a product, page, or feature of any app or website and gives prioritized suggestions to improve usability, functionality, UI/UX, and new upgrades. Use when the user asks to review, audit, critique, or evaluate a feature or page, asks "what should we improve", "what is missing", "how can this be better for users", wants usability or UX suggestions, a feature gap analysis, a product roadmap idea list, or an upgrade proposal, even if they do not say "evaluation".
 ---
 
 ## Role
@@ -25,7 +25,7 @@ Use `references/evaluation-lenses.md` for the detailed checklists. In short:
 1. **Usability:** Nielsen's 10 heuristics, task success, steps to goal, error recovery.
 2. **Functionality and gaps:** what users expect here that is missing (edit, undo, export, search, history, bulk actions, sharing, import).
 3. **UI and visual design:** hierarchy, consistency with the rest of the app, empty/loading/error states, mobile and desktop layouts.
-4. **Accessibility and compliance:** WCAG 2.2 AA basics (keyboard, focus, contrast, labels), plus privacy or AI-transparency issues. For deeper checks use the `eu-compliance-review` and `ui-ux-design-review` skills.
+4. **Accessibility and compliance:** WCAG 2.2 AA basics (keyboard, focus, contrast, labels), plus privacy or AI-transparency issues. For deeper checks use the `eu-compliance-review` and `screen-fix` skills.
 5. **Upgrades and opportunities:** new capabilities that would make the feature clearly better, including sensible AI features, personalization, progress tracking, and integrations with other parts of the app.
 
 Skip a lens only if it truly does not apply, and say so.
@@ -72,11 +72,11 @@ Reference code as `path/to/file.tsx:line` so findings are clickable.
 - **Every finding needs evidence** (code, a screen you saw, or a cited source). Label guesses as guesses.
 - **Fit the app.** Recommend things consistent with the app's existing patterns and shared components rather than a redesign, unless the redesign is the point. Bold ideas may break with them; state the cost.
 - **Be honest about trade-offs.** If an upgrade adds complexity, say what it costs.
-- **Do not implement unless asked.** This skill produces an evaluation. When the user picks items to build, hand off to `nextjs-development`, `ui-ux-design-review`, or `mobile-responsive-audit`.
+- **Do not implement unless asked.** This skill produces an evaluation. When the user picks items to build, hand off to `nextjs-development`, `screen-fix`, or `mobile-fix`.
 - **Protect user data.** Suggest changes that reduce, not increase, collected personal data, and flag anything that sends user content to an AI model without telling the user.
 
 ## Related skills
-- `user-empathy-experience` for the human side: user feelings, motivation, expectations, and features that make the user's life easier
+- `user-feelings` for the human side: user feelings, motivation, expectations, and features that make the user's life easier
 - `feature-check` for what capabilities and sub-features the product should have, a capability review, and what to build in the next phase
-- `ui-ux-design-review` for building or fixing the screens you recommend changing
+- `screen-fix` for building or fixing the screens you recommend changing
 - `eu-compliance-review` for privacy, consent, and AI-transparency issues

@@ -152,6 +152,6 @@ Use the report structure above: summary, coverage, method, applicability, invent
 
 ## Related skills
 - `security-code-review` and `pentest-self-assessment` for deeper technical security testing behind sections F and G, only if the user asks for a penetration test in the second case
-- `ui-ux-design-review` and `mobile-responsive-audit` for consent banner design, accessibility, and phone behavior
+- `screen-fix` and `mobile-fix` for consent banner design, accessibility, and phone behavior
 - `nextjs-development`, `react-native`, and `mastra-agents` for stack-specific fixes (server-only env vars, secure storage, AI data flows)
 - `llm-form-structured-output` when personal data goes from forms to a model; `enterprise-solution-design` for governance and DPA structure

@@ -63,7 +63,7 @@ Raise only the items that apply, and turn each into a decision or a plan step.
 - **Performance:** what must feel instant, and the expected data volume. Do not optimize before there is a number.
 - **Reliability:** what the user sees when a dependency fails; backups and restore; safe database changes.
 - **Cost:** hosting, paid APIs, and model usage, with a cap or alert.
-- **Accessibility and devices:** keyboard use, contrast, labels, phone and desktop layouts. See `ui-ux-design-review` and `mobile-responsive-audit`.
+- **Accessibility and devices:** keyboard use, contrast, labels, phone and desktop layouts. See `screen-fix` and `mobile-fix`.
 - **Observability:** logs, errors, and a way to know the app is healthy.
 - **Maintainability:** conventions, tests for the risky parts, and docs a newcomer can follow.
 

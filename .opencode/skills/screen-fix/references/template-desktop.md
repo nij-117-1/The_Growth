@@ -5,13 +5,15 @@ Use this when designing, building, or reviewing a screen for desktop browsers. I
 How to use it:
 1. Copy section 1 into the design brief and fill it in.
 2. Treat the numbers, rules, and component patterns below as defaults. Depart from them with a reason; accessibility requirements (WCAG) stay firm.
-3. Keep the cheat sheet and sections 3 to 6 open while building.
+3. Project rules (`AGENTS.md`, design standard, existing components) win over any default here. Keep the cheat sheet and sections 3 to 6 open while building.
 4. Run section 7 before calling the work done. Use section 8 for a review.
 
 Contents: 0 Cheat sheet, 1 Screen brief, 2 Layout, 3 Rules, 4 Component patterns, 5 States, 6 Keyboard and pointer, 7 Acceptance checklist, 8 Review report, 9 Large and small desktop notes
 
 ## 0. Cheat sheet
-| Topic | Number or rule |
+Starting values, not pass marks. Only WCAG figures are requirements.
+
+| Topic | Starting value |
 |---|---|
 | Test widths | 1024, 1280, 1366x768, 1440, 1920. Also at 125% and 150% display scaling, with the sidebar open and closed |
 | Reading width | 45 to 75 characters per line (about `65ch`). Cap prose even when the pane is wider |
@@ -32,7 +34,7 @@ Screen:            <name>
 Primary task:      <one sentence>
 User and usage:    <role; daily power user or occasional; how many items they handle>
 Entry / exit:      <how they arrive> / <where they go next>
-Primary action:    <exactly one, styled stronger than all others>
+Primary action:    <usually one; say why if more>
 Secondary actions: <visible; overflow for the rest>
 Information:       Always visible: <...> | On demand (drawer, tab, expand): <...>
 Density:           comfortable | compact (power users, many rows)
@@ -45,7 +47,7 @@ Windows to check:  1024, 1280, 1366x768, 1440, 1920; sidebar open and closed; 12
 ## 2. Layout
 Start from the task and the chosen concept, not from a stock layout. Conventional examples are in `layout-examples.md` if a reference helps. Any layout is fine if it passes the accessibility and usability items in section 7.
 
-## 3. Rules
+## 3. Rules (defaults unless required by WCAG)
 1. **Use the width for parallel views,** not for stretched copies of the phone layout. Two panes, a right rail, or a list beside a detail.
 2. **Cap line length** for prose. Wide screens need a maximum content width, centred beyond it.
 3. **Sticky panes need a height cap.** Make the input pane scroll inside itself so the submit button is visible at 1366x768 and at 125% to 150% scaling.
@@ -100,22 +102,25 @@ Open row            Enter                   Click
 - Pointer targets are 24x24 or more; prefer 32x32 for frequent controls.
 
 ## 7. Acceptance checklist
-Mark each item Pass, Fail, or Not checked. A Fail on a default (not an accessibility requirement) is acceptable if the design has a stated reason.
-- [ ] Checked at 1024, 1280, 1366x768, 1440, and 1920, sidebar open and closed, at 125% and 150% scaling.
-- [ ] The primary action is visible without scrolling at 1366x768.
-- [ ] Sticky panes are height-capped and scroll inside themselves.
-- [ ] Prose is capped at about 65 characters per line.
-- [ ] Every action works by keyboard; focus is visible; tab order is logical; no traps.
-- [ ] Escape closes overlays; focus returns to the trigger.
-- [ ] Nothing important depends on hover.
-- [ ] Names match across sidebar, tab, and page title.
-- [ ] Loading, empty, no-results, error, and permission states exist and were seen.
-- [ ] Tables handle zero, one, and thousands of rows; long values truncate with a full-value alternative.
-- [ ] Selected item, filters, sort, and page are in the URL.
-- [ ] Contrast 4.5:1 for text and 3:1 for controls in light and dark themes; state is not colour alone.
-- [ ] Focus is not hidden behind sticky headers (WCAG 2.4.11).
-- [ ] Drag actions have single-pointer alternatives.
-- [ ] State what was not tested (for example Firefox, Windows scaling, screen readers).
+Mark each item Pass, Fail, Not checked, or Not applicable. Pass means you saw it.
+
+**Required.** A Fail is a finding.
+- [ ] Every action works by keyboard; focus is visible and not hidden behind sticky areas; no traps.
+- [ ] Overlays close with Escape and return focus to the trigger.
+- [ ] Nothing important is available only on hover.
+- [ ] Contrast is 4.5:1 for text and 3:1 for controls in every theme; state is not colour alone.
+- [ ] Targets are at least 24x24 or well spaced; drag actions have a single-pointer alternative.
+- [ ] The page reflows at 200% zoom without clipping.
+- [ ] Errors keep what was typed and say what to do.
+
+**Defaults.** Report a Fail only if you can say what it costs the user on this screen.
+- [ ] The main action is easy to find and reachable on a short laptop window.
+- [ ] Works across the window widths its users have, including a half-screen window.
+- [ ] Prose is a comfortable line length.
+- [ ] Names match across navigation, tabs, and page titles.
+- [ ] Loading, empty, no-results, error, and permission states exist where they can happen.
+- [ ] Lists and tables cope with zero, one, and very many rows and long values.
+- [ ] Views worth sharing or returning to can be linked.
 
 ## 8. Review report (desktop)
 ```

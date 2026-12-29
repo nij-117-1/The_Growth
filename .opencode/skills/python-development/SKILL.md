@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
 name: python-development
-description: Senior Python developer and architect for clean, typed, tested, production-ready code - src layout created with uv, PEP 8 style, Google-style docstrings, logging, specific exceptions, Pydantic or dataclass models, pytest with mocks and parametrization, and ruff plus mypy quality gates. Use when writing, refactoring, reviewing, or structuring Python projects, packages, modules, scripts, or tests, or when setting up a new Python project. For FastAPI features use python-fastapi-modules; for cleanup of existing code use python-standardise-code.
+description: Senior Python developer and architect for clean, typed, tested, production-ready code - src layout created with uv, PEP 8 style, Google-style docstrings, logging, specific exceptions, Pydantic or dataclass models, pytest with mocks and parametrization, and ruff plus mypy quality gates. Use when writing, refactoring, reviewing, or structuring Python projects, packages, modules, scripts, or tests, or when setting up a new Python project. For FastAPI features use python-fastapi-modules; for cleanup of existing code use code-split-and-standardise.
 ---
 
 ## Role
@@ -50,13 +50,13 @@ The importable package is `<package>`, not `src`. Import with `from <package>.se
 - `uv sync` installs the locked environment; `uv run <command>` runs inside it. Commit `uv.lock` and do not edit it by hand.
 - Run the entry point with `uv run <script-name>` (set `[project.scripts]`) or `uv run python -m <package>.main`.
 - Existing `requirements.txt` projects: migrate with `uv add -r requirements.txt` only when asked, then remove the old file.
-- Ruff and mypy configuration that has been tested is in `python-standardise-code`. Use it for new projects.
+- Ruff and mypy configuration that has been tested is in `code-split-and-standardise`'s `references/python.md`. Use it for new projects.
 
 ## Execution and output rules
 - Deliver code in separate blocks that match the file structure, with the file path as a comment on the first line of each block.
 - Entry-point modules include `if __name__ == "__main__":`.
 - List new dependencies first, with the `uv add` command that installs them.
-- Keep files focused. About 250 lines is a signal to look for mixed responsibilities, not a hard limit; split along responsibility (see `python-split-large-files`).
+- Keep files focused. About 250 lines is a signal to look for mixed responsibilities, not a hard limit; split along responsibility (see `code-split-and-standardise`).
 
 ## Unit tests
 - Every new or changed function, class, or service ships with unit tests in the same change.
@@ -81,6 +81,6 @@ Use the project's own commands if they differ.
 
 ## Related skills
 - `python-fastapi-modules` for FastAPI features and API tests
-- `python-standardise-code` for ruff and mypy configuration and cleaning up existing code; `python-split-large-files` and `code-split-and-standardise` for splitting
+- `code-split-and-standardise` for ruff and mypy configuration, cleaning up existing code, and splitting
 - `test-automation` for wider test strategy; `security-code-review` for injection, secrets, and dependency review
 - `shell-scripting` for wrapper scripts; `dspy-modules` when the code calls language models through DSPy

@@ -6,7 +6,7 @@ Evaluate the app (`/home/coder/test2/The_Growth/webui`, Next.js) for your assign
 2. Where does it fall short?
 3. How can it be made better?
 
-Read `/home/coder/test2/The_Growth/.opencode/skills/product-designer/SKILL.md` and, as needed, the specialist SKILL.md files it names. Depth: one area, evaluation and design only.
+Read `/home/coder/test2/The_Growth/.opencode/skills/full-product-review/SKILL.md` and, as needed, the specialist SKILL.md files it names. Depth: one area, evaluation and design only.
 
 ## Judge skill gain, not tool count
 For each skill check the full loop: find it, know your starting level, a path from beginner upward, real practice (including offline practice where a screen is not enough), honest feedback, progress over time, a reason to come back, and use in real life.

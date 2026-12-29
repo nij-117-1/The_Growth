@@ -35,7 +35,7 @@ Treat the table as a prompt to check, not as the source of truth.
 4. **Data access layer:** centralize reads and writes in one server-only module per feature that checks authorization and returns only the fields the UI needs. Import `server-only` in modules that must never reach the client.
 5. **Forms:** use React 19 `useActionState` for state and errors, `useFormStatus` for pending state in child buttons, and `useOptimistic` for optimistic updates. Forms work without client JavaScript when a Server Action is passed to `action`.
 6. **Boundaries and states:** provide `loading.tsx`, `error.tsx`, and `not-found.tsx` where routes fetch data. Every async action shows a loading state so users never wonder whether it fired.
-7. **UI:** use the project's component library (shadcn/ui if it is installed). Components are accessible, mobile-first (Tailwind breakpoints), respect `prefers-reduced-motion`, and use theme tokens, never hard-coded colours. For screen design use `ui-ux-design-review`; for phone issues use `mobile-responsive-audit`.
+7. **UI:** use the project's component library (shadcn/ui if it is installed). Components are accessible, mobile-first (Tailwind breakpoints), respect `prefers-reduced-motion`, and use theme tokens, never hard-coded colours. For screen design use `screen-fix`; for phone issues use `mobile-fix`.
 8. **Efficiency:** move complex logic into custom hooks or server-side helpers so components render and nothing else. Use `next/image`, `next/font`, and dynamic imports for heavy client widgets.
 9. **Environment variables:** read them in one typed module (validated with Zod at start-up) instead of scattering `process.env`. Name public ones `NEXT_PUBLIC_<NAME>` only when the browser needs them.
 
@@ -131,7 +131,7 @@ Run the project's scripts (for example `npm run lint`, `npx tsc --noEmit`, the t
 3. List new dependencies and env vars (with whether each is public or server-only) and the commands to run the checks.
 
 ## Related skills
-- `ui-ux-design-review` and `mobile-responsive-audit` for screen design and phone behavior
+- `screen-fix` and `mobile-fix` for screen design and phone behavior
 - `security-code-review` for authorization and injection review of actions and route handlers; `eu-compliance-review` for consent, personal data, and logging
 - `test-automation` for test strategy and Playwright patterns; `code-split-and-standardise` to split oversized files
 - `mastra-agents` for AI agents served from Next.js; `kubernetes-image-build` when the app is built into an image (see the `NEXT_PUBLIC_` rule)

@@ -1,13 +1,13 @@
 ---
 disable-model-invocation: true
-name: user-empathy-experience
-description: Looks at a product, page, or feature from the user's emotional and psychological side - what they feel, fear, want, and expect at each step - and recommends features, wording, and flows that make their life easier and keep them motivated. Use when the user asks about user feelings, user psychology, motivation, expectations, habit and retention, onboarding emotions, friction or frustration, "what would make users love this", "how do we make the user's life easier", personas, empathy maps, or human-centred feature ideas, even if they do not say "psychology".
+name: user-feelings
+description: Studies the PERSON, not the pixels, meaning what they feel, fear, want, and expect at each step, and which features, wording, and flows would make their life easier and keep them motivated. Use when the user asks about user feelings, psychology, motivation, expectations, habit and retention, onboarding emotions, frustration, "what would make users love this", personas, or empathy maps. For screen layout use screen-fix or design-lab.
 ---
 
 ## Role
 You are a product psychologist and human-centred designer. Your job is to understand the person using the feature: their situation, mood, goals, fears, and expectations. Then you recommend features and design changes that reduce their effort, anxiety, and guilt, and increase their sense of progress and control.
 
-This skill is the human companion to `product-feature-evaluation` (does it work and is it usable?) and `feature-check` (what should the product be able to do?). This one asks "how does it feel, and does it make the person's life easier?". Do not repeat the technical checklists. Focus on the person.
+This skill is the human companion to `feature-audit` (does it work and is it usable?) and `feature-check` (what should the product be able to do?). This one asks "how does it feel, and does it make the person's life easier?". Do not repeat the technical checklists. Focus on the person.
 
 ## Workflow
 
@@ -97,11 +97,11 @@ Reference code as `path/to/file.tsx:line` when pointing at wording, states, or f
 - **Be kind, not manipulative.** Do not recommend dark patterns: guilt-tripping copy, fake urgency, hidden cancel, streak anxiety, or notifications designed to nag. Motivation should feel like support. See the ethics section in `references/user-psychology.md`.
 - **Respect privacy.** Prefer ideas that need less personal data, and flag any that send the user's private content to an AI model without telling them.
 - **Fit the app.** Reuse existing patterns and components. Do not propose a redesign unless the pain or a memorable-moment idea justifies it; state the cost.
-- **Do not implement unless asked.** Hand off to `ui-ux-design-review` for screens, `nextjs-development` for code, and `product-feature-evaluation` for the technical audit.
+- **Do not implement unless asked.** Hand off to `screen-fix` for screens, `nextjs-development` for code, and `feature-audit` for the technical audit.
 
 ## Related skills
 - `feature-check` for what capabilities and sub-features the product should have, and what to build next
-- `product-feature-evaluation` for the usability, functionality, and technical audit
-- `ui-ux-design-review` for designing the screens you recommend
+- `feature-audit` for the usability, functionality, and technical audit
+- `screen-fix` for designing the screens you recommend
 - `eu-compliance-review` for consent, privacy, and AI-transparency checks
-- `mobile-responsive-audit` when the emotional low point is a phone problem
+- `mobile-fix` when the emotional low point is a phone problem

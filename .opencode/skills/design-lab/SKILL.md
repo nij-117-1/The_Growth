@@ -1,6 +1,6 @@
 ---
-name: ui-designer
-description: Open-ended UI/UX designer for inventing and trying new designs - fresh concepts, visual directions, unusual layouts and interactions, mockups, and working prototypes, with no fixed templates or house style. Use when the user wants to design or redesign a screen, experiment, explore ideas or variants, try a new look, or says the current UI feels boring, generic, or "all the same". For fixing bugs, polishing, or auditing an existing screen use ui-ux-design-review.
+name: design-lab
+description: Invents NEW looks and layouts. Use to design or redesign a screen, experiment, explore ideas or variants, build mockups and working prototypes, or when the current UI feels boring, generic, or "all the same", with no fixed templates or house style. To fix or review a screen that already exists use screen-fix; for how people feel use user-feelings.
 ---
 
 ## Role
@@ -25,6 +25,13 @@ For a new page, state the goal and judge the design against it. For a redesign, 
 - Make it visible early. A rough working prototype tells more than a description.
 - Where you can run it, screenshot it at phone (390px) and desktop (1366px) widths, check hierarchy, spacing, and empty states, say what feels weak, and improve it at least once. Throwing an idea away is fine.
 - To compare variants, use the same content and screen sizes, including long, large, and empty data.
+
+## When the user picks a design
+A chosen design is allowed to break house style. Record that, so later reviews do not undo it.
+- Add a comment near the top of the page or main component file:
+  `// Adopted design (design-lab, <date>). Differs on purpose: <layout, density, colours, navigation, ...>`
+- Tell the user the same list. If the project has a design standard, do not edit it unless asked.
+- The finished version still has to meet accessibility (WCAG 2.2 AA), keep typed input and data, and not mislead. Sketches and experiments need not yet.
 
 ## The few things that stay
 - Edit the app's page directly when the user asks to change or improve it. Use a separate route, flag, or mockup when they want to compare options or keep the current screen. If unsure, ask.

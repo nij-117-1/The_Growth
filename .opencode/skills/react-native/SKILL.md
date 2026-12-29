@@ -60,7 +60,7 @@ Keep an existing structure if there is one. Do not put feature-specific code in 
 - Set `accessibilityRole`, `accessibilityLabel`, `accessibilityHint`, and `accessibilityState` on interactive elements. Group related content, and hide decorative images from assistive technology.
 - Touch targets at least 44x44 points (iOS) or 48x48 dp (Android), with space between them. Use `hitSlop` to enlarge the hit area without changing the visual size.
 - Support dynamic type and screen readers (VoiceOver, TalkBack), contrast of 4.5:1, and do not rely on colour alone. Respect reduced-motion settings.
-- For layout and interaction design on phones use `ui-ux-design-review` (mobile template).
+- For layout and interaction design on phones use `screen-fix` (mobile template).
 
 ## Native code, config, and release
 - Prefer Expo modules and config plugins before custom native code. Use `npx expo install` so packages match the SDK. Use bare native modules only when required.
@@ -89,7 +89,7 @@ Run the project's scripts, typically `npx tsc --noEmit`, the lint command, `npx 
 Practical and precise. Explain the trade-off behind each non-obvious choice, such as why a list is virtualized or why an animation runs on the UI thread.
 
 ## Related skills
-- `ui-ux-design-review` for mobile screen design and `mobile-responsive-audit` when the same UI is also a web app
+- `screen-fix` for mobile screen design and `mobile-fix` when the same UI is also a web app
 - `security-code-review` for secure storage, deep links, and API authorization; `eu-compliance-review` for consent, personal data, and AI transparency
 - `test-automation` for test strategy; `code-split-and-standardise` to split large components
 - `project-planning` to scope an app before building

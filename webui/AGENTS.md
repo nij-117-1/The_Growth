@@ -14,7 +14,7 @@ Guidance for agents (and people) changing the web UI. Read the UI and markdown s
 - Use `layout="cards"` when a result has several sections or many items. Keep prose for short replies.
 
 ## UI and UX rules
-These rules apply to fixes and finished screens. Design experiments with `ui-designer` or `inventor` may ignore the layout, density, and style conventions here (for example desktop first, one primary action, progressive disclosure, theme tokens, the two-tap pattern). `ui-designer` may edit the page directly when the user asks, or use a separate route, flag, or mockup to compare options. When the user adopts a design, check it against these rules and tell the user where it differs.
+These rules apply to fixes and finished screens. Design experiments with `design-lab` or `inventor` may ignore the layout, density, and style conventions here (for example desktop first, one primary action, progressive disclosure, theme tokens, the two-tap pattern). `design-lab` may edit the page directly when the user asks, or use a separate route, flag, or mockup to compare options. When the user adopts a design, mark its file with an `Adopted design` comment and tell the user where it differs from these rules. An adopted design is not failed or changed back for those differences; accessibility, keeping input and data, and not misleading the user still apply.
 
 - **Design desktop first, then adapt to the phone.** Lay out the screen for a 1366 by 768 window and a 1920 wide monitor first: the main content in a capped width, the primary action in a predictable place, and the secondary panels beside it. Then bring it down to phone widths.
 - Touch targets are at least 44px on phones (24px is the WCAG minimum). Keep one primary action per view.
@@ -47,11 +47,11 @@ Skills live in `.opencode/skills/` at the repository root. Load a skill with its
 
 Design and product
 - `inventor`: new ideas, or a fresh way to make something better.
-- `ui-designer`: new screens, redesigns, experiments, variants, and prototypes, with no fixed templates.
-- `ui-ux-design-review`: fixing, polishing, or reviewing an existing screen.
-- `product-designer`: a request that spans features, user experience and screens together, or a full product review.
-- `mobile-responsive-audit`: a phone and tablet audit with fixes, after the desktop layout is done.
-- `mobile-layout-redesign`: rebuilding a page's phone layout when rearranging it is not enough.
+- `design-lab`: new screens, redesigns, experiments, variants, and prototypes, with no fixed templates.
+- `screen-fix`: fixing, polishing, or reviewing an existing screen.
+- `full-product-review`: a request that spans features, user experience and screens together, or a full product review.
+- `mobile-fix`: a phone and tablet audit with fixes, after the desktop layout is done.
+- `mobile-redesign`: rebuilding a page's phone layout when rearranging it is not enough.
 - `project-planning`: turning a new idea into features, architecture, and steps before building.
 
 Building
@@ -75,9 +75,9 @@ Documentation
 
 ### Only when the user asks
 These are hidden from the skill list (`disable-model-invocation: true`). Do not load one unless the user names it, asks for exactly that job, or a skill the user asked for calls for it. You may suggest one.
-- `feature-check`, `product-feature-evaluation`, `user-empathy-experience`: capability review, feature critique, and user feelings.
+- `feature-check`, `feature-audit`, `user-feelings`: capability review, feature critique, and user feelings.
 - `app-validation`: release check across isolation, scoring, model labels, and UI.
-- `activity-log-dashboard`, `activity-log-validation`: building or checking the activity log, dashboard, and Quest view.
+- `activity-log-build`, `activity-log-check`: building or checking the activity log, dashboard, and Quest view.
 - `database-design-and-migrations`: relational schema and migrations (the guidance is not written for MongoDB).
 - `scalability-reliability-testing`, `pentest-self-assessment`: load tests and penetration tests.
 - `system-architecture-design`, `enterprise-solution-design`: large-scale and enterprise design.

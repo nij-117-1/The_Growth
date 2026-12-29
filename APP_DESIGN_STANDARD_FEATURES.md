@@ -43,11 +43,11 @@ Each app page must pass these checks before it is marked ready.
 - The app's **title is the page header**, directly under the top navbar.
 - The **navbar shows the skill the page belongs to**, as a badge (for example "Skill: Python"). A page with no skill shows "General".
 - The header shows one line of purpose below the title.
-- Every page works on phone and desktop. Design for the desktop first, then adapt to the phone. Follow `ui-ux-design-review` for the layout and `mobile-responsive-audit` for phone checks.
+- Every page works on phone and desktop. Design for the desktop first, then adapt to the phone. Follow `screen-fix` for the layout and `mobile-fix` for phone checks.
 
 ### 3.2 UI and UX validation (required)
 
-Run the `ui-ux-design-review` skill on each app page. Record the result in the review file.
+Run the `screen-fix` skill on each app page. Record the result in the review file. A page marked `Adopted design` is not failed or changed back for differing from house style; accessibility, keeping input and data, and not misleading the user still apply.
 
 Minimum checks:
 

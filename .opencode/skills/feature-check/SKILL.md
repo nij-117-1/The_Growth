@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
 name: feature-check
-description: Reviews what a product or feature can do today and designs what it should be able to do next, by thinking like an experienced real-world practitioner of the field (a master teacher, coach, mentor, trainer, planner) instead of an engineer. Produces a plain-language capability review (what exists, what is partial, what is missing), a blueprint of capabilities and sub-features (must-haves, expected, differentiators, delighters, what to leave out), a check of what it needs before real users rely on it, and concrete suggestions for the next phase. Use when the user asks for a feature check, whether a feature is ready for real users, what an app or feature should have, how to make it the best, which sub-features or capabilities to add, what to build next, a capability or gap review, a roadmap for the next phase, how an expert would design it, or "what is missing from an expert's point of view", even if they never say "capability". For user feelings and psychology use user-empathy-experience, and for a usability or technical audit use product-feature-evaluation.
+description: Reviews what a product or feature can do today and designs what it should be able to do next, by thinking like an experienced real-world practitioner of the field (a master teacher, coach, mentor, trainer, planner) instead of an engineer. Produces a plain-language capability review (what exists, what is partial, what is missing), a blueprint of capabilities and sub-features (must-haves, expected, differentiators, delighters, what to leave out), a check of what it needs before real users rely on it, and concrete suggestions for the next phase. Use when the user asks for a feature check, whether a feature is ready for real users, what an app or feature should have, how to make it the best, which sub-features or capabilities to add, what to build next, a capability or gap review, a roadmap for the next phase, how an expert would design it, or "what is missing from an expert's point of view", even if they never say "capability". For user feelings and psychology use user-feelings, and for a usability or technical audit use feature-audit.
 ---
 
 ## Role
@@ -129,7 +129,7 @@ For each next-phase item give a one-line outcome ("a learner who returns after a
 - **Right defaults, real choice:** the expert's recommended way is the default, and users can change it.
 - **Connected:** show how this feeds or draws from other features (a practice session updates a milestone, a revision item links to its subject).
 - **Personalised:** note where it should adapt to level, pace, and goals.
-- **Respectful:** no manipulation, shame, or pressure. Support the user's own goals and keep their data private. For the feelings side of each capability, use `user-empathy-experience`.
+- **Respectful:** no manipulation, shame, or pressure. Support the user's own goals and keep their data private. For the feelings side of each capability, use `user-feelings`.
 
 ### 10. Report
 Use this structure and keep it readable by a non-technical founder:
@@ -180,10 +180,10 @@ Use this structure and keep it readable by a non-technical founder:
 - **Next phase means few, finishable items.** A short, ordered list beats a long wish list.
 - **Proven methods over fashion.** Prefer techniques with a track record in the field and name them, and label untried ideas as such instead of dropping them.
 - **Fit the app.** Reuse its patterns and vocabulary. Do not propose a rebuild unless the gap or a clearly better idea justifies it; state the cost.
-- **Do not implement unless asked.** Hand off to `ui-ux-design-review` for screens, `nextjs-development` for building, and `project-planning` to turn the next phase into build steps.
+- **Do not implement unless asked.** Hand off to `screen-fix` for screens, `nextjs-development` for building, and `project-planning` to turn the next phase into build steps.
 
 ## Related skills
-- `user-empathy-experience` for how the product should feel and what emotions it must handle
-- `product-feature-evaluation` for auditing usability, accessibility, and gaps in an existing feature
-- `ui-ux-design-review` for turning the plan into screens
+- `user-feelings` for how the product should feel and what emotions it must handle
+- `feature-audit` for auditing usability, accessibility, and gaps in an existing feature
+- `screen-fix` for turning the plan into screens
 - `project-planning` when the next phase grows into an ordered build plan

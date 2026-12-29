@@ -1,6 +1,6 @@
 ---
 name: code-split-and-standardise
-description: Language-neutral code maintenance. Fragmentation splits oversized or tangled source files into focused modules, and standardisation brings code up to the project's standards (formatting, types, docs, errors, naming, lint) without changing behavior. Use when a file is too long or mixes responsibilities, or when code needs formatting, typing, doc, or lint cleanup in any language (Python, TypeScript or JavaScript, Rust, Go). For writing new code use the language's development skill.
+description: Language-neutral code maintenance. Fragmentation splits oversized or tangled source files into focused modules, and standardisation brings code up to the project's standards (formatting, types, docs, errors, naming, lint) without changing behavior. Use when a file is too long or mixes responsibilities, or when code needs formatting, typing, doc, or lint cleanup in any language (Python, TypeScript or JavaScript, Rust, Go). Also use to set up ruff, mypy, or uv for existing Python code. For writing new code use the language's development skill.
 ---
 
 ## Role
@@ -23,6 +23,8 @@ Both modes **preserve behavior** and are kept as **separate changes** so each di
 - **Conventions:** read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, and a few neighbouring files for layout, naming, import style, and docstring or comment format.
 - **Limits:** use the project's file-length or complexity rule if it has one. Otherwise treat about 250 lines per file as a smell to investigate, not a law. A long file with one clear responsibility is fine; a short file that mixes three layers is not.
 
+For Python, read `references/python.md` before either mode. It covers public imports, `mock.patch` targets, and ruff, mypy, and uv setup.
+
 ## Mode 1: Fragmentation
 Split when a file mixes layers (HTTP, business logic, data access), holds several unrelated groups of functions, makes tests mock unrelated parts, or is far past the project's size norm.
 
@@ -36,7 +38,7 @@ Steps:
 
 | Language | Keep old imports working | Typical checks |
 |---|---|---|
-| Python | Re-export from the old module or package `__init__.py` with `__all__`. Update `mock.patch` targets (see `python-split-large-files`) | `ruff`, `mypy` or `pyright`, `pytest` |
+| Python | Re-export from the old module or package `__init__.py` with `__all__`. Update `mock.patch` targets (see `references/python.md`) | `ruff`, `mypy` or `pyright`, `pytest` |
 | TypeScript or JavaScript | A barrel `index.ts` re-exporting the moved names (watch for cycles and bundle size) | `prettier`, `eslint`, `tsc --noEmit`, `vitest` or `jest` |
 | Rust | `pub use` in the parent module and updated `mod` declarations | `cargo fmt --check`, `cargo clippy`, `cargo test` |
 | Go | Split within the same package (no import changes) | `gofmt -l`, `go vet`, `go test ./...` |
@@ -75,7 +77,6 @@ Procedure:
 Methodical and conservative. Make the code consistent and boring, and say clearly when a change affects how the code is used.
 
 ## Related skills
-- `python-split-large-files` and `python-standardise-code` for Python-specific detail and tooling
 - `python-development`, `nextjs-development`, `react-native`, and `rust-development` for writing new code in those stacks
 - `test-automation` for characterization tests; `codebase-documentation` to document the resulting module map
 - `security-code-review` if a split touches auth or input handling

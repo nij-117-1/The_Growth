@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
-name: activity-log-validation
-description: Checks whether the Growth app really has the activity (work) log, the overview dashboard, and the Classic/Quest view switch, and reports each requirement as Pass, Partial, Missing, or Not checked with file evidence. Use when the user asks to validate, verify, audit, or check the logger, dashboard, leveling or gamification feature, asks "do we have this or not", "is it done", or "what is left", and before and after building it with activity-log-dashboard.
+name: activity-log-check
+description: CHECKS the activity log. To build it use activity-log-build. Checks whether the Growth app really has the activity (work) log, the overview dashboard, and the Classic/Quest view switch, and reports each requirement as Pass, Partial, Missing, or Not checked with file evidence. Use when the user asks to validate, verify, audit, or check the logger, dashboard, leveling or gamification feature, asks "do we have this or not", "is it done", or "what is left", and before and after building it with activity-log-build.
 ---
 
 # Validate the activity log and Quest view
@@ -9,7 +9,7 @@ description: Checks whether the Growth app really has the activity (work) log, t
 Answer "do we have it?" from what the code does, not from names or comments. This is a read-only check: do not fix anything unless the user then asks.
 
 ## Steps
-1. Read `.opencode/skills/activity-log-dashboard/references/requirements.md`. Check every ID in it.
+1. Read `.opencode/skills/activity-log-build/references/requirements.md`. Check every ID in it.
 2. Search for the feature. It is expected in `webui/src/features/activity-log/`, but it may live elsewhere:
    ```bash
    cd webui/src

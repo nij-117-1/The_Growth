@@ -45,7 +45,7 @@ Present about three that differ in kind, not three versions of one:
 For each, give it a name, show one concrete moment of the person using it, and say why it is better. Say which you would build and why. Do not automatically choose the cheapest or safest. Let the user pick, mix, or ask for wilder.
 
 ### 5. Make it real
-An idea that can be tried beats a description. Sketch it, mock it up, or build a rough prototype of the chosen one on a separate route, file, or flag with sample data. Load `ui-designer` if the screen is the invention. Look at the result, name what is weak, and improve it.
+An idea that can be tried beats a description. Sketch it, mock it up, or build a rough prototype of the chosen one on a separate route, file, or flag with sample data. Load `design-lab` if the screen is the invention. Look at the result, name what is weak, and improve it.
 
 ### 6. Try to break it
 Now be the critic. What makes people stop using it after a week? What is the riskiest assumption, and what is the smallest experiment that would test it? What would it cost to build and run? Fix the idea where you can before dropping it. If comparable things exist, search for them to learn and to avoid claiming novelty wrongly, keeping the user's and project's private details out of the queries.

@@ -5,13 +5,15 @@ Use this when designing, building, or reviewing a screen for phones. Its desktop
 How to use it:
 1. Copy section 1 into the design brief and fill it in.
 2. Treat the numbers, rules, and component patterns below as defaults. Depart from them with a reason; accessibility requirements (WCAG) stay firm.
-3. Keep the cheat sheet and sections 3 to 6 open while building.
+3. Project rules (`AGENTS.md`, design standard, existing components) win over any default here. Keep the cheat sheet and sections 3 to 6 open while building.
 4. Run section 7 before calling the work done. Use section 8 for a review.
 
 Contents: 0 Cheat sheet, 1 Screen brief, 2 Layout, 3 Rules, 4 Component patterns, 5 States, 6 Input, gestures, and keyboard, 7 Acceptance checklist, 8 Review report, 9 Tablet notes
 
 ## 0. Cheat sheet
-| Topic | Number or rule |
+Starting values, not pass marks. Only WCAG figures are requirements.
+
+| Topic | Starting value |
 |---|---|
 | Test sizes | 320x640, 360x800, 390x844, 844x390 (landscape), 768x1024 (tablet) |
 | Touch target | 44x44 CSS px minimum for primary controls (Apple 44 pt, Material 48 dp). WCAG 2.2 AA floor is 24x24 |
@@ -31,7 +33,7 @@ Screen:            <name>
 Primary task:      <one sentence that a one-handed user can finish>
 User and context:  <who, where, interrupted often?, poor network?>
 Entry / exit:      <how they arrive> / <where they go next>
-Primary action:    <exactly one>
+Primary action:    <usually one; say why if more>
 Secondary actions: <at most two visible; the rest go in a menu or sheet>
 Content priority:  Above the fold: <...> | Below: <...> | Behind a tap: <...>
 Inputs:            <field, keyboard type, required or optional>
@@ -43,7 +45,7 @@ Devices to check:  320x640, 360x800, 390x844, 844x390 (add 768x1024 if tablets m
 ## 2. Layout
 Start from the task and the chosen concept, not from a stock layout. Conventional examples are in `layout-examples.md` if a reference helps. Any layout is fine if it passes the accessibility and usability items in section 7.
 
-## 3. Rules
+## 3. Rules (defaults unless required by WCAG)
 1. **One column.** Labels above fields. No side-by-side fields narrower than about 150 px.
 2. **Thumb zone.** Put primary actions in the lower half when practical. Avoid critical actions in the top corners.
 3. **Targets.** Size and gap from the cheat sheet. Enlarge the hit area with padding, not by enlarging the icon.
@@ -91,22 +93,26 @@ Every screen that loads or changes data needs these. Design them first, not last
 - Support text zoom to 200% and a 320 px reflow width with no clipping.
 
 ## 7. Acceptance checklist
-Mark each item Pass, Fail, or Not checked. A Fail on a default (not an accessibility requirement) is acceptable if the design has a stated reason.
-- [ ] No horizontal scroll at 320, 360, 390, and 844x390.
-- [ ] Viewport meta present with zoom allowed; `viewport-fit=cover` if fixed bars exist.
-- [ ] All primary targets are at least 44x44 with 8 px gaps.
-- [ ] Body and input text is at least 16 px; no zoom on input focus.
-- [ ] One primary action per screen, in the thumb zone when practical.
-- [ ] The focused field is never hidden by the keyboard or a sticky bar.
-- [ ] Loading, empty, error, and offline states exist and were seen.
-- [ ] Every gesture has a tap alternative.
-- [ ] Text at 200% zoom is not clipped.
-- [ ] Light and dark themes both checked on a phone.
-- [ ] Contrast 4.5:1 for text and 3:1 for controls; state is not colour alone.
-- [ ] Icon buttons have accessible names; focus is visible; dialogs trap and restore focus.
-- [ ] Long names, many items, and zero items tested with real content.
-- [ ] Heavy components load lazily; layout does not shift as content arrives.
-- [ ] State what was not tested (for example iOS Safari, a real keyboard, a slow network).
+Mark each item Pass, Fail, Not checked, or Not applicable. Pass means you saw it.
+
+**Required.** A Fail is a finding.
+- [ ] No sideways page scroll or clipped content at 320 px wide.
+- [ ] Zoom is allowed, and text at 200% is not clipped.
+- [ ] Targets are at least 24x24 or well spaced.
+- [ ] The focused field is not hidden by a sticky bar or the keyboard.
+- [ ] Every gesture has a single-tap alternative; orientation is not locked.
+- [ ] Contrast is 4.5:1 for text and 3:1 for controls; state is not colour alone.
+- [ ] Icon buttons have names; focus is visible; dialogs trap and restore focus.
+- [ ] Errors keep what was typed and say what to do.
+
+**Defaults.** Report a Fail only if you can say what it costs the user on this screen.
+- [ ] Main touch targets are around 44x44.
+- [ ] Input text is at least 16 px, so iOS does not zoom on focus.
+- [ ] The main action is easy to reach with a thumb.
+- [ ] Loading, empty, error, and offline states exist where they can happen.
+- [ ] Every theme was looked at on a phone.
+- [ ] Long names, many items, and no items were tried.
+- [ ] Heavy parts load late and the layout does not jump.
 
 ## 8. Review report (mobile)
 ```
@@ -121,7 +127,7 @@ How tested: <sizes, browser, throttling> or "code review only, not verified on a
 Top fixes in order: <3 to 5, each with effort S, M, or L>
 Not verified: <list>
 ```
-Rule: any Blocker means "Not ready". Otherwise any Major means "Usable with issues". For a deeper audit of an existing page, use `mobile-responsive-audit`.
+Rule: any Blocker means "Not ready". Otherwise any Major means "Usable with issues". For a deeper audit of an existing page, use `mobile-fix`.
 
 ## 9. Tablet notes (640 to 1023 px)
 - Portrait tablets can keep the phone layout with larger padding and a maximum content width of about 640 px. Do not stretch single-column forms edge to edge.

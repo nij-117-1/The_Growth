@@ -81,7 +81,7 @@ Some data may be meant to be shared across skills, such as the account, model pr
 `npm run new:subapp` creates pages only, with no data layer. A new app passes isolation when whatever it stores follows I1 to I5 and S1 to S5, not because it came from the scaffold.
 
 ## 3. Scoring system (only apps marked "needed")
-Reuse the existing definition: `.opencode/skills/activity-log-dashboard/references/requirements.md`, with the steps in `.opencode/skills/activity-log-validation/SKILL.md`. Check the Q, L, and T items. Shared items (XP rules, view switch, store) are checked once; per app, check that finishing and undoing real work calls `recordActivity` and `removeActivity`, directly or through a helper.
+Reuse the existing definition: `.opencode/skills/activity-log-build/references/requirements.md`, with the steps in `.opencode/skills/activity-log-check/SKILL.md`. Check the Q, L, and T items. Shared items (XP rules, view switch, store) are checked once; per app, check that finishing and undoing real work calls `recordActivity` and `removeActivity`, directly or through a helper.
 
 ```bash
 for f in src/features/activity-log/lib/*.test.ts; do node -e "require('jiti')(process.cwd())('./$f')"; done
@@ -102,7 +102,9 @@ A picker in the navbar is not proof: it shows what is selected, which can differ
 - **M5** No API key or base URL reaches the browser.
 
 ## 5. UI/UX, phone and desktop
-Load `ui-ux-design-review` and review each app with its desktop and mobile templates, as an audit (sections 7 and 8), with no redesign. Use `mobile-responsive-audit` for how to judge phone items, without its fixing steps.
+Load `screen-fix` and review each app with its desktop and mobile templates, as an audit (sections 7 and 8), with no redesign. Use `mobile-fix` for how to judge phone items, without its fixing steps.
+
+A page marked `Adopted design` is not failed or changed back for differing from house style; accessibility, keeping input and data, and not misleading the user still apply. For such a page, judge U2 by 24x24 or enough spacing.
 
 - **U1** Viewport and safe areas; no sideways scroll, clipping, or overlap at 320, 390, and 1366px wide.
 - **U2** Touch targets at least 44px on phones.
@@ -114,7 +116,7 @@ Load `ui-ux-design-review` and review each app with its desktop and mobile templ
 Code reading cannot prove a layout. Anything visual stays Not checked until seen in a browser. Ask before starting the dev server (`npm run dev`, port 8010), and use test accounts.
 
 ## 6. Capability and product design review
-Do this after the checks, so advice rests on what you confirmed. If the user asked for product advice or named `product-designer`, load it; it loads `feature-check` and the other specialists as it needs them. Use capability design to say what each app can do today and what is missing for its real purpose, and product design to say what to improve and in what order. Do not load them again for work already done in step 5.
+Do this after the checks, so advice rests on what you confirmed. If the user asked for product advice or named `full-product-review`, load it; it loads `feature-check` and the other specialists as it needs them. Use capability design to say what each app can do today and what is missing for its real purpose, and product design to say what to improve and in what order. Do not load them again for work already done in step 5.
 
 These are recommendations. They never change a Pass or a verdict. For a whole-app run, review every area briefly and go deep on at most three, agreed with the user.
 

@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
-name: activity-log-dashboard
-description: Builds the Growth app's activity (work) log, its overview dashboard in My Growth, and the optional Quest view (leveling, XP, stats, daily quests) that users can switch to from the Classic view. Use when the user asks for a work log, activity logger, action tracking, a logger dashboard or overview, gamification, "solo leveling" style, XP, levels, stats, or a view switch in this app, even if they only name one of these. To check whether this already exists, use activity-log-validation instead.
+name: activity-log-build
+description: BUILDS the activity log. To check it use activity-log-check. Builds the Growth app's activity (work) log, its overview dashboard in My Growth, and the optional Quest view (leveling, XP, stats, daily quests) that users can switch to from the Classic view. Use when the user asks for a work log, activity logger, action tracking, a logger dashboard or overview, gamification, "solo leveling" style, XP, levels, stats, or a view switch in this app, even if they only name one of these. To check whether this already exists, use activity-log-check instead.
 ---
 
 # Activity log, overview, and Quest view
@@ -19,15 +19,15 @@ Tasks, Habits, My Path, Mind Gym
 
 ## Before writing code
 1. Read `webui/AGENTS.md` and follow it (data storage, auth, UI rules, verification).
-2. Read `references/requirements.md`. It is the definition of done, shared with `activity-log-validation`.
-3. Run `activity-log-validation` to see what already exists, and build only what is missing.
+2. Read `references/requirements.md`. It is the definition of done, shared with `activity-log-check`.
+3. Run `activity-log-check` to see what already exists, and build only what is missing.
 4. Build one phase at a time and stop after each for the user to try it. Mixing logging and game rules makes wrong numbers hard to trace.
 
 ## The log already exists
 The store, overview page (`/growth/log`) and Classic/Quest switch live in `webui/src/features/activity-log/`. Read its `README.md` first: it shows how an app connects with `recordActivity` and `removeActivity`. Do not build a second log. Entry fields are in `types.ts`.
 
 ## Connecting apps
-Connect one app at a time, then run `activity-log-validation`.
+Connect one app at a time, then run `activity-log-check`.
 
 Where completions happen (confirm each before hooking in, since code moves):
 
@@ -53,4 +53,4 @@ Things that are easy to get wrong:
 Keep these rules: Classic is the default and both views read the same log. XP is calculated in `lib/xp.ts`, never stored. No XP loss, punishment, public leaderboard, random rewards or XP for opening pages. Original names and art only, nothing from Solo Leveling. Ranks, trials and a tower view are later work; ask first.
 
 ## Finish
-Add `node:test` tests for the pure logic (dedupe, untick, backfill twice, XP cap, level boundaries), run `npx tsc --noEmit -p .` from `webui/`, then run `activity-log-validation` and report its result.
+Add `node:test` tests for the pure logic (dedupe, untick, backfill twice, XP cap, level boundaries), run `npx tsc --noEmit -p .` from `webui/`, then run `activity-log-check` and report its result.

@@ -84,6 +84,6 @@ Then start the app (`uv run uvicorn <package>.main:app --reload`, or the project
 
 ## Related skills
 - `python-development` for project layout, uv, typing, logging, and test conventions
-- `python-standardise-code` for ruff and mypy configuration; `python-split-large-files` for breaking up a bloated router
+- `code-split-and-standardise` for ruff and mypy configuration and breaking up a bloated router
 - `security-code-review` for authorization, injection, and rate-limit review; `test-automation` for API and end-to-end test strategy
 - `system-architecture-design` when the service needs queues, caching, or multiple deployables
