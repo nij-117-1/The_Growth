@@ -48,8 +48,8 @@ export function OnePercentPage({ initial }: OnePercentPageProps) {
       <div className="mx-auto w-full max-w-3xl">
         <Card>
           <CardContent className="space-y-3 pt-6 max-md:pt-0">
-            <p className="text-sm">Choose a master subject first from the Learning page. Your paths are saved under it.</p>
-            <Link href="/learning" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <p className="text-sm">Choose a master subject first from the Learn page. Your paths are saved under it.</p>
+            <Link href="/learn" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
               Go to Learning
             </Link>
           </CardContent>

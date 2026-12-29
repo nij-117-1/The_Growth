@@ -38,7 +38,7 @@ import {
   type SuggestionBatch,
 } from "./types";
 
-const NO_SUBJECT = "Choose a master subject first from the Learning page.";
+const NO_SUBJECT = "Choose a master subject first from the Learn page.";
 const SUBJECT_CHANGED = "Your master subject changed. Reload the page and try again.";
 
 function failure(error: unknown): { ok: false; error: string } {

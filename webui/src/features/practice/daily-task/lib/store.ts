@@ -15,7 +15,7 @@ export async function readState(username: string, scope: MasterSubjectScope): Pr
 /** Locked read-modify-write of the active subject's record. Other subjects are kept as stored. */
 export async function updateState(username: string, scope: MasterSubjectScope, change: (current: TaskState) => TaskState): Promise<void> {
   const activeId = scope.activeId;
-  if (!activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!activeId) throw new Error("Choose a master subject first from the Learn page.");
   await updateUserData<unknown[]>(username, NAMESPACE, [], (stored) => {
     const list = Array.isArray(stored) ? stored : [];
     const next = change(normalizeState(findRecord(list, scope)));

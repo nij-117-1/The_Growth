@@ -38,7 +38,7 @@ export const HUB_TOOLS: HubToolInfo[] = [
     label: "Skill Architect",
     description: "A skill tree for any topic, from root skills down to advanced levels.",
     newLabel: "New skill tree",
-    newHref: "/learning/skill-architect/new",
+    newHref: "/learn/skill-architect/new",
   },
   {
     id: "one-percent",

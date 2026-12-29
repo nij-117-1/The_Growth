@@ -41,7 +41,7 @@ export function ParetoListsView({ initialLists }: { initialLists: ParetoList[] }
     return (
       <Card className="items-center gap-2 p-8 text-center">
         <p className="text-sm text-muted-foreground">Choose a master subject to see its topic lists.</p>
-        <Link href="/learning" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 sm:h-11 md:h-8")}>
+        <Link href="/learn" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 sm:h-11 md:h-8")}>
           Go to Learning
         </Link>
       </Card>

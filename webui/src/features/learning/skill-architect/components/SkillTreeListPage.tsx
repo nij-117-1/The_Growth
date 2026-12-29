@@ -56,7 +56,7 @@ export function SkillTreeListPage({ initialTrees }: SkillTreeListPageProps) {
           Know what to learn next: a topic broken into its core skills, level by level, with a way to prove each one.
         </p>
         <Button asChild className="h-11 sm:h-11 gap-2 md:h-8 max-md:h-11 max-md:w-full">
-          <Link href="/learning/skill-architect/new">
+          <Link href="/learn/skill-architect/new">
             <span className="text-lg leading-none">+</span>
             New skill tree
           </Link>

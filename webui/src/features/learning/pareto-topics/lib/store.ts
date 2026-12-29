@@ -45,7 +45,7 @@ export async function changeParetoListsFor(
   scope: MasterSubjectScope,
   change: (lists: ParetoList[]) => ParetoList[],
 ): Promise<ParetoList[]> {
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
   const saved = await updateUserData<unknown[]>(username, PARETO_LIST_NAMESPACE, [], (current) => {
     const rows = listOf(current).flatMap((raw) => readLists([raw]).map((list) => ({ raw, list })));
     const outside = rows.filter(({ list }) => !inMasterSubjectScope(list, scope));

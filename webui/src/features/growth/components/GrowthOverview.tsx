@@ -151,7 +151,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
       {!data.subject && (
         <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
           Learning and practice progress is tracked per subject.{" "}
-          <Link href="/learning" className="font-medium text-primary underline underline-offset-4 pointer-coarse:py-3">
+          <Link href="/learn" className="font-medium text-primary underline underline-offset-4 pointer-coarse:py-3">
             Choose a master subject
           </Link>{" "}
           to see it here.

@@ -24,7 +24,7 @@ function now(): string {
 }
 
 function refresh(id: string): void {
-  revalidatePath(`/learning/skill-architect/${id}`);
+  revalidatePath(`/learn/skill-architect/${id}`);
 }
 
 export async function renameSkillAction(id: string, skillId: string, name: string): Promise<SkillArchitectTree> {

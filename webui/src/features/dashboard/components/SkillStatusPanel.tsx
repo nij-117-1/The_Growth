@@ -39,7 +39,7 @@ export function SkillStatusPanel({ rows, logFailed }: { rows: SkillRow[]; logFai
       {rows.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
           No skills yet.{" "}
-          <Link href="/learning" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/learn" className="font-medium text-primary underline-offset-4 hover:underline">
             Choose a master subject
           </Link>{" "}
           to start a skill.

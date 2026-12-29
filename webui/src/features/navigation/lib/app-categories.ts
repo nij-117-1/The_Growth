@@ -329,7 +329,7 @@ export const FOLDED_APPS: Record<string, string> = {
 
 /** Overviews, history and set-up: not offered as apps. A board that already saved one keeps it. */
 export const HIDDEN_APPS: ReadonlySet<string> = new Set([
-  "/gym", "/gym/work", "/gym/progress", "/growth", "/path", "/start", "/learning/sessions", "/utilities",
+  "/gym", "/gym/work", "/gym/progress", "/growth", "/path", "/start", "/learn/sessions", "/utilities",
 ]);
 
 export interface AppPlace {

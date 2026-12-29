@@ -115,7 +115,7 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
       )}
 
       {loaded && activeId === null ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+        <p className="py-8 text-center text-sm text-muted-foreground">Choose a master subject on the Learn page.</p>
       ) : roadmaps.length === 0 ? (
         <EmptyResult
           icon={MapPinned}

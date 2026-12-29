@@ -13,7 +13,7 @@ import { toParetoResult } from "./lib/normalise";
 import { changeParetoListsFor, loadParetoListsFor } from "./lib/store";
 
 const TEMPERATURE = 0.5;
-const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
+const NO_SUBJECT_ERROR = "Choose a master subject first from the Learn page.";
 
 const formSchema = z.object({ field: z.string(), goal: z.string(), level: z.string(), instructions: z.string() });
 

@@ -4,7 +4,7 @@ import { ToolsSearchDirectory } from "./ToolsSearchDirectory";
 
 export const metadata: Metadata = {
   title: "Learning Tools",
-  description: "Every Learning tool in one directory: plan, learn, choose what is next, remember, and build.",
+  description: "Every Learn tool in one directory: plan, learn, choose what is next, remember, and build.",
 };
 
 export default function LearningToolsPage() {

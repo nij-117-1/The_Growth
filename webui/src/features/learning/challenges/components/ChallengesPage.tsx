@@ -74,7 +74,7 @@ export function ChallengesPage() {
       {result ? null : saveAlert}
       {giver.noSkill ? (
         <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
-          No skill is active. Choose one on the Learning page first, because the draft and kept challenges are saved per skill.
+          No skill is active. Choose one on the Learn page first, because the draft and kept challenges are saved per skill.
         </p>
       ) : null}
       <ChallengeFormBody giver={giver} />

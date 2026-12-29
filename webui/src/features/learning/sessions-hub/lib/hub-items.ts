@@ -34,7 +34,7 @@ export function skillTreeItems(trees: SkillTreeSummaryLike[]): HubItem[] {
     title: tree.topic,
     updatedAt: tree.updated_at,
     detail: `${tree.level_count} levels · ${tree.root_skill_count} root skills`,
-    href: `/learning/skill-architect/${encodeURIComponent(tree.id)}`,
+    href: `/learn/skill-architect/${encodeURIComponent(tree.id)}`,
   }));
 }
 

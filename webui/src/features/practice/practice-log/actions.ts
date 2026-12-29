@@ -15,7 +15,7 @@ import { validateSessionInput } from "./lib/sessions";
 import { readSessions, updateSessions } from "./lib/store";
 import { LIMITS, type PracticeActionResult } from "./types";
 
-const NO_SUBJECT = "Choose a master subject first from the Learning page.";
+const NO_SUBJECT = "Choose a master subject first from the Learn page.";
 
 function fail(error: unknown, fallback: string): PracticeActionResult {
   console.warn("[practice-log]", error instanceof Error ? error.message : error);

@@ -103,7 +103,7 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
   /** Runs one change. Returns an error message or null. `local` keeps the error out of the page banner (a dialog shows it). */
   const apply = useCallback(
     async (change: (subjectId: string) => Promise<ActionResult<Milestone[]>>, local = false): Promise<string | null> => {
-      if (!subject) return "Choose a master subject first from the Learning page.";
+      if (!subject) return "Choose a master subject first from the Learn page.";
       setSaving(true);
       setError(null);
       setNotice(null);
@@ -204,7 +204,7 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
         <EmptyResult
           icon={Target}
           title="Choose a master subject first"
-          description="Milestones belong to the subject you are learning. Pick or create one on the Learning page, then come back."
+          description="Milestones belong to the subject you are learning. Pick or create one on the Learn page, then come back."
         />
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
@@ -317,7 +317,7 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
 
       {!subject ? (
         <p className="text-sm">
-          <Link href="/learning" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href="/learn" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Go to Learning
           </Link>
         </p>

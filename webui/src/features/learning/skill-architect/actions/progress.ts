@@ -42,7 +42,7 @@ export async function setCompletedSkillsAction(id: string, completed: string[]):
   const after = updated.completed_skills ?? [];
   for (const skill of after.filter((item) => !before.includes(item))) await recordLearning(identity.username, `skill-tree:${id}:${skill}`.slice(0, 180), "Skill tree step");
   for (const skill of before.filter((item) => !after.includes(item))) await recordLearning(identity.username, `skill-tree:${id}:${skill}`.slice(0, 180), "Skill tree step", false);
-  revalidatePath(`/learning/skill-architect/${id}`);
+  revalidatePath(`/learn/skill-architect/${id}`);
   return updated;
 }
 
@@ -58,6 +58,6 @@ export async function updateSkillProgressAction(id: string, progressNote: string
     assertUnchanged(current, snapshot);
     return applyProgressUpdate(current, update, note, now());
   });
-  revalidatePath(`/learning/skill-architect/${id}`);
+  revalidatePath(`/learn/skill-architect/${id}`);
   return updated;
 }

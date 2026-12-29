@@ -42,7 +42,7 @@ async function currentScope(): Promise<{ owner: string; scope: MasterSubjectScop
 }
 
 function requireActiveSubject(scope: MasterSubjectScope): void {
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
 }
 
 function missingProject(): never {

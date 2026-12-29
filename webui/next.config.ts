@@ -133,8 +133,8 @@ const nextConfig: NextConfig = {
       { source: "/learning/explainer/feynman", destination: "/chat/agents?agent=builtin-feynman", permanent: false },
       { source: "/learning/explainer/socratic", destination: "/chat/agents?agent=builtin-socratic", permanent: false },
       { source: "/learning/explainer/explain", destination: "/chat/agents?agent=builtin-explain", permanent: false },
-      { source: "/learning/explainer/atoz", destination: "/learning/course-builder", permanent: false },
-      { source: "/learning/explainer/atozpointer", destination: "/learning/key-points", permanent: false },
+      { source: "/learning/explainer/atoz", destination: "/learn/course-builder", permanent: false },
+      { source: "/learning/explainer/atozpointer", destination: "/learn/key-points", permanent: false },
       { source: "/learning/conceptual-bridge", destination: "/chat/agents?agent=builtin-bridge", permanent: false },
       {
         source: "/learning/explainer",
@@ -183,6 +183,21 @@ const nextConfig: NextConfig = {
       { source: "/utilities/text-to-speech/:path*", destination: "/general/text-to-speech/:path*", permanent: true },
       { source: "/utilities/ai-detector/:path*", destination: "/general/ai-detector/:path*", permanent: true },
       { source: "/utilities/rss/:path*", destination: "/general/rss/:path*", permanent: true },
+      // The Learning area is now /learn. The query string is passed through.
+      { source: "/learning/guides", destination: "/learn/tasks?tool=guide", permanent: false },
+      { source: "/learning/guides/daily-plan", destination: "/learn/roadmap?tool=daily-plan", permanent: false },
+      { source: "/learning/guides/suggest-topics", destination: "/learn/topic-suggestions", permanent: false },
+      { source: "/learning/guides/task", destination: "/learn/tasks?tool=guide", permanent: false },
+      { source: "/learning/guides/project-blueprint", destination: "/work/projects?tool=blueprint", permanent: false },
+      { source: "/learning/guides/suggest-projects", destination: "/work/projects?tool=generate", permanent: false },
+      { source: "/learning/skill-architect", destination: "/learn/knowledge-map?tool=skills", permanent: false },
+      { source: "/learning/subtopic-lister", destination: "/learn/topic-suggestions?tool=subtopics", permanent: false },
+      { source: "/learning/tutor", destination: "/learn/adaptive-tutor", permanent: false },
+      { source: "/learning/tutor/prompts", destination: "/learn/adaptive-tutor?tool=prompts", permanent: false },
+      { source: "/learning/tutor-chat", destination: "/chat/tutor", permanent: false },
+      { source: "/learning/what-to-do-now", destination: "/learn/roadmap?tool=now", permanent: false },
+      // Everything else under /learning has the same path under /learn. Keep this after the other /learning rules.
+      { source: "/learning/:path*", destination: "/learn/:path*", permanent: false },
     ];
   },
 

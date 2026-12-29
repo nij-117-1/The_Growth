@@ -32,7 +32,7 @@ export async function saveJokeAction(input: SaveJokeInput): Promise<ActionResult
   return safeAction(async () => {
     const scope = await getMasterSubjectScope(identity.username);
     if (!scope.activeId) {
-      throw new UserFacingError("Choose a master subject first from the Learning page to save jokes.");
+      throw new UserFacingError("Choose a master subject first from the Learn page to save jokes.");
     }
     const payload = safeParse(SaveJokeInputSchema, input, "Invalid joke");
 

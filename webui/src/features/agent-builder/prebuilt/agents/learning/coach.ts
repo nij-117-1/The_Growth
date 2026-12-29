@@ -116,7 +116,7 @@ export function skillCoachTools(username: string, pinned?: string) {
           }),
         );
         await saveTree(tree);
-        return { message: `Saved the skill tree "${tree.topic}".`, link: `/learning/skill-architect/${tree.id}` };
+        return { message: `Saved the skill tree "${tree.topic}".`, link: `/learn/skill-architect/${tree.id}` };
       },
     }),
     skills_tree_set_done: writeTool({
@@ -134,7 +134,7 @@ export function skillCoachTools(username: string, pinned?: string) {
           const completed = done ? [...tree.completed_skills, ...skillIds] : tree.completed_skills.filter((id) => !skillIds.includes(id));
           return { ...tree, completed_skills: reconcileCompleted(completed, tree.response.skill_tree_levels), updated_at: now() };
         });
-        return { message: `Marked ${skillIds.length} skill(s) ${done ? "done" : "not done"}.`, link: `/learning/skill-architect/${treeId}` };
+        return { message: `Marked ${skillIds.length} skill(s) ${done ? "done" : "not done"}.`, link: `/learn/skill-architect/${treeId}` };
       },
     }),
     skills_milestones_list: readTool({

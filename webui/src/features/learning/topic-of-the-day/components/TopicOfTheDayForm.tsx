@@ -45,7 +45,7 @@ export function TopicOfTheDayForm({ initialLibrary, broadId }: { initialLibrary:
   const [resetOpen, setResetOpen] = useState(false);
 
   if (loaded && !activeId) {
-    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learn page." />;
   }
 
   if (!broad) {

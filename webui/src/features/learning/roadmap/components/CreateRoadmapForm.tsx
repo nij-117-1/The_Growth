@@ -145,7 +145,7 @@ export function CreateRoadmapForm({ onCreated }: CreateRoadmapFormProps) {
           <p className="text-xs text-muted-foreground" data-testid="roadmap-master-subject">
             Master subject:{" "}
             <span className="font-medium text-foreground">
-              {masterSubjectName ?? "none chosen. Pick one on the Learning page first."}
+              {masterSubjectName ?? "none chosen. Pick one on the Learn page first."}
             </span>
             . The roadmap is saved under it.
           </p>

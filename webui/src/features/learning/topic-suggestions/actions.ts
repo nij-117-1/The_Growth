@@ -14,7 +14,7 @@ import { changeTopicsFor, loadTopicsFor } from "./lib/store";
 import { HISTORY_LIMIT, TOPIC_LEVELS, TOPIC_LIMITS } from "./options";
 
 const TEMPERATURE = 0.7;
-const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
+const NO_SUBJECT_ERROR = "Choose a master subject first from the Learn page.";
 
 const formSchema = z.object({
   broaderTopic: z.string(),

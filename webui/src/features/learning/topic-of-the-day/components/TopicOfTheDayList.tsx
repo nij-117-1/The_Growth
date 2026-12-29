@@ -43,7 +43,7 @@ export function TopicOfTheDayList({
   const [pendingDelete, setPendingDelete] = useState<BroadTopic | null>(null);
 
   if (loaded && !activeId) {
-    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learn page." />;
   }
 
   function openNew() {

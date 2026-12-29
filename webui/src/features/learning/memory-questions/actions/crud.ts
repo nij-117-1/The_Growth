@@ -119,7 +119,7 @@ export async function generateMemoryQuestionsAction(
   return asResult(async () => {
     const identity = await validateIdentity();
     const scope = await getMasterSubjectScope(identity.username);
-    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
     const payload = safeParse(GenerateQuestionsInputSchema, input, "Invalid question request");
 
     const generated = await generateMemoryQuestions({
@@ -155,7 +155,7 @@ export async function addMemoryQuestionAction(input: AddQuestionInput): Promise<
   return asResult(async () => {
     const identity = await validateIdentity();
     const scope = await getMasterSubjectScope(identity.username);
-    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
     const payload = safeParse(AddQuestionInputSchema, input, "Invalid question");
     const now = new Date().toISOString();
     const item = newQuestion(

@@ -9,7 +9,7 @@ import type { ChallengeDraft, ChallengeFormValues } from "../types";
 import { challengeNamespaceFor } from "./namespace";
 import { toChallengeDraft } from "./normalise";
 
-export const NO_MASTER_SUBJECT_MESSAGE = "Choose a skill on the Learning page first. Drafts and kept challenges are saved per skill.";
+export const NO_MASTER_SUBJECT_MESSAGE = "Choose a skill on the Learn page first. Drafts and kept challenges are saved per skill.";
 
 export async function readChallengeDraft(username: string, defaults: ChallengeFormValues): Promise<ChallengeDraft> {
   const scope = await getMasterSubjectScope(username);

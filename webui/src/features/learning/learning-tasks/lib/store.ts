@@ -29,7 +29,7 @@ export async function updateTaskList(
   change: (current: LearningTask[]) => LearningTask[],
 ): Promise<void> {
   const activeId = scope.activeId;
-  if (!activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!activeId) throw new Error("Choose a master subject first from the Learn page.");
   await updateUserData<unknown[]>(username, LIST_NAMESPACE, [], (stored) => {
     const storedTasks = listOf(stored).flatMap((raw) => normalizeList([raw]).map((task) => ({ raw, task })));
 

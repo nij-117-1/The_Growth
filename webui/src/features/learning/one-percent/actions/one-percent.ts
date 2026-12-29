@@ -146,7 +146,7 @@ export async function startOnePercentAction(input: unknown): Promise<ActionResul
     const form = parseWith(CoachFormSchema, input, "Check your answers");
     const owner = await ownerOf();
     const scope = await getMasterSubjectScope(owner);
-    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
 
     const reply = await callCoach([
       ...formSections(form),

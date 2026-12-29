@@ -62,8 +62,8 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/think/focus-session": ["One task for one stretch of time, without distractions.", "focus concentrate procrastination distracted pomodoro phone study"],
   "/personal/decisions": ["Write what you expect from a decision, then compare with what happens.", "decide choice judgement journal"],
 
-  "/learning/tools": ["Every Learning tool in one list.", "study directory all"],
-  "/learning/sessions": ["Your saved skill trees, plans, courses and explainer conversations.", "resume continue saved history"],
+  "/learn/tools": ["Every Learn tool in one list.", "study directory all"],
+  "/learn/sessions": ["Your saved skill trees, plans, courses and explainer conversations.", "resume continue saved history"],
   "/learn/how-to-be-1-percent": ["Get a plan based on what the most accomplished people in a field do.", "expert master excel top performer best at"],
   "/remember/memory-revision/sets": ["Saved memory sets, scheduled for revision.", "revise review spaced repetition exam forget"],
 

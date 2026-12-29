@@ -25,7 +25,7 @@ export async function updateSessions(
   change: (current: PracticeSession[]) => PracticeSession[],
 ): Promise<void> {
   const activeId = scope.activeId;
-  if (!activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!activeId) throw new Error("Choose a master subject first from the Learn page.");
   await updateUserData<unknown[]>(username, NAMESPACE, [], (stored) => {
     const list = Array.isArray(stored) ? stored : [];
     const parsed = list.map((raw) => ({ raw, session: normalizeSession(raw) }));

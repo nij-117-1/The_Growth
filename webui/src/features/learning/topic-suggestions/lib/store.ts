@@ -32,7 +32,7 @@ export async function changeTopicsFor(
   scope: MasterSubjectScope,
   change: (topics: SavedTopic[]) => SavedTopic[],
 ): Promise<SavedTopic[]> {
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
   const saved = await updateUserData<unknown[]>(username, TOPIC_LIST_NAMESPACE, [], (current) => {
     const rows = listOf(current).flatMap((raw) => normalizeList([raw]).map((topic) => ({ raw, topic })));
     const outside = rows.filter(({ topic }) => !inMasterSubjectScope(topic, scope));

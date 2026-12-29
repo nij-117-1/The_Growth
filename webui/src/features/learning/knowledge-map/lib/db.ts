@@ -85,7 +85,7 @@ export async function createMap(
   imported?: { root: KnowledgeNode; source: MapSource },
 ): Promise<KnowledgeMap> {
   const scope = await getMasterSubjectScope(username);
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
   const now = new Date().toISOString();
   const map: KnowledgeMap = {
     id: randomUUID(),

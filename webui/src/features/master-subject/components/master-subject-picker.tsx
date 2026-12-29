@@ -2,7 +2,7 @@
 
 // src/features/master-subject/components/master-subject-picker.tsx
 /**
- * The Learning page gate. Lists the learner's master subjects, lets them add, edit, and remove
+ * The Learn page gate. Lists the learner's master subjects, lets them add, edit, and remove
  * them, and selects one. Selecting a subject makes it the active one and opens the dashboard.
  */
 import { useRouter } from "next/navigation";

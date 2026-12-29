@@ -22,7 +22,7 @@ import type { ActionResult, AppendResult, GenerateDraft, GuideTask, GuideTaskRes
 const TEMPERATURE = 0.7;
 const MAX_TASKS = 10;
 const HISTORY_LIMIT = 2000;
-const NO_SUBJECT_ERROR = "Choose a master subject first from the Learning page.";
+const NO_SUBJECT_ERROR = "Choose a master subject first from the Learn page.";
 
 const FormSchema = z.object({
   subject: z.string(),

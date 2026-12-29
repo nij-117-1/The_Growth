@@ -52,7 +52,7 @@ export function FeedbackResult({ entry, saved, onRegenerate, disabled, previous 
       </div>
       {!saved && (
         <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs sm:text-sm">
-          Not saved: choose a master subject on the Learning page to keep critiques and compare sessions.
+          Not saved: choose a master subject on the Learn page to keep critiques and compare sessions.
         </p>
       )}
       <MarkdownContent content={entryToMarkdown(entry)} layout="cards" />

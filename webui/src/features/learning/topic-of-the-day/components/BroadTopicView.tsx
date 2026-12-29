@@ -36,7 +36,7 @@ export function BroadTopicView({
   const [pending, startTransition] = useTransition();
 
   if (loaded && !activeId) {
-    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learn page." />;
   }
 
   const broad = findBroadTopic(library, broadId);

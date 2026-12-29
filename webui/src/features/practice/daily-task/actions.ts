@@ -18,7 +18,7 @@ import { hasRedFlag, RED_FLAG_MESSAGE } from "../martial-arts/lib/plan";
 import { asksAboutPain, basicOptions, checkForm, checkPain, SHARP_PAIN_MESSAGE, startTask, supervisedOptions, withdrawOpen } from "./lib/tasks";
 import { FEELS, LIMITS, type Direction, type Feel, type Pain, type TaskForm, type TaskResult } from "./types";
 
-const NO_SUBJECT = "Choose a master subject first from the Learning page.";
+const NO_SUBJECT = "Choose a master subject first from the Learn page.";
 const GONE = "That task is no longer there. Reload the page.";
 
 class Refused extends Error {}

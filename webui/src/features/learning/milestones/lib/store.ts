@@ -25,7 +25,7 @@ export async function updateMilestones(
   change: (current: Milestone[]) => Milestone[],
 ): Promise<Milestone[]> {
   const activeId = scope.activeId;
-  if (!activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!activeId) throw new Error("Choose a master subject first from the Learn page.");
   let saved: Milestone[] = [];
   await updateUserData<unknown[]>(username, NAMESPACE, [], (stored) => {
     const rows = (Array.isArray(stored) ? stored : []).map((raw) => ({ raw, milestone: normalizeMilestone(raw) }));

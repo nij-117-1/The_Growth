@@ -78,8 +78,8 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
         <div className="rounded-xl border border-dashed border-border p-8 text-center">
           <h1 className="text-xl font-semibold">Practice Log & Timer</h1>
           <p className="mt-2 text-sm text-muted-foreground">Choose a master subject first. Your sessions are saved per subject, for example “Thai boxing” or “Drawing”.</p>
-          <Link href="/learning" className="mt-4 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9">
-            Go to the Learning page
+          <Link href="/learn" className="mt-4 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9">
+            Go to the Learn page
           </Link>
         </div>
       </div>

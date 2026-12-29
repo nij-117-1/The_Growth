@@ -139,7 +139,7 @@ function SetupSection({ state }: { state: State }) {
           <AlertDescription>
             <span>
               Tasks are saved under a master subject.{" "}
-              <Link href="/learning" className="font-medium underline underline-offset-4">Choose one on the Learning page</Link>{" "}
+              <Link href="/learn" className="font-medium underline underline-offset-4">Choose one on the Learn page</Link>{" "}
               before adding tasks.
             </span>
           </AlertDescription>

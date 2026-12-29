@@ -70,11 +70,11 @@ export function DailyTaskPage({ initial }: { initial: TaskData }) {
         <div className="rounded-xl border border-dashed border-border p-8 text-center">
           <h1 className="text-xl font-semibold">Task of the Day</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Choose a master subject first, such as “Karate” or “Guitar”, on the Learning page. Tasks are saved per subject.
+            Choose a master subject first, such as “Karate” or “Guitar”, on the Learn page. Tasks are saved per subject.
           </p>
           {error ? <p role="alert" className={`mt-3 ${errorClass}`}>{error}</p> : null}
           <Button asChild className="mt-4 h-11 sm:h-9">
-            <Link href="/learning">Go to the Learning page</Link>
+            <Link href="/learn">Go to the Learn page</Link>
           </Button>
         </div>
       </div>

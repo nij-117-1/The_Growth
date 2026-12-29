@@ -1,7 +1,7 @@
 // src/features/master-subject/types.ts
 /**
  * Client-safe types for the master subject: the broad field a learner is working in
- * (for example "Machine Learning" or "Spanish"). It is chosen on the Learning page and can be
+ * (for example "Machine Learning" or "Spanish"). It is chosen on the Learn page and can be
  * switched from the navbar. Saved learning data is tagged with it, and every AI call receives it
  * as hidden background context (it is never shown in forms).
  */

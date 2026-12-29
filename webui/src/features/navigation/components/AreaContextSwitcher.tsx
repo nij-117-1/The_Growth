@@ -2,7 +2,7 @@
 
 // src/features/navigation/components/AreaContextSwitcher.tsx
 /**
- * The navbar choice that belongs to the current area: the master subject in Learning (and Growth,
+ * The navbar choice that belongs to the current area: the master subject in Learn (and Growth,
  * which reports on it), the language pair in Linguistic, and nothing elsewhere.
  */
 import { usePathname } from "next/navigation";
@@ -11,7 +11,7 @@ import type { MasterSubjectsState } from "@/features/master-subject/types";
 import { LanguagePairSwitcher } from "@/features/linguistic/language-profiles/components/LanguagePairSwitcher";
 import type { LanguageProfilesState } from "@/features/linguistic/language-profiles/types";
 
-const SUBJECT_AREAS = ["/learning", "/growth"];
+const SUBJECT_AREAS = ["/learn", "/growth"];
 
 function inArea(pathname: string, area: string): boolean {
   return pathname === area || pathname.startsWith(`${area}/`);

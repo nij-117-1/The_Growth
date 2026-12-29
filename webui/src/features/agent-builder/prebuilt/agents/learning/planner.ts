@@ -233,7 +233,7 @@ function tools({ username }: PrebuiltContext) {
             basis: { ...form, dateTime: form.dateTime || formatDateTime(new Date()) },
           },
         });
-        return { message: `Saved your plan. Start with: ${input.doNow[0].action}`, link: "/learning/what-to-do-now" };
+        return { message: `Saved your plan. Start with: ${input.doNow[0].action}`, link: "/learn/roadmap?tool=now" };
       },
     }),
   };

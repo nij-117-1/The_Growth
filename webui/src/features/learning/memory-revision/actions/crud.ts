@@ -46,7 +46,7 @@ export async function saveMemorySetAction(input: SaveMemorySetInput): Promise<Ac
   return asResult(async () => {
     const identity = await validateIdentity();
     const scope = await getMasterSubjectScope(identity.username);
-    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
     const payload = safeParse(SaveMemorySetInputSchema, input, "Invalid memory set");
 
     const now = new Date();
@@ -187,7 +187,7 @@ export async function addMissedItemsAction(id: string, indexes: number[]): Promi
   return asResult(async () => {
     const identity = await validateIdentity();
     const scope = await getMasterSubjectScope(identity.username);
-    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
     if (!Array.isArray(indexes) || indexes.length > 200 || !indexes.every((i) => Number.isInteger(i) && i >= 0)) {
       throw new Error("Invalid missed items");
     }

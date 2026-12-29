@@ -56,7 +56,7 @@ export function SkillTreeCard({ tree, onDelete }: SkillTreeCardProps) {
         </p>
 
         <Link
-          href={`/learning/skill-architect/${tree.id}`}
+          href={`/learn/skill-architect/${tree.id}`}
           className="mt-1 inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 max-md:min-h-11 max-md:justify-center max-md:border max-md:border-border"
         >
           Open skill tree

@@ -31,7 +31,7 @@ export default async function StorySayerPage() {
         <StartStoryForm />
       ) : (
         <p className="rounded-lg border border-border p-4 text-sm">
-          <Link href="/learning" className="font-medium text-primary underline">Choose a master subject</Link> to start a story.
+          <Link href="/learn" className="font-medium text-primary underline">Choose a master subject</Link> to start a story.
         </p>
       )}
       <section className="space-y-3" aria-labelledby="your-stories">

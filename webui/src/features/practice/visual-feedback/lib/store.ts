@@ -20,7 +20,7 @@ export async function readEntries(username: string, scope: MasterSubjectScope): 
  * that subject only, so saving in one skill never removes another skill's critiques.
  */
 export async function addEntry(username: string, scope: MasterSubjectScope, entry: VisualFeedbackEntry): Promise<void> {
-  if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+  if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
   const tagged = { ...entry, masterSubjectId: scope.activeId };
   await updateUserData<unknown[]>(username, NAMESPACE, [], (stored) => {
     const list = Array.isArray(stored) ? stored : [];

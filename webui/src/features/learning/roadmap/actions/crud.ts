@@ -45,7 +45,7 @@ export async function createRoadmapAction(
   const identity = await validateIdentity();
   try {
   const scope = await getMasterSubjectScope(identity.username);
-  if (!scope.activeId) return { ok: false, error: "Choose a master subject first from the Learning page." };
+  if (!scope.activeId) return { ok: false, error: "Choose a master subject first from the Learn page." };
   const payload = safeParse(CreateRoadmapInputSchema, input, "Invalid roadmap");
 
   const now = new Date().toISOString();

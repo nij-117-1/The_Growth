@@ -369,9 +369,9 @@ export const pages: Page[] = [
   },
   {
     id: "learning",
-    title: "Learning",
+    title: "Learn",
     description: "AI-powered learning tools: quick explanations, course builder, key points, Feynman simplifications, and more.",
-    href: "/learning",
+    href: "/learn",
     category: "Education",
     tags: ["learning", "explainer", "tutorial", "study", "education"]
   },

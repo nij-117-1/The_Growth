@@ -34,7 +34,7 @@ const LOG_TEXT: Record<LogOutcome, string> = {
   added: "Added to your practice log, so it counts towards your streak.",
   already: "Your practice log already has this session.",
   full: "Your practice log is full, so this was not added. Delete old sessions there first.",
-  "no-subject": "Not added to the practice log. Choose a master subject on the Learning page to count sessions.",
+  "no-subject": "Not added to the practice log. Choose a master subject on the Learn page to count sessions.",
   failed: "Your session is saved, but the practice log could not be updated.",
   removed: "Also removed from your practice log.",
   kept: "Your practice log was not changed.",

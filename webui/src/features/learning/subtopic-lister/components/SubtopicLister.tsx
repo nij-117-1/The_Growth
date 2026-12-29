@@ -259,7 +259,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
           Finished in your roadmaps
         </h2>
         {loaded && activeId === null ? (
-          <p className="text-sm text-muted-foreground">Choose a master subject on the Learning page.</p>
+          <p className="text-sm text-muted-foreground">Choose a master subject on the Learn page.</p>
         ) : learned.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing is marked done yet. Tick items off in your roadmaps.</p>
         ) : (

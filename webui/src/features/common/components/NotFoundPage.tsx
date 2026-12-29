@@ -23,7 +23,7 @@ export function NotFoundPage() {
           <Link href="/dashboard">Go to Dashboard</Link>
         </Button>
         <Button asChild variant="outline" className="h-11 sm:h-9">
-          <Link href="/learning">Browse tools</Link>
+          <Link href="/learn">Browse tools</Link>
         </Button>
       </div>
     </div>

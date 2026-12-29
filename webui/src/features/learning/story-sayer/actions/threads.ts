@@ -41,7 +41,7 @@ export async function loadThreadAction(id: string) {
 export async function startThreadAction(input: StartThreadInput): Promise<ActionResult<{ id: string }>> {
   return asResult(async () => {
     const { username, scope } = await session();
-    if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+    if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
     const { topic, notes, style } = safeParse(StartThreadSchema, input, "Invalid story");
     const { threadTitle, chapter } = await generateChapter({ topic, notes, style, threadTitle: null, prior: [], parent: null });
     const now = new Date();

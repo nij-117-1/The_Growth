@@ -29,7 +29,7 @@ export const TOOL_GOALS: ToolGoal[] = [
     label: "Plan my learning",
     picks: [
       { href: "/learn/roadmap", why: "You need the route: long-term roadmap, today's plan, or one next step." },
-      { href: "/learning/sessions", why: "You want a skill tree, a full course, or a top-1% path." },
+      { href: "/learn/sessions", why: "You want a skill tree, a full course, or a top-1% path." },
       { href: "/learn/knowledge-map", why: "You want to see how the parts of a field connect." },
       { href: "/learn/tasks", why: "You want a to-do list for your studying, with mentor feedback." },
     ],
@@ -81,7 +81,7 @@ export const TOOL_GOALS: ToolGoal[] = [
   {
     id: "resume",
     label: "Continue where I left off",
-    picks: [{ href: "/learning/sessions", why: "Your saved courses, skill trees, paths, and conversations." }],
+    picks: [{ href: "/learn/sessions", why: "Your saved courses, skill trees, paths, and conversations." }],
   },
 ];
 
@@ -91,7 +91,7 @@ export const TOOL_KEYWORDS: Record<string, string> = {
   "/learn/tasks": "todo to-do checklist mentor",
   "/learn/knowledge-map": "mind map skill tree diagram graph",
   "/learn/milestones": "progress portfolio evidence achievement",
-  "/learning/sessions": "history saved resume continue course skill tree 1% coach",
+  "/learn/sessions": "history saved resume continue course skill tree 1% coach",
   "/chat/agents?agent=builtin-explain": "explain eli5 feynman socratic analogy understand",
   "/learn/key-points": "summary summarise summarize outline tldr",
   "/learn/adaptive-tutor": "teach lesson level style prompt templates",

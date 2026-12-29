@@ -10,7 +10,7 @@ import { toWhatToDoNowDraft } from "./normalise";
 
 const NAMESPACE = "what-to-do-now";
 
-export const NO_MASTER_SUBJECT_MESSAGE = "Choose a master subject first from the Learning page.";
+export const NO_MASTER_SUBJECT_MESSAGE = "Choose a master subject first from the Learn page.";
 
 /** Storage namespace for one subject's draft. Subject ids are UUIDs, so the name is safe. */
 function namespaceFor(subjectId: string): string {

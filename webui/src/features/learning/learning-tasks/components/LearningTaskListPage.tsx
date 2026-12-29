@@ -53,7 +53,7 @@ export function LearningTaskListPage() {
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
         <p className="text-sm text-muted-foreground">
           Choose a master subject on the{" "}
-          <Link href="/learning" className="font-medium underline underline-offset-4">Learning page</Link> first. Your tasks are saved under it.
+          <Link href="/learn" className="font-medium underline underline-offset-4">Learn page</Link> first. Your tasks are saved under it.
         </p>
       </div>
     );

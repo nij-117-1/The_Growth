@@ -1,7 +1,7 @@
 /** Helpers shared by the Learning agents' tools. */
 import { getMasterSubjectScope, getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
 
-export const NO_SUBJECT = "Choose a master subject first from the Learning page.";
+export const NO_SUBJECT = "Choose a master subject first from the Learn page.";
 
 /**
  * The same master subject scope the app pages use. Without an active subject, lists are empty.

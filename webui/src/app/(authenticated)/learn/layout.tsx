@@ -5,9 +5,9 @@ import { SubjectScopeProvider } from "@/features/master-subject/components/subje
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 
 /**
- * Learn apps come from Learning and the Margin Reader. The sidebar is the Learn category, found from the
- * address (AreaShell prefers the category over an area). The subject-switch remount is the one the Learning
- * area had, so no plan, course or result carries over from one skill to another.
+ * The Learn apps, the Margin Reader and the Learn hub pages. An app gets the Learn category's sidebar, found
+ * from the address (AreaShell prefers the category over an area); hub pages get the area's. The page remounts
+ * on a subject switch, so no plan, course or result carries over from one skill to another.
  *
  * Tablets and landscape phones (md to lg): the shared controls shrink to mouse sizes from `sm` or `md` up,
  * so keep 44px touch targets and 16px field text (smaller text makes iOS zoom on focus) here.
@@ -26,7 +26,7 @@ export default async function LearnLayout({ children }: { children: React.ReactN
   const identity = await validateIdentity();
   const { activeId, legacyId } = await getMasterSubjectScope(identity.username);
   return (
-    <AreaShell>
+    <AreaShell areaId="learning">
       {/* `contents` keeps the wrapper out of layout: pages stay flex children of the area shell. */}
       <div className={`contents ${TOUCH_SIZES}`}>
         <SubjectScopeProvider value={{ activeId, legacyId }}>

@@ -124,7 +124,7 @@ export function growthTools(username: string): Record<string, Tool> {
       input: z.object({ days: z.number().int().min(1).max(90).optional().describe("Default 14.") }),
       run: async ({ days = 14 }) => {
         const data = await loadPracticeLogData(username);
-        if (!data.subject) return { note: "No master subject is chosen. Choose one on the Learning page." };
+        if (!data.subject) return { note: "No master subject is chosen. Choose one on the Learn page." };
         const since = daysAgo(days - 1);
         const sessions = data.sessions.filter((session) => session.date >= since);
         return {
@@ -162,7 +162,7 @@ export function growthTools(username: string): Record<string, Tool> {
       }),
       run: async ({ skill, date, type = "drill", ...rest }) => {
         const scope = await getMasterSubjectScope(username);
-        if (!scope.activeId) throw new Error("Choose a master subject first from the Learning page.");
+        if (!scope.activeId) throw new Error("Choose a master subject first from the Learn page.");
         const checked = validateSessionInput(
           { ...rest, subject: skill, date: date ?? todayKey(), type },
           resolveToday(undefined),

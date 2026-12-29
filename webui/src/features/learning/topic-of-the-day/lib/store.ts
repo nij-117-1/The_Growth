@@ -12,7 +12,7 @@ import type { TopicLibrary } from "../types";
 import { TOPIC_LIBRARY_NAMESPACE } from "../options";
 import { EMPTY_TOPIC_LIBRARY, keepOutOfScope, sanitizeLibrary, scopeLibrary } from "./library";
 
-export const NO_MASTER_SUBJECT_MESSAGE = "Choose a master subject first from the Learning page.";
+export const NO_MASTER_SUBJECT_MESSAGE = "Choose a master subject first from the Learn page.";
 
 /** The active master subject's id. Throws when none is chosen, so nothing is saved without a tag. */
 export async function requireActiveSubjectId(username: string): Promise<string> {

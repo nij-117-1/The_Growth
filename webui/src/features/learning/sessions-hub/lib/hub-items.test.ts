@@ -13,7 +13,7 @@ import { courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-i
   ]);
   assert.equal(tree.tool, "skill-architect");
   assert.equal(tree.key, "skill-architect:t1");
-  assert.equal(tree.href, "/learning/skill-architect/t1");
+  assert.equal(tree.href, "/learn/skill-architect/t1");
   assert.equal(tree.detail, "3 levels · 5 root skills");
 
   const [path] = pathItems([{ id: "p 1", title: "Chess path", updatedAt: "2026-01-03T00:00:00.000Z", hasPlan: false }]);
@@ -31,7 +31,7 @@ import { courseItems, pathItems, skillTreeItems, sortNewestFirst } from "./hub-i
   const [tree] = skillTreeItems([
     { id: "../x?y", topic: "T", updated_at: "2026-01-01T00:00:00.000Z", level_count: 1, root_skill_count: 1 },
   ]);
-  assert.equal(tree.href, "/learning/skill-architect/..%2Fx%3Fy");
+  assert.equal(tree.href, "/learn/skill-architect/..%2Fx%3Fy");
 }
 
 // Mixed features sort newest first across tools.

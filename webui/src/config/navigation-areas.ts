@@ -91,9 +91,9 @@ function groupsFromSections(sections: ToolSection[]): NavGroup[] {
 
 export const AREAS: Record<AreaId, AreaDefinition> = {
   learning: {
-    title: "Learning",
+    title: "Learn",
     icon: GraduationCap,
-    homeHref: "/learning/tools",
+    homeHref: "/learn/tools",
     comfortableNav: true,
     groups: groupsFromSections(learningSections),
   },

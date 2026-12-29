@@ -71,7 +71,7 @@ export function SkillTreeCreatePage() {
           const tree = await saveTreeAction(input);
           setPendingSave(null);
           persisted.clearDraft();
-          router.push(`/learning/skill-architect/${tree.id}`);
+          router.push(`/learn/skill-architect/${tree.id}`);
           router.refresh();
         } catch (err) {
           setPendingSave(input);

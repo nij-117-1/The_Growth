@@ -47,7 +47,7 @@ const sessionsTool: LearningTool = {
   title: "My Sessions",
   shortTitle: "Sessions",
   description: "Skill trees, How to Be 1% paths, courses, and explainer conversations in one place. Pick a feature to start something new.",
-  href: "/learning/sessions",
+  href: "/learn/sessions",
   icon: FolderOpen,
   accent: "from-violet-500/15 to-rose-500/15 text-violet-500",
 };

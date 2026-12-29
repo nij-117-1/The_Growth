@@ -58,7 +58,7 @@ export function TopicDetail({
   const backHref = `/learn/topic-of-the-day/${broadId}`;
 
   if (loaded && !activeId) {
-    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learning page." />;
+    return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learn page." />;
   }
 
   if (!topic) {
