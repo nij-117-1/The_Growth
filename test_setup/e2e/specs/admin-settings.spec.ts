@@ -8,7 +8,7 @@ test.describe("/admin/settings", () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e006a");
+    await signIn(page, "qa160");
   });
 
   test("the page loads and shows its heading and both settings cards", async ({ page }) => {

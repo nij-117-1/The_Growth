@@ -1,12 +1,17 @@
 // src/features/learning/pareto-topics/lib/store.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { promises as fs } from "node:fs";
+import { mkdtempSync, promises as fs } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
 import type { ParetoList } from "../types";
 import { PARETO_DEFAULTS, PARETO_LIST_NAMESPACE } from "../options";
 import { changeParetoListsFor, loadParetoListsFor } from "./store";
+
+// Each run uses its own temp USER_DATA_DIR, so no real data is read or changed.
+const dataRoot = mkdtempSync(path.join(tmpdir(), "pareto-user-data-"));
+process.env.USER_DATA_DIR = dataRoot;
 
 const SUBJECT_A = "subject-a";
 const SUBJECT_B = "subject-b";
@@ -78,7 +83,7 @@ test("a write under one subject does not overwrite lists saved under another", a
 test("legacy untagged lists belong to the oldest subject only", async () => {
   const user = freshUser();
   await changeParetoListsFor(user, scopeA, (current) => current);
-  const file = path.join(process.env.DATA_DIR as string, "user-data", user, `${PARETO_LIST_NAMESPACE}.json`);
+  const file = path.join(dataRoot, user, `${PARETO_LIST_NAMESPACE}.json`);
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, JSON.stringify([list("legacy", "2026-01-01T00:00:00.000Z")]));
 
@@ -109,7 +114,7 @@ test("invalid username is refused before any file is touched", async () => {
 
 test("a damaged saved file throws instead of being overwritten", async () => {
   const user = freshUser();
-  const file = path.join(process.env.DATA_DIR as string, "user-data", user, `${PARETO_LIST_NAMESPACE}.json`);
+  const file = path.join(dataRoot, user, `${PARETO_LIST_NAMESPACE}.json`);
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, "{ not json");
 

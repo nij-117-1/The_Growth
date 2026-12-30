@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// Account e2e194 has no master subject (checked: /learn/topic-of-the-day shows "No master subject chosen").
+// Account qa068 has no master subject (checked: /learn/topic-of-the-day shows "No master subject chosen").
 // BroadTopicView checks for the active subject before it looks up the broader topic, so every
 // /learn/topic-of-the-day/<id> URL shows the same setup empty state for this account. The populated
 // views (topic cards, "Select", "New topic", "Broader topic not found") need a master subject and
@@ -13,7 +13,7 @@ const BROAD_ID = "e2e-unknown-broad-id";
 
 test.describe("/learn/topic-of-the-day/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e194");
+    await signIn(page, "qa068");
   });
 
   test("the page loads without a server error or crash", async ({ page }) => {

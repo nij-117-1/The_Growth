@@ -26,7 +26,7 @@ async function ensurePath(page: Page): Promise<void> {
 
 test.describe("/test-yourself/scores", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e308");
+    await signIn(page, "qa091");
   });
 
   test("the page loads and shows its heading and goal line", async ({ page }) => {

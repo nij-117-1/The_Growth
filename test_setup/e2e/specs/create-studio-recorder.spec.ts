@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/create/studio/recorder", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e080");
+    await signIn(page, "qa061");
   });
 
   test("the page loads and shows its heading, blurb and back link", async ({ page }) => {

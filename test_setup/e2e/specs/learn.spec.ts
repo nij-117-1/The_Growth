@@ -9,7 +9,7 @@ const main = (page: Page) => page.locator("#main-content");
 
 test.describe("/learn", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e164");
+    await signIn(page, "qa079");
   });
 
   test("the page loads and shows its heading and subject picker", async ({ page }) => {

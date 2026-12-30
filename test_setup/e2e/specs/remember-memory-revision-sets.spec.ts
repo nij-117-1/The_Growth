@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/remember/memory-revision/sets", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e282");
+    await signIn(page, "qa080");
   });
 
   test("the saved sets page loads and shows its heading and description", async ({ page }) => {
@@ -27,7 +27,7 @@ test.describe("/remember/memory-revision/sets", () => {
   test("with no saved sets, the empty state and create links are shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory-revision/sets");
-    // e2e282 has no saved sets in the seeded data, so the list must be empty.
+    // qa080 has no saved sets in the seeded data, so the list must be empty.
     await expect(page.getByRole("status").filter({ hasText: " saved · " })).toHaveText("0 saved · 0 due for revision");
     await expect(page.getByText("No saved sets yet")).toBeVisible();
     await expect(page.getByText(/choose “Save for revision” to keep it here/)).toBeVisible();

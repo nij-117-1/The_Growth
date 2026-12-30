@@ -9,7 +9,7 @@ test.describe.configure({ mode: "serial" });
 
 test.describe("/habits", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e162");
+    await signIn(page, "qa109");
   });
 
   test("the old /habits link redirects to Daily Schedule and shows its heading", async ({ page }) => {

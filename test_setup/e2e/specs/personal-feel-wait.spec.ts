@@ -9,7 +9,7 @@ import { signIn } from "../support/session";
 
 test.describe("/personal/feel/wait", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e253");
+    await signIn(page, "qa112");
   });
 
   test("the page loads with its heading, text box and park button", async ({ page }) => {

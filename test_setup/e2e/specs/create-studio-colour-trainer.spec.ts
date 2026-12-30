@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/create/studio/colour-trainer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e071");
+    await signIn(page, "qa055");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

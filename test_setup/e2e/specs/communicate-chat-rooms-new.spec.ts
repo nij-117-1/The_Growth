@@ -6,7 +6,7 @@ const ROOM_NAME = "E2E Room Form Check";
 
 test.describe("/communicate/chat-rooms/new", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e045");
+    await signIn(page, "qa030");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe("/communicate/chat-rooms/new", () => {
     await page.goto("/communicate/chat-rooms/new");
     await expect(page.getByLabel("Room name")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByLabel("Topic (optional)")).toBeVisible();
-    await expect(page.getByLabel("Your name here")).toHaveValue("e2e045");
+    await expect(page.getByLabel("Your name here")).toHaveValue("qa030");
     await expect(page.getByLabel("Avatar")).toHaveValue("🙂");
     await page.getByText("Add a profile or a goal (optional)").click();
     await expect(page.getByLabel("Your profile (optional)")).toBeVisible();

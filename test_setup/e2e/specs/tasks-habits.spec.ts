@@ -24,7 +24,7 @@ async function deleteTasks(page: Page, prefix = ""): Promise<void> {
 
 test.describe("/tasks/habits", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e299");
+    await signIn(page, "qa109");
   });
 
   test("the old /tasks/habits link redirects to Daily Schedule and shows its heading", async ({ page }) => {

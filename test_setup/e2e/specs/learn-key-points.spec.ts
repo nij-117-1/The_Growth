@@ -12,7 +12,7 @@ const newSessionButton = (page: Page) =>
 
 test.describe("/learn/key-points", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e171");
+    await signIn(page, "qa064");
   });
 
   test("the page loads and shows the session list heading", async ({ page }) => {

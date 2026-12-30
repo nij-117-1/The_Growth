@@ -18,7 +18,7 @@ async function startNewSession(page: Page): Promise<void> {
 
 test.describe("/test-yourself/grader", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e305");
+    await signIn(page, "qa087");
   });
 
   test("the page loads and shows its session picker", async ({ page }) => {

@@ -24,7 +24,7 @@ async function clearTrip(page: Page): Promise<void> {
 
 test.describe("/personal/trip-checklist", () => {
   test.beforeEach(async ({ page }) => {
-    // qa132 is the QA fake account for this app (the shared e2e268 is not on the QA server).
+    // qa132 is the QA fake account for this app (the old shared account e2e268 was not on the QA server).
     await signIn(page, "qa132");
   });
 

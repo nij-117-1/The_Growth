@@ -39,7 +39,7 @@ async function openSheet(page: import("@playwright/test").Page, month: string): 
 
 test.describe("/personal/budget", () => {
   test.beforeEach(async ({ page }) => {
-    // qa133 is the QA fake account for this app (the shared e2e244 is not on the QA server).
+    // qa133 is the QA fake account for this app (the old shared account e2e244 was not on the QA server).
     await signIn(page, "qa133");
   });
 

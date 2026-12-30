@@ -23,7 +23,7 @@ async function ensurePair(page: Page) {
 
 test.describe("/linguistic/sounds", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e222");
+    await signIn(page, "qa034");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// Account e2e195 is a fresh account with no data directory: no master subject and no saved topics.
+// Account qa068 is a fresh account with no data directory: no master subject and no saved topics.
 // The topic page therefore renders only the "No master subject chosen" empty state. Reaching the
 // "Topic not found" view, Today's card, Done, Edit focus, or Delete needs a master subject and a
 // saved topic, which this account does not have. Creating them needs an AI call, so they are not covered.
@@ -13,7 +13,7 @@ const BROAD_ID = "b-e2e-missing-broad";
 
 test.describe("/learn/topic-of-the-day/[id]/[topicId]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e195");
+    await signIn(page, "qa068");
   });
 
   test("the page loads without errors and shows the setup empty state", async ({ page }) => {

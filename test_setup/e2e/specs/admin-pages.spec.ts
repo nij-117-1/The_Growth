@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 const ROUTE = "/admin/pages";
 // A fake admin account. Set E2E_ADMIN_ACCOUNT to use another one (for example a QA account with the admin role).
-const ADMIN = process.env.E2E_ADMIN_ACCOUNT ?? "e2e005a";
+const ADMIN = process.env.E2E_ADMIN_ACCOUNT ?? "qa159";
 // Unique fake title so the test never touches real or older data.
 const FAKE_TITLE = `E2E Fake Page ${Date.now()}`;
 

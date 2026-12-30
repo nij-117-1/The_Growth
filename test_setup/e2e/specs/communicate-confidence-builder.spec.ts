@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/communicate/confidence-builder", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e047");
+    await signIn(page, "qa022");
   });
 
   test("the page loads and shows its heading and both tabs", async ({ page }) => {

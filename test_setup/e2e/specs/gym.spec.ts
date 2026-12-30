@@ -6,7 +6,7 @@ import { signIn } from "../support/session";
 
 test.describe("/gym", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e103");
+    await signIn(page, "qa148");
   });
 
   test("the page loads and shows its heading, daily session and areas", async ({ page }) => {

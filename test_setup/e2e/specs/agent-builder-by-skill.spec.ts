@@ -19,7 +19,7 @@ async function ensureFakeSkill(page: Page): Promise<void> {
 
 test.describe("/agent-builder/by-skill", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e011");
+    await signIn(page, "qa158");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

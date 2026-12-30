@@ -71,7 +71,7 @@ async function removeLeftoverSampleTasks(page: Page): Promise<void> {
 
 test.describe("/learn/tasks", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e189");
+    await signIn(page, "qa075");
     await ensureActiveSubject(page);
     await removeLeftoverSampleTasks(page);
   });

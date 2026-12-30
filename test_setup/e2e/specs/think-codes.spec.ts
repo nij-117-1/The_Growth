@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/think/codes", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e315");
+    await signIn(page, "qa008");
   });
 
   test("the page loads, shows its heading, example and links to the sub-tools", async ({ page }) => {

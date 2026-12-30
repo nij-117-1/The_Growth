@@ -14,7 +14,7 @@ async function openPaper(page: Page): Promise<void> {
 
 test.describe("/learn/arxiv/paper/[...id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e168");
+    await signIn(page, "qa071");
   });
 
   test("the paper loads with its title, metadata and abstract", async ({ page }) => {

@@ -11,7 +11,7 @@ const no = (page: import("@playwright/test").Page) => page.getByRole("button", {
 
 test.describe("/personal/money-first-step", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e257");
+    await signIn(page, "qa110");
   });
 
   test("the page loads, shows its heading and the money tabs", async ({ page }) => {

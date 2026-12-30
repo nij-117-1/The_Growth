@@ -10,7 +10,7 @@ const IDEA = "A lamp that wakes you with the sound of rain on a roof.";
 
 test.describe("/create/mixer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e062");
+    await signIn(page, "qa050");
   });
 
   test("the page loads and shows its heading and controls", async ({ page }) => {

@@ -59,7 +59,7 @@ async function seedDraft(page: Page) {
 
 test.describe("/linguistic/patterns", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e213");
+    await signIn(page, "qa035");
   });
 
   test("the page loads and shows the Pattern Drill heading", async ({ page }) => {

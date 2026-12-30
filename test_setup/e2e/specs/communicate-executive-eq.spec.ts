@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 
 test.describe("/communicate/executive-eq", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e052");
+    await signIn(page, "qa025");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

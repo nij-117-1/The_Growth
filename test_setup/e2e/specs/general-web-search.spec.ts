@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/general/web-search", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e101");
+    await signIn(page, "qa137");
   });
 
   test("the page loads, shows its heading and the first-run empty state", async ({ page }) => {

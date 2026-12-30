@@ -14,7 +14,7 @@ const FAKE_IMAGE = {
 
 test.describe("/think/observation-trainer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e327");
+    await signIn(page, "qa011");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

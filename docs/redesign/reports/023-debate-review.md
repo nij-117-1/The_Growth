@@ -53,6 +53,21 @@ Goal: run the screen-fix review on the adopted design (2026-12-30), fix what fai
 - Darken --primary in globals.css to fix white-on-green across the app, or accept 3.05:1 on buttons. The same question is open from 001.
 - Keep the "AI-generated" tag on opponent lines (added here).
 
+## Resolved: brand green contrast (owner approved)
+
+Changed token values only in `webui/src/app/globals.css`. No component code changed. This changes the brand green across the whole app (buttons, rings, sidebar active state, chart and topic colours), not just Debate.
+
+- Light `--primary`: `oklch(0.6487 0.1538 150.3071)` changed to `oklch(0.5300 0.1450 150.3071)`. White text on it: 3.05:1 before, 4.94:1 after. The same green moved in `--ring`, `--chart-1`, `--sidebar-primary` and `--sidebar-ring`. The focus ring against the light page: 2.89:1 before, 4.71:1 after.
+- Dark `--primary` kept at `oklch(0.6487 0.1538 150.3071)` (it reads well on dark surfaces). Its text changed from white (3.05:1) to the dark page colour `oklch(0.2303 0.0125 264.2926)` (5.54:1). Applied to `--primary-foreground` and `--sidebar-primary-foreground`. Dark buttons now have dark text, which is a visible change.
+- Not changed: the Quest theme overrides (their own primary), and the disabled style (`opacity-50` on buttons, which WCAG exempts).
+
+Checks:
+- `npx tsc --noEmit -p .` in `webui`: exit 0, no output.
+- Screenshots `debate-contrast-desktop-light.png` and `debate-contrast-desktop-dark.png` (qa023, /communicate/debate, setup state): "Start debate" is readable in both. Sideways overflow 0 at desktop and phone, no console errors.
+- Measured with `/tmp/opencode/qa/work/contrast023.mjs` (OKLCH to sRGB, WCAG relative luminance).
+
+Not checked: "Send", "Generate", "Get the opponent's reply", the shared "New debate" button and the session badge on their own screens (same token, so they should now pass). Focus on the mid-debate and judged states was not re-captured. Real screen-reader or OS reduced-motion behaviour was not checked.
+
 ## QA data
 - Account qa023 holds fake debate states written to /tmp/opencode/qa/data/user-data/qa023/sessions-practice.debate.json. The last state written is an empty session.
 - Scripts are in /tmp/opencode/qa/work/qa023/ (audit.mjs, kb.mjs, seed-debate.cjs).

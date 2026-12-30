@@ -10,7 +10,7 @@ const PNG_1X1 = Buffer.from(
 
 test.describe("/create/studio/figure-timer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e074");
+    await signIn(page, "qa054");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

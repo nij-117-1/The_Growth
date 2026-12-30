@@ -6,7 +6,7 @@ import { signIn } from "../support/session";
 // visibility and enabled state, never clicked. The "Listen" buttons read text aloud and are not clicked.
 test.describe("/linguistic/word-of-the-day", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e227");
+    await signIn(page, "qa036");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

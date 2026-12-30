@@ -6,7 +6,7 @@ const MITOCHONDRIA = "What is the primary function of the mitochondria?";
 
 test.describe("/test-yourself/solve-mcq", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e309");
+    await signIn(page, "qa093");
   });
 
   test("the page loads and shows the session list", async ({ page }) => {

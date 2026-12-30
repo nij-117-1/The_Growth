@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/learn/trends", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e200");
+    await signIn(page, "qa070");
   });
 
   test("the page loads, shows its heading and the first-run empty state", async ({ page }) => {

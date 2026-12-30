@@ -9,7 +9,7 @@ const GOAL = "E2E Sample goal for the guide";
 
 test.describe("/learn/tasks?tool=guide", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e191");
+    await signIn(page, "qa075");
   });
 
   test("the Task Guide tab is selected on a direct link and shows its heading and intro", async ({ page }) => {

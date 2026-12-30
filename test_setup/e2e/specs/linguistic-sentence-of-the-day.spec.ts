@@ -6,7 +6,7 @@ import { signIn } from "../support/session";
 // it calls the AI model. Earlier sentences and the saved history are read from the seeded account.
 test.describe("/linguistic/sentence-of-the-day", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e220");
+    await signIn(page, "qa037");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

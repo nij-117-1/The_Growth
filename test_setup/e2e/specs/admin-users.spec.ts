@@ -3,7 +3,7 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 // A fake admin account. Set E2E_ADMIN_ACCOUNT to use another one (for example a QA account with the admin role).
-const ADMIN = process.env.E2E_ADMIN_ACCOUNT ?? "e2e007a";
+const ADMIN = process.env.E2E_ADMIN_ACCOUNT ?? "qa159";
 
 test.describe("/admin/users", () => {
   test.beforeEach(async ({ page }) => {

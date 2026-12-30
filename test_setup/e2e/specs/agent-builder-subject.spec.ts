@@ -25,7 +25,7 @@ async function openWithSubject(page: Page): Promise<void> {
 
 test.describe("/agent-builder/subject", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e025");
+    await signIn(page, "qa158");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

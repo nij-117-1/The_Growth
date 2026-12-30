@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// Account e2e193 has no master subject. Without one, the list shows only the empty state
+// Account qa068 has no master subject. Without one, the list shows only the empty state
 // "No master subject chosen" and no "Add broader topic" button, Today panel, or topic cards.
 // Adding a broader topic needs a master subject, so that flow is not covered here; this account
 // is not changed by these tests. No AI-backed control is rendered in this state.
 
 test.describe("/learn/topic-of-the-day", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e193");
+    await signIn(page, "qa068");
   });
 
   test("the page loads and shows its heading and intro", async ({ page }) => {

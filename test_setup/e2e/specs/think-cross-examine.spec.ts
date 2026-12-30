@@ -6,7 +6,7 @@ import { signIn } from "../support/session";
 // they call the AI model or need a generated case. They are checked for presence only.
 test.describe("/think/cross-examine", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e318");
+    await signIn(page, "qa018");
   });
 
   test("the page loads and opens on the session list", async ({ page }) => {

@@ -12,7 +12,7 @@ async function hasAgents(page: Page): Promise<boolean> {
 
 test.describe("/agent-builder/memory", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e014");
+    await signIn(page, "qa157");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

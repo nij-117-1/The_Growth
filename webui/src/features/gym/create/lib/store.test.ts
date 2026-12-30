@@ -1,10 +1,14 @@
-// Per-user storage for "Try it this week". Runs against a temp DATA_DIR (see /tmp/opencode/run-test.cjs).
+// Per-user storage for "Try it this week". Each run uses its own temp USER_DATA_DIR, so no real data is read or changed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { promises as fs } from "node:fs";
+import { mkdtempSync, promises as fs } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { readTries, updateTries } from "./store";
 import { MAX_TRIES, type Try } from "./tries";
+
+const dataRoot = mkdtempSync(path.join(tmpdir(), "gym-tries-user-data-"));
+process.env.USER_DATA_DIR = dataRoot;
 
 let seq = 0;
 /** A fresh username per test, so tests never share files. */
@@ -43,7 +47,7 @@ test("boundary: the stored list never grows past MAX_TRIES", async () => {
 
 test("error path: a damaged file is not overwritten by an update", async () => {
   const name = user("damaged");
-  const file = path.join(process.env.DATA_DIR as string, "user-data", name, "gym.tries.json");
+  const file = path.join(dataRoot, name, "gym.tries.json");
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, "{not json", "utf8");
   await assert.rejects(updateTries(name, () => [item("new")]));

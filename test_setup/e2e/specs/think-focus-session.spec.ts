@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/think/focus-session", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e322");
+    await signIn(page, "qa016");
   });
 
   // Fake, unique task names so saved sessions from earlier runs do not collide.

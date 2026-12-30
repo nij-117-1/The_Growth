@@ -19,7 +19,7 @@ function result(page: Page) {
 
 test.describe("/personal/calculators", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e245");
+    await signIn(page, "qa134");
   });
 
   test("the page loads, shows its heading and the money tabs", async ({ page }) => {

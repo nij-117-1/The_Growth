@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/create/studio/metronome", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e076");
+    await signIn(page, "qa059");
   });
 
   test("the page loads and shows its heading, blurb and back link", async ({ page }) => {

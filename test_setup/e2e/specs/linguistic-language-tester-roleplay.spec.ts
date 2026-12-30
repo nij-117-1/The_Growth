@@ -13,7 +13,7 @@ async function openNewSession(page: Page): Promise<void> {
 
 test.describe("/linguistic/language-tester/roleplay", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e209");
+    await signIn(page, "qa041");
   });
 
   test("the old roleplay link redirects to Roleplay Chat", async ({ page }) => {

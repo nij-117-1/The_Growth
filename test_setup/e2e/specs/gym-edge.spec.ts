@@ -4,7 +4,7 @@ import path from "node:path";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-const USER = "e2e359";
+const USER = "qa103";
 const FILE = path.join(process.env.E2E_DATA_DIR ?? "/tmp/opencode/e2e-data", "user-data", USER, "gym.edge.json");
 
 /** Writes this account's lines straight to the test data folder, so no model is needed. */

@@ -8,7 +8,7 @@ import { signIn } from "../support/session";
 // exists, so they are not reached here.
 test.describe("/think/guess-game", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e324");
+    await signIn(page, "qa015");
   });
 
   test("the page loads with its heading and a New session button", async ({ page }) => {

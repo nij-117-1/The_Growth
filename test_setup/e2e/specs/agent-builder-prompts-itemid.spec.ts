@@ -22,7 +22,7 @@ async function createFakePrompt(page: Page, name: string): Promise<void> {
 
 test.describe("/agent-builder/prompts/[itemId]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, process.env.E2E_ACCOUNT ?? "e2e018");
+    await signIn(page, process.env.E2E_ACCOUNT ?? "qa156");
   });
 
   test("the Prompt Studio list loads, or shows its first-run state", async ({ page }) => {

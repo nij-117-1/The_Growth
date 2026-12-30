@@ -10,7 +10,7 @@ const TINY_PNG = Buffer.from(
 
 test.describe("/linguistic/snap", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e221");
+    await signIn(page, "qa038");
   });
 
   test("the page loads and shows its heading and description", async ({ page }) => {

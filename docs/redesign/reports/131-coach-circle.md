@@ -52,3 +52,4 @@ None. I used the existing TwoTapButton `className` prop for borders and did not 
 - Specs path-coach.spec.ts and path-coach-view.spec.ts: 11 of 11 passed on QA (one run, workers=1). The specs use e2e233 and e2e234, which are not on QA, so temporary copies signed in as qa131 (copies deleted after the run). The spec files are unchanged.
 - Not re-run: screenshots, keyboard, screen reader, contrast.
 - Paused: no browser or Playwright run is in progress.
+- Resume (partial): screenshots not captured. The resumed capture run was stopped before it finished, so no new images exist.

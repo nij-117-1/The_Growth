@@ -142,6 +142,15 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
 
   // 1. Hydrate the form + result from localStorage after mount.
   useEffect(() => {
+    // Text typed before the draft loads is newer than the draft, so it wins over the stored values.
+    // Only fields that differ from the curated defaults count as typed.
+    const current = form.getValues() as Record<string, unknown>;
+    const defaultValues = defaultsRef.current as Record<string, unknown>;
+    const typed: Record<string, unknown> = {};
+    for (const key of Object.keys(current)) {
+      if (key in defaultValues && current[key] !== defaultValues[key]) typed[key] = current[key];
+    }
+    const hasTyped = Object.keys(typed).length > 0;
     try {
       const raw = storage.getItem(storageKey);
       if (raw) {
@@ -153,26 +162,34 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
         const stored: unknown = JSON.parse(raw);
         const parsed = draftSchema.safeParse(stored);
         if (parsed.success) {
-          form.reset(parsed.data.form);
+          const values = hasTyped ? { ...parsed.data.form, ...typed } : parsed.data.form;
+          form.reset(values as TForm);
           resultRef.current = (parsed.data.result as TResult | null) ?? null;
           setResultState(resultRef.current);
+          if (hasTyped) persistNow(values as TForm, resultRef.current);
         } else {
           const partial = restorePartial(schema, defaultsRef.current, stored);
+          const base = partial ?? (hasTyped ? (defaultsRef.current as TForm) : null);
+          const values = base ? ({ ...base, ...typed } as TForm) : null;
           // keepDefaultValues: "Reset to defaults" must still mean the curated defaults.
-          if (partial) form.reset(partial, { keepDefaultValues: true });
+          if (values) form.reset(values, { keepDefaultValues: true });
           // A half-filled form does not make the last result wrong, so keep it.
           if (partial && stored && typeof stored === "object" && "result" in stored) {
             resultRef.current = (stored.result as TResult | null) ?? null;
             setResultState(resultRef.current);
           }
+          if (values && hasTyped) persistNow(values, resultRef.current);
         }
+      } else if (hasTyped) {
+        // No draft yet: keep the typed text and save it.
+        persistNow(current as TForm, resultRef.current);
       }
     } catch (error) {
       console.error(`[usePersistedForm] Failed to hydrate "${storageKey}":`, error);
     } finally {
       hydrated.current = true;
     }
-  }, [storageKey, schema, form, storage]);
+  }, [storageKey, schema, form, storage, persistNow]);
 
   // 2. Persist form values on every change (debounced), once hydrated.
   // Known lint warning (react-hooks/incompatible-library) on form.watch below: React Hook Form's

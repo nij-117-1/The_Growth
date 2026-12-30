@@ -37,7 +37,7 @@ async function ensureActiveSubject(page: Page): Promise<void> {
 
 test.describe("/learn/reader", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e179");
+    await signIn(page, "qa072");
     await ensureActiveSubject(page);
   });
 

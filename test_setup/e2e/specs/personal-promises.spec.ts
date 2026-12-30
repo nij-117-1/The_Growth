@@ -26,7 +26,7 @@ async function addPromise(page: Page, text: string) {
 
 test.describe("/personal/promises", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e265");
+    await signIn(page, "qa126");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

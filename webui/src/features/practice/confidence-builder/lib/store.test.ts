@@ -1,16 +1,21 @@
 /**
- * Tests for the Confidence Builder per-user store. Uses the temp DATA_DIR from the test runner.
+ * Tests for the Confidence Builder per-user store. Each run uses its own temp USER_DATA_DIR.
  * Each test uses its own usernames, so files from one test cannot affect another.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { promises as fs } from "node:fs";
+import { mkdtempSync, promises as fs } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { writeUserData } from "@/features/user-data/lib/user-data-store";
 import { CONFIDENCE_DEFAULTS } from "../options";
 import type { ConfidenceSet, ConfidenceTask } from "../types";
 import { EMPTY_LOG, startRound } from "./log";
 import { changeLog, changeSets, loadLog, loadSets, LOG_NAMESPACE, SETS_NAMESPACE } from "./store";
+
+// Fresh folder per run: stored usernames repeat across runs, so a shared folder would leak old data into later runs.
+const dataRoot = mkdtempSync(path.join(tmpdir(), "confidence-user-data-"));
+process.env.USER_DATA_DIR = dataRoot;
 
 const TASK: ConfidenceTask = {
   title: "Greet a neighbour",
@@ -107,7 +112,7 @@ test("a stored log that is valid JSON but not an object loads as an empty log", 
 
 test("a corrupt log file throws instead of loading as empty, so a later save cannot erase it", async () => {
   const user = "store-corrupt-user";
-  const folder = path.join(process.env.DATA_DIR ?? "", "user-data", user);
+  const folder = path.join(dataRoot, user);
   await fs.mkdir(folder, { recursive: true });
   await fs.writeFile(path.join(folder, `${LOG_NAMESPACE}.json`), "{ not json");
   await assert.rejects(loadLog(user));

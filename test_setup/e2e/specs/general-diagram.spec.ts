@@ -10,7 +10,7 @@ async function openDiagram(page: Page): Promise<void> {
 
 test.describe("/general/diagram", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e093");
+    await signIn(page, "qa138");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

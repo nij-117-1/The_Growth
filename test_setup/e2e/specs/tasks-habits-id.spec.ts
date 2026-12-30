@@ -27,7 +27,7 @@ async function createTask(page: Page, baseName: string): Promise<{ name: string;
 
 test.describe("/tasks/habits/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e300");
+    await signIn(page, "qa109");
   });
 
   test("an old task link redirects to the Daily Schedule task page", async ({ page }) => {

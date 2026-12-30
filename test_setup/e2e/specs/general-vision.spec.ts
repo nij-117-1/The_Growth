@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/general/vision", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e100");
+    await signIn(page, "qa139");
   });
 
   test("the page loads and shows the Vision Converter heading", async ({ page }) => {

@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/create/visual-feedback", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e084");
+    await signIn(page, "qa058");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

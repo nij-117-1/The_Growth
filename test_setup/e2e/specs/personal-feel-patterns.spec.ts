@@ -7,7 +7,7 @@ const NOTE = "E2E fake note: I go quiet when I am tired.";
 
 test.describe("/personal/feel/patterns", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e250");
+    await signIn(page, "qa117");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/work/career/choose", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e351");
+    await signIn(page, "qa097");
   });
 
   test("the page loads, shows its heading and the career tabs", async ({ page }) => {

@@ -15,7 +15,7 @@ async function saveNamedAgent(page: Page, name: string, { persona = false }: { p
 
 test.describe("/agent-builder/setup", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e019");
+    await signIn(page, "qa155");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

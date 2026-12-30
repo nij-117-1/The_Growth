@@ -8,7 +8,7 @@ const FAKE_TRACE_ID = "0123456789abcdef0123456789abcdef";
 
 test.describe("/agent-builder/traces/[traceId]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e027");
+    await signIn(page, "qa157");
   });
 
   test("a user account sees the admin-only notice instead of the trace", async ({ page }) => {

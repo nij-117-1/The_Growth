@@ -4,9 +4,9 @@ import path from "node:path";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-const USER = "e2e281";
-const SET_ID = "e2e281-revision-set";
-const OTHER_USER_SET_ID = "e2e281-other-owner-set";
+const USER = "qa080";
+const SET_ID = "qa080-revision-set";
+const OTHER_USER_SET_ID = "qa080-other-owner-set";
 const SUBJECT_NAME = "Fake Quill Atlas";
 const TITLE = "Quill Atlas planets";
 const DUE_AT = "2026-12-01T00:00:00.000Z";
@@ -81,7 +81,7 @@ function seedSets(): void {
   fs.renameSync(tmp, DATA_FILE);
 }
 
-/** Makes sure e2e281 has one master subject and that it is the active one, using the Learn page. */
+/** Makes sure qa080 has one master subject and that it is the active one, using the Learn page. */
 async function ensureActiveSubject(page: Page): Promise<void> {
   await page.goto("/learn");
   const choose = page.getByRole("button", { name: /^(Select and continue|Open dashboard)$/ });
@@ -194,7 +194,7 @@ test.describe("/remember/memory-revision/[id]", () => {
 
   test("an unknown id and another user's set both show Set not found", async ({ page }) => {
     const problems = watchPage(page);
-    for (const id of ["e2e281-missing-set", OTHER_USER_SET_ID]) {
+    for (const id of ["qa080-missing-set", OTHER_USER_SET_ID]) {
       await page.goto(`/remember/memory-revision/${id}`);
       await expect(page.getByText("Set not found")).toBeVisible();
       await expect(page.getByRole("link", { name: "All saved sets" })).toBeVisible();

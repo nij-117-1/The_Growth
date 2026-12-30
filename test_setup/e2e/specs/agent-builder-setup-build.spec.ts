@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/agent-builder/setup/build", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e021");
+    await signIn(page, "qa155");
   });
 
   test("the page loads and shows its heading and the new-agent state", async ({ page }) => {

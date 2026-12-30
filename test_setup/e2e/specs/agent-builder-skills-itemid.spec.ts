@@ -20,7 +20,7 @@ async function createFakeSkill(page: Page, name: string, instructions: string): 
 
 test.describe("/agent-builder/skills/[itemId]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, process.env.E2E_ACCOUNT ?? "e2e024");
+    await signIn(page, process.env.E2E_ACCOUNT ?? "qa156");
   });
 
   test("an unknown skill id shows the not-found page", async ({ page }) => {

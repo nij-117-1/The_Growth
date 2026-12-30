@@ -6,7 +6,7 @@ const NO_ACCESS = "You cannot see this path. The invitation may have ended.";
 
 test.describe("/path/coach/view", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e234");
+    await signIn(page, "qa131");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

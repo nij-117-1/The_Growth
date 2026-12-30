@@ -29,7 +29,7 @@ async function createFakeMap(page: Page, subject: string): Promise<void> {
 
 test.describe("/learn/knowledge-map/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e173");
+    await signIn(page, "qa066");
   });
 
   test("the map opens and shows its subject and status", async ({ page }) => {

@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/agent-builder/dashboard", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e013");
+    await signIn(page, "qa158");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

@@ -29,7 +29,7 @@ async function startSession(page: Page): Promise<void> {
 
 test.describe("/linguistic/today", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e224");
+    await signIn(page, "qa031");
     await ensurePair(page);
   });
 

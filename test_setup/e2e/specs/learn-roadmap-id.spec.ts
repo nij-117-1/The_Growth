@@ -66,7 +66,7 @@ async function deletePoint(page: Page, title: string): Promise<void> {
 
 test.describe("/learn/roadmap/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e183");
+    await signIn(page, "qa062");
     await ensureActiveSubject(page);
   });
 

@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/create/studio/chord-player", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e070");
+    await signIn(page, "qa060");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

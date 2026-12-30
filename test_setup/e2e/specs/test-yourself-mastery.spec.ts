@@ -13,7 +13,7 @@ test.describe("/test-yourself/mastery", () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e306");
+    await signIn(page, "qa088");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

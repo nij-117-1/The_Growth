@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/learn/skill-architect/new", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e188");
+    await signIn(page, "qa078");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

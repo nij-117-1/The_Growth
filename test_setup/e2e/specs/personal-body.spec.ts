@@ -8,7 +8,7 @@ const main = (page: Page) => page.locator("main");
 
 test.describe("/personal/body", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e240");
+    await signIn(page, "qa106");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

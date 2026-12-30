@@ -23,7 +23,12 @@ export function LoginForm({ next }: { next: string }) {
   const [isPending, startTransition] = useTransition();
   const [failure, setFailure] = useState<Failure | null>(null);
   const [wait, setWait] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
   const router = useRouter();
+
+  // Before hydration the native submit would be a GET that puts the password in the URL,
+  // so the button stays disabled until handleSubmit is attached. method="post" is a backstop.
+  useEffect(() => setHydrated(true), []);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -54,7 +59,7 @@ export function LoginForm({ next }: { next: string }) {
   const lockExpired = failure?.retryAfter !== undefined && !limited;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} method="post" className="space-y-4">
       {failure && !lockExpired && (
         <FormMessage tone="error">
           {failure.error}
@@ -87,7 +92,7 @@ export function LoginForm({ next }: { next: string }) {
         <PasswordInput id="password" name="password" required autoComplete="current-password" enterKeyHint="go" />
       </div>
 
-      <Button type="submit" className="h-11 w-full max-lg:pointer-coarse:h-11" disabled={isPending || limited}>
+      <Button type="submit" className="h-11 w-full max-lg:pointer-coarse:h-11" disabled={!hydrated || isPending || limited}>
         {isPending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
         {isPending ? 'Signing in...' : 'Sign in'}
       </Button>

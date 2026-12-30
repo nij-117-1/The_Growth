@@ -28,7 +28,7 @@ async function signInWhenReady(page: Page, username: string): Promise<void> {
 
 test.describe("/personal/nutrition", () => {
   test.beforeEach(async ({ page }) => {
-    await signInWhenReady(page, "e2e264");
+    await signInWhenReady(page, "qa123");
   });
 
   test("the page loads and shows its heading, form fields and Check Nutrients button", async ({ page }) => {

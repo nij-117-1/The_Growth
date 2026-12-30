@@ -7,7 +7,7 @@ const PHONE = { width: 390, height: 844 };
 
 test.describe("/general/markdown-viewer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e095");
+    await signIn(page, "qa141");
   });
 
   test("the page loads with its heading, actions and the sample preview", async ({ page }) => {

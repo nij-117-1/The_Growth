@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/think/daily", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e319");
+    await signIn(page, "qa002");
   });
 
   test("the page loads and shows its heading, blurb and breadcrumb", async ({ page }) => {

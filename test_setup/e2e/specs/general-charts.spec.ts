@@ -11,7 +11,7 @@ async function openNewSession(page: Page) {
 
 test.describe("/general/charts", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e092");
+    await signIn(page, "qa140");
   });
 
   test("the page loads and shows the session list with its heading", async ({ page }) => {

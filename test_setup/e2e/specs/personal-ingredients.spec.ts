@@ -14,7 +14,7 @@ const PNG_1X1 = Buffer.from(
 
 test.describe("/personal/ingredients", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e255");
+    await signIn(page, "qa124");
   });
 
   test("the page loads and shows its heading, form fields and Analyze button", async ({ page }) => {

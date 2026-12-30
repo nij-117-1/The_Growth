@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/think/session", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e331");
+    await signIn(page, "qa007");
     await page.goto("/think/session");
   });
 

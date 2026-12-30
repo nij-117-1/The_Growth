@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/linguistic/language-tester/challenge", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e207");
+    await signIn(page, "qa044");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

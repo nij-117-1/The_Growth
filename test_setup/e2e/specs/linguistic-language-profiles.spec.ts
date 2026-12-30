@@ -12,7 +12,7 @@ function profileRow(page: Page, name: string) {
 
 test.describe("/linguistic/language-profiles", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e205");
+    await signIn(page, "qa045");
   });
 
   test("the page loads with its heading, add button and profile list", async ({ page }) => {

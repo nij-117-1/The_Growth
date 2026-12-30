@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// Account e2e196 has no master subject (checked: /learn/topic-of-the-day shows "No master subject chosen").
+// Account qa068 has no master subject (checked: /learn/topic-of-the-day shows "No master subject chosen").
 // TopicOfTheDayForm returns the setup empty state before it renders the form, so for this account the
 // "New topic" form (Level, Focus, Context, instructions, "Get topic of the day") is never shown.
 // Filling the form would need a master subject, which would change this shared account, so the form
@@ -13,7 +13,7 @@ const NEW_URL = `/learn/topic-of-the-day/${BROAD_ID}/new`;
 
 test.describe("/learn/topic-of-the-day/[id]/new", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e196");
+    await signIn(page, "qa068");
   });
 
   test("the page loads and shows its heading without a server error or crash", async ({ page }) => {

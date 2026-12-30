@@ -24,7 +24,7 @@ async function ensureSkill(page: Page, name: string): Promise<void> {
 
 test.describe("/skills", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e293");
+    await signIn(page, "qa152");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

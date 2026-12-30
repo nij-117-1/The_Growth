@@ -36,7 +36,7 @@ async function ensureMasterSubject(page: Page) {
 
 test.describe("/learn/roadmap", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e182");
+    await signIn(page, "qa062");
   });
 
   test("the page loads with its heading and all three tabs", async ({ page }) => {

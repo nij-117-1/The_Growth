@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 // pair is never changed. The listening drill itself is not reached without a pair, so it is not exercised here.
 test.describe("/linguistic/numbers", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e211");
+    await signIn(page, "qa039");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

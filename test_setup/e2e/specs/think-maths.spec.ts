@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/think/maths", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e325");
+    await signIn(page, "qa006");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

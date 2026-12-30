@@ -7,7 +7,7 @@ const timerPanel = (page: import("@playwright/test").Page) => page.getByRole("re
 
 test.describe("/personal/body/timer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e242");
+    await signIn(page, "qa115");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

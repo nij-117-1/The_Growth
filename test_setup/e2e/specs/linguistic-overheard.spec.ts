@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/linguistic/overheard", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e212");
+    await signIn(page, "qa040");
   });
 
   test("the page loads and shows its heading and description", async ({ page }) => {

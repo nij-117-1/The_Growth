@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/create/studio/ear-trainer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e073");
+    await signIn(page, "qa056");
   });
 
   /** Picks a practice mode by clicking its visible label, as a user would. */

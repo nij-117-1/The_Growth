@@ -20,7 +20,7 @@ test.describe("/communicate/debate", () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e050");
+    await signIn(page, "qa023");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

@@ -16,7 +16,7 @@ const FAKE_PLAN = {
 
 test.describe("/communicate/hard-talk", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e055");
+    await signIn(page, "qa021");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

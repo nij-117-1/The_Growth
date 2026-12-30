@@ -7,7 +7,7 @@ const NO_MATCH_QUERY = "zzz e2e no such title";
 
 test.describe("/learn/sessions", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e186");
+    await signIn(page, "qa077");
   });
 
   test("the page loads and shows its heading and the new-session list", async ({ page }) => {

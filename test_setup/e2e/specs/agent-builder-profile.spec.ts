@@ -7,7 +7,7 @@ const FAKE_PROFILE = "## About me\n- Test Learner Nine, fake profile for e2e\n\n
 
 test.describe("/agent-builder/profile", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e016");
+    await signIn(page, "qa158");
   });
 
   test("the page loads and shows the My profile heading and the editor", async ({ page }) => {

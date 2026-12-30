@@ -13,7 +13,7 @@ async function openSetup(page: Page): Promise<void> {
 
 test.describe("/communicate/flattery-trainer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e054");
+    await signIn(page, "qa027");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

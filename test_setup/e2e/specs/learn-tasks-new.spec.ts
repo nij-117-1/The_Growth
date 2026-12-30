@@ -25,7 +25,7 @@ async function openForm(page: Page): Promise<void> {
 
 test.describe("/learn/tasks/new", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e190");
+    await signIn(page, "qa075");
   });
 
   test("the page loads and shows its heading and form", async ({ page }) => {

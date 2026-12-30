@@ -20,7 +20,7 @@ async function openBoard(page: Page): Promise<void> {
 
 test.describe("/think/puzzle", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e329");
+    await signIn(page, "qa003");
   });
 
   test("the page loads with its heading and session switcher", async ({ page }) => {

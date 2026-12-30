@@ -6,7 +6,7 @@ import { signIn } from "../support/session";
 // the AI model on load) never mounts, so these tests cover the place list and the empty state only.
 test.describe("/linguistic/everyday", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e203");
+    await signIn(page, "qa033");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

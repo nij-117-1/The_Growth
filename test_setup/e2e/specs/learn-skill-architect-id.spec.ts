@@ -8,7 +8,7 @@ const OTHER_OWNER_TREE_ID = "4b1b71d6-e753-4929-88f6-ca5210d6ca42";
 
 test.describe("/learn/skill-architect/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e187");
+    await signIn(page, "qa078");
   });
 
   test("an unknown skill tree id shows the page-not-found state", async ({ page }) => {

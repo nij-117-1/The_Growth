@@ -73,7 +73,7 @@ async function uploadAndOpen(page: Page): Promise<void> {
 
 test.describe("/learn/reader/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e180");
+    await signIn(page, "qa072");
     await ensureActiveSubject(page);
   });
 

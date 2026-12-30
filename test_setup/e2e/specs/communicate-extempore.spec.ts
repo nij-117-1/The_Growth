@@ -12,7 +12,7 @@ async function openPractise(page: Page): Promise<void> {
 
 test.describe("/communicate/extempore", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e053");
+    await signIn(page, "qa020");
   });
 
   test("the page loads and shows its heading and both tabs", async ({ page }) => {

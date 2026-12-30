@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 
 test.describe("/learn/resource-suggestor", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e181");
+    await signIn(page, "qa069");
   });
 
   test("the page loads and shows its heading and form", async ({ page }) => {

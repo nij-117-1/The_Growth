@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,10 @@ export function RegisterForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [captchaRound, setCaptchaRound] = useState(0);
+  // Before hydration a native submit would be a GET that puts the password in the URL.
+  // The button stays disabled until handleSubmit is attached; method="post" is a backstop.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const usernameStatus = useUsernameCheck(username.trim());
 
   function fail(form: HTMLFormElement, next: Failure) {
@@ -80,7 +84,7 @@ export function RegisterForm() {
     ) : null;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} method="post" noValidate className="space-y-4">
       {failure && !failure.field && <FormMessage tone="error">{failure.error}</FormMessage>}
 
       <div className="space-y-2">
@@ -140,7 +144,7 @@ export function RegisterForm() {
         {fieldError('captcha')}
       </div>
 
-      <Button type="submit" className="h-11 w-full max-lg:pointer-coarse:h-11" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full max-lg:pointer-coarse:h-11" disabled={!hydrated || isPending}>
         {isPending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
         {isPending ? 'Creating account...' : 'Create account'}
       </Button>

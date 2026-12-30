@@ -9,7 +9,7 @@ import { signIn } from "../support/session";
  */
 test.describe("/wellbeing/martial-arts", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e349");
+    await signIn(page, "qa094");
   });
 
   test("the page loads and shows its heading and safety note", async ({ page }) => {

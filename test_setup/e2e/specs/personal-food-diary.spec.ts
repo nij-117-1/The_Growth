@@ -23,7 +23,7 @@ async function openDiary(page: Page): Promise<void> {
 
 test.describe("/personal/food-diary", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e254");
+    await signIn(page, "qa122");
   });
 
   test("the page loads and shows its heading or the first-run notice", async ({ page }) => {

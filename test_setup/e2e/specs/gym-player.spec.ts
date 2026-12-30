@@ -24,7 +24,7 @@ async function openClean(page: Page) {
 
 test.describe("/gym/x/[id] shared exercise screen", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e107");
+    await signIn(page, "qa048");
   });
 
   test("Save only shows a visible Saved. confirmation", async ({ page }) => {

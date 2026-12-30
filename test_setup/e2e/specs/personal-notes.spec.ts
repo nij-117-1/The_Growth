@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/personal/notes", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e263");
+    await signIn(page, "qa107");
   });
 
   test("the page loads and shows its heading and the note browser", async ({ page }) => {

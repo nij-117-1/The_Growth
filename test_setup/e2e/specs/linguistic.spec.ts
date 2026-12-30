@@ -6,7 +6,7 @@ import { signIn } from "../support/session";
 // These tests stop before "Start learning" so the fake account's saved pair is never changed.
 test.describe("/linguistic", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e201");
+    await signIn(page, "qa046");
   });
 
   test("the page loads and shows the first-run pair setup", async ({ page }) => {

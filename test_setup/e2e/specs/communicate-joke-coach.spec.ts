@@ -13,7 +13,7 @@ async function openWorkView(page: Page): Promise<void> {
 
 test.describe("/communicate/joke-coach", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e056");
+    await signIn(page, "qa026");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

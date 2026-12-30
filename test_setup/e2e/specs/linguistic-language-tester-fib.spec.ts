@@ -49,7 +49,7 @@ async function openWithSeededSet(page: Page): Promise<void> {
 
 test.describe("/linguistic/language-tester/fib", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e208");
+    await signIn(page, "qa043");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

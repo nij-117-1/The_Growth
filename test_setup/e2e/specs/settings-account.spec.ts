@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/settings/account", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e290");
+    await signIn(page, "qa153");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe("/settings/account", () => {
     await page.goto("/settings/account");
     const profile = page.getByRole("region", { name: "Profile" });
     await expect(profile.getByText("Username")).toBeVisible();
-    await expect(profile.getByText("e2e290", { exact: true })).toBeVisible();
+    await expect(profile.getByText("qa153", { exact: true })).toBeVisible();
     await expect(profile.getByText("Email")).toBeVisible();
     await expect(profile.getByText("Roles")).toBeVisible();
     await expect(profile.getByText("Ask an admin if you need access to the Admin area.")).toBeVisible();

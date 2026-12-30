@@ -8,7 +8,7 @@ import { signIn } from "../support/session";
 
 test.describe("/test-yourself/theoretical", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e310");
+    await signIn(page, "qa089");
   });
 
   test("the page loads and shows the session list with its heading", async ({ page }) => {

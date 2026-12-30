@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 // a generated case, so they are not exercised here.
 test.describe("/think/deduction", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e320");
+    await signIn(page, "qa017");
   });
 
   test("the page loads on the session list with its heading and New session button", async ({ page }) => {

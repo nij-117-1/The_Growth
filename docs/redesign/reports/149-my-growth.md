@@ -55,3 +55,4 @@ Files: components/GrowthOverview.tsx (edited), components/WeekStrip.tsx (new), l
 ## Re-run (paused)
 - growth.spec.ts: 6 of 6 passed on QA with qa149. The sign-in failures above did not recur. One test was renamed to "a Today row opens the page it belongs to" (spec only).
 - Not re-run: screenshots. Paused.
+- Resume (partial): screenshots not captured; the resumed run was stopped before it finished.

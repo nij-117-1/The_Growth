@@ -1,6 +1,6 @@
 /**
  * Tests for the Margin library store: owner scoping, upload checks, subject tagging and removal.
- * Run from webui/ with: node /tmp/opencode/run-test.cjs src/features/reader/lib/store.test.ts
+ * Uses its own temp USER_DATA_DIR. Run from webui/ with: node -e "require('jiti')(process.cwd())('./src/features/reader/lib/store.test.ts')"
  */
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
@@ -25,6 +25,16 @@ after(() => {
   delete require.cache[guardPath];
 });
 
+/** Makes `id` the user's active master subject. Uploads need one (report 072), so tests that add a PDF call this first. */
+async function activateSubject(username: string, id = "math") {
+  await subjects.updateMasterSubjectFile(username, (file) => {
+    if (!file.subjects.some((item) => item.id === id)) {
+      file.subjects.push({ id, name: "Maths", description: "", kind: "knowledge", profile: {}, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" });
+    }
+    file.activeId = id;
+  });
+}
+
 const pdfBody = (size = 64) => {
   const bytes = new Uint8Array(size);
   bytes.set(new TextEncoder().encode("%PDF-1.4\n"));
@@ -40,6 +50,7 @@ const streamOf = (bytes: Uint8Array) =>
 
 test("a user sees only their own documents", async () => {
   currentUser = "amy";
+  await activateSubject("amy");
   const amys = await store.addDocument("Amy notes", streamOf(pdfBody()));
 
   currentUser = "ben";
@@ -57,6 +68,7 @@ test("a user sees only their own documents", async () => {
 
 test("an upload that is not a PDF is refused and leaves nothing behind", async () => {
   currentUser = "cara";
+  await activateSubject("cara");
   await assert.rejects(
     store.addDocument("Plain text", streamOf(new TextEncoder().encode("hello world, not a pdf"))),
     (error: unknown) => error instanceof store.ReaderError && /not a PDF/.test(error.message),
@@ -69,21 +81,21 @@ test("an upload that is not a PDF is refused and leaves nothing behind", async (
 
 test("an upload over the size limit is refused", async () => {
   currentUser = "dan";
+  await activateSubject("dan");
   const tooBig = pdfBody(1024 * 1024 + 1);
   await assert.rejects(store.addDocument("Too big", streamOf(tooBig)), (error: unknown) => error instanceof store.ReaderError && /1 MB/.test(error.message));
   assert.deepEqual(await store.listDocuments(), []);
 });
 
-test("a document is tagged with the active subject, and untagged when no subject is active", async () => {
+test("a PDF is refused when no subject is active, and tagged with the active subject when one is", async () => {
   currentUser = "eve";
-  const untagged = await store.addDocument("Before subjects", streamOf(pdfBody()));
-  assert.equal(untagged.masterSubjectId, null);
+  await assert.rejects(
+    store.addDocument("Before subjects", streamOf(pdfBody())),
+    (error: unknown) => error instanceof store.ReaderError && /Choose a master subject/.test(error.message),
+  );
+  assert.deepEqual(await store.listDocuments(), []);
 
-  await subjects.updateMasterSubjectFile("eve", (file) => {
-    const id = "math";
-    file.subjects.push({ id, name: "Maths", description: "", kind: "knowledge", profile: {}, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" });
-    file.activeId = id;
-  });
+  await activateSubject("eve");
   const tagged = await store.addDocument("Algebra", streamOf(pdfBody()));
   assert.equal(tagged.masterSubjectId, "math");
 });
@@ -112,6 +124,7 @@ test("changing marks or patching a document that does not exist is refused", asy
 
 test("removing a document deletes its entry and its PDF file", async () => {
   currentUser = "fay";
+  await activateSubject("fay");
   const doc = await store.addDocument("Short-lived", streamOf(pdfBody()));
   const pdf = store.pdfFile(path.join(userDataDir, "fay", "reader"), doc.id);
   assert.ok(existsSync(pdf));

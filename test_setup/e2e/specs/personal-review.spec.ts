@@ -34,7 +34,7 @@ test.describe("/personal/review", () => {
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ page }) => {
-    await signInPatient(page, "e2e267");
+    await signInPatient(page, "qa119");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

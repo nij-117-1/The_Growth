@@ -4,11 +4,11 @@ import { signIn } from "../support/session";
 
 // This account has no stories and no master subject. Starting a story calls the AI model, so no story
 // is created here. The only state this route can show without one is the not-found state.
-const MISSING_ID = "e2e064-no-such-story";
+const MISSING_ID = "qa052-no-such-story";
 
 test.describe("/create/story-sayer/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e064");
+    await signIn(page, "qa052");
   });
 
   test("an unknown story id shows the not-found page", async ({ page }) => {

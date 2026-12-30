@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 // fake account's pair (no "Start learning"), so those parts are not reached here.
 test.describe("/linguistic/words", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e228");
+    await signIn(page, "qa032");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

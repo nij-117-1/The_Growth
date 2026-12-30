@@ -31,7 +31,7 @@ async function ensureMasterSubject(page: Page): Promise<void> {
 
 test.describe("/organise/practice-log", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e231");
+    await signIn(page, "qa102");
     await ensureMasterSubject(page);
   });
 

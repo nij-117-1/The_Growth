@@ -27,7 +27,7 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 020 Extempore /communicate/extempore
 - [x] 021 Hard conversation /communicate/hard-talk
 - [x] 022 Confidence /communicate/confidence-builder (+new, [id])
-- [!] 023 Debate /communicate/debate (already redesigned: review and resolve only) (partial: brand green under white text is about 3.05:1, owner decision on --primary)
+- [x] 023 Debate /communicate/debate (already redesigned: review and resolve only) (resolved: --primary light changed in globals.css, white on primary 3.05:1 to 4.94:1; dark button text now dark; this changes the brand green app-wide; mid-debate and judged states not re-captured)
 - [x] 024 Negotiation /communicate/negotiation
 - [x] 025 Executive EQ /communicate/executive-eq
 - [x] 026 Joke Coach /communicate/joke-coach
@@ -135,7 +135,7 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 128 Counter & Countdown /tasks/counters (re-run: 12 of 12 spec tests on qa128)
 - [x] 129 Promise Land /tasks/promise-land (re-run: both specs 8 of 8 on qa129; error state and filled six-item list not checked)
 - [x] 130 Path map /path/map (+new) (re-run: both specs pass, 14 of 14; error and loading states read from code only)
-- [!] 131 Coach circle /path/coach (+view) (partial: e2e not green on later runs; first run 10 of 11)
+- [!] 131 Coach circle /path/coach (+view) (re-run: specs 11 of 11; screenshots not taken)
 - [x] 132 Trip checklist /personal/trip-checklist (re-run: spec 7 of 7 on qa132; keyboard and screen reader not checked)
 - [x] 133 Budget /personal/budget (re-run: spec 6 of 6 on qa133; keyboard and screen reader not checked)
 - [x] 134 Money Calculators /personal/calculators (note: a spec file was swapped to original content mid-run; re-check the spec)
@@ -153,8 +153,8 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 146 Today dashboard /dashboard (re-run: spec 6 of 6 on qa146; filled task and promise rows not checked)
 - [x] 147 My Path /path and My goal /start
 - [x] 148 Mind Gym /gym, /gym/progress, /gym/work (note: work page checked, not changed)
-- [!] 149 My Growth /growth (partial: spec not reflecting page; sign-in redirects 2 to 3 of 6; new strip test not yet passing under Playwright)
-- [!] 150 Menu hubs /practice /tools /utilities /general /personal (partial: 23 of 26 specs; last three hit sign-in redirects; final screenshots missed)
+- [!] 149 My Growth /growth (re-run: specs 6 of 6; screenshots not taken)
+- [!] 150 Menu hubs /practice /tools /utilities /general /personal (partial: light captures and specs done; tools phone and dark captures not taken)
 - [x] 151 Brain Dump: removed by owner decision (routes, UI, specs, nav and catalog entries deleted; data lib kept for Notes import)
 - [x] 152 Manage skills /skills (note: spec 5 of 6, one sign-in timeout)
 - [x] 153 Settings /settings/account /settings/ai /settings/quest
@@ -165,6 +165,6 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject (note: filled noticeboard, phone dark and AI features not verified)
 - [x] 159 Admin: users and pages (note: empty and error states and toasts checked from code only; keyboard and reduced motion not checked)
 - [x] 160 Admin: billing and settings (note: filled states such as a saved shared key and save errors not verified)
-- [!] 161 Sign in and register /login /register (held: login form sends password in URL when submitted before hydration; owner decides before redesign)
-- [ ] 162 Shared requests: apply what the reports asked for
-- [ ] 163 Final pass: widths, overflow, dark mode and type check across all pages
+- [x] 161 Sign in and register /login /register (fixed: both forms use method="post", submit disabled until hydration; login browser-tested; register type-checked only; report 161-login.md)
+- [!] 162 Shared requests: apply what the reports asked for (partial: 5 small changes plus usePersistedForm text race fixed in round 2, tsc clean, not browser-checked; checkbox contrast and nav labels open; owner decisions, usePersistedForm race, nav labels, checkbox contrast, .gitignore and others left in report 162-shared-requests.md; settings-quest and learn-milestones specs use e2e accounts missing on QA)
+- [!] 163 Final pass: widths, overflow, dark mode and type check across all pages (partial: tsc clean; 15 routes 0 overflow, 0 console errors; 4 unit tests fixed in round 2 (test setup and reader PDF subject rule), pass under the alias runner; tablet, keyboard, screen reader and most dark and filled states not checked; report 163-final-pass.md)

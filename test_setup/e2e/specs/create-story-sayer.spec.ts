@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// Account e2e063 has no master subject. Without one, the page shows only the "Choose a master subject"
+// Account qa052 has no master subject. Without one, the page shows only the "Choose a master subject"
 // link: the start form (topic, style, notes, "Tell me the story") is not rendered. The form path is not
 // covered here, because it needs a master subject and this account's data is not changed by these tests.
 // No test clicks "Tell me the story" or any other AI-backed control.
 
 test.describe("/create/story-sayer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e063");
+    await signIn(page, "qa052");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

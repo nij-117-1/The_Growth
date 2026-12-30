@@ -20,7 +20,7 @@ async function addReminder(page: Page, name: string, unit: "Minutes" | "Hours" |
 
 test.describe("/tasks/reminders", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e302");
+    await signIn(page, "qa127");
   });
 
   test("first run: the page shows its heading, the empty state, and example starters", async ({ page }) => {

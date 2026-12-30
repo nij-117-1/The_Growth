@@ -7,7 +7,7 @@ const PARTNER_EXAMPLE = "We keep arguing about who does the housework.";
 
 test.describe("/communicate/everyday-talk", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e051");
+    await signIn(page, "qa028");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

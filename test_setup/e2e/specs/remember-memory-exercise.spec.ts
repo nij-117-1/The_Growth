@@ -24,7 +24,7 @@ async function hideAndRecall(page: Page): Promise<void> {
 
 test.describe("/remember/memory/[exercise]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e283");
+    await signIn(page, "qa081");
   });
 
   test("an unknown drill name shows the Page not found screen", async ({ page }) => {

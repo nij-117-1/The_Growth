@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/settings", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e289");
+    await signIn(page, "qa153");
   });
 
   test("the page loads, redirects to Account and shows the three settings tabs", async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe("/settings", () => {
   test("account shows the signed-in user's own username and the password form validates", async ({ page }) => {
     await page.goto("/settings/account");
     const profile = page.locator("section", { has: page.getByRole("heading", { name: "Profile", exact: true }) });
-    await expect(profile.getByText("e2e289", { exact: true })).toBeVisible();
+    await expect(profile.getByText("qa153", { exact: true })).toBeVisible();
     await expect(profile.getByText("e2e001", { exact: true })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Change password" }).click();

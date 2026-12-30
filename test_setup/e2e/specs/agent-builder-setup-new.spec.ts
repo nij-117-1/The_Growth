@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/agent-builder/setup/new", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e022");
+    await signIn(page, "qa155");
   });
 
   test("a non-admin is sent to the dashboard with the admin notice", async ({ page }) => {

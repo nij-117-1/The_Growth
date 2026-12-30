@@ -8,7 +8,7 @@ import { signIn } from "../support/session";
 
 test.describe("/communicate/negotiation", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e057");
+    await signIn(page, "qa014");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

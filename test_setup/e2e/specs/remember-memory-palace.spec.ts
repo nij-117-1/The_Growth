@@ -7,7 +7,7 @@ const notice = (page: Page) => page.locator('p[role="status"]');
 
 test.describe("/remember/memory/palace", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e287");
+    await signIn(page, "qa082");
   });
 
   test("the page loads and shows its heading, blurb and technique", async ({ page }) => {

@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/remember/memory-revision", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e280");
+    await signIn(page, "qa080");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

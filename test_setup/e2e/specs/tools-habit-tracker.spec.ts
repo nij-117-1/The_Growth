@@ -7,7 +7,7 @@ const TASK = "E2E habit tracker tools 341";
 
 test.describe("/tools/habit-tracker", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e341");
+    await signIn(page, "qa109");
   });
 
   test("the old route redirects to Daily Schedule and shows its heading", async ({ page }) => {

@@ -7,7 +7,7 @@ const FAKE_FIELD = "pottery glazing";
 
 test.describe("/create/studio", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e065");
+    await signIn(page, "qa051");
   });
 
   test("the page loads and shows its heading, the field form and the studio cards", async ({ page }) => {

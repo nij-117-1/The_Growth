@@ -48,3 +48,4 @@ Goal: a person finds the app they need in a hub quickly, on desktop and phone, a
 - Dark mode: not captured.
 - Shared request (login form): sign-ins fail under load and redirect to /login?username=...&password=... The password in the URL is a security issue. Not changed here.
 - Paused: resume with the tools phone capture and the dark captures.
+- Resume (partial): tools phone capture and all dark captures not taken; the resumed run was stopped before it finished.

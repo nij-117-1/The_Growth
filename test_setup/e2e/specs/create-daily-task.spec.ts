@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// Account e2e060 has no master subject. Without one, the page shows only the setup prompt:
+// Account qa053 has no master subject. Without one, the page shows only the setup prompt:
 // the task form, the AI "Show me today's choices" button and the history panel are not rendered.
 // No test here clicks an AI-backed control.
 
 test.describe("/create/daily-task", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e060");
+    await signIn(page, "qa053");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

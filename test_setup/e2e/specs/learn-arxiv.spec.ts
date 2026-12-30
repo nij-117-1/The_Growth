@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/learn/arxiv", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e167");
+    await signIn(page, "qa071");
   });
 
   test("the page loads and shows its heading, form and empty state", async ({ page }) => {

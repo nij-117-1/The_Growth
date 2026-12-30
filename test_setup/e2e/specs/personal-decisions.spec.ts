@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/personal/decisions", () => {
   test.beforeEach(async ({ page }) => {
-    // qa135 is the QA fake account for this app (the shared e2e246 is not on the QA server).
+    // qa135 is the QA fake account for this app (the old shared account e2e246 was not on the QA server).
     await signIn(page, "qa135");
   });
 

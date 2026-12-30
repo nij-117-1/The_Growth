@@ -7,7 +7,7 @@ const SECOND_STARTER = "How could a long wait in a queue become enjoyable?";
 
 test.describe("/create/idea-gym", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e061");
+    await signIn(page, "qa049");
   });
 
   test("the page loads and shows its heading and setup controls", async ({ page }) => {

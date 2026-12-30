@@ -23,7 +23,7 @@ async function completeReasoningPart(page: Page): Promise<void> {
 
 test.describe("/personal/brain-check-in", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e243");
+    await signIn(page, "qa121");
   });
 
   test("the page loads, shows its heading, and the rules open from a closed disclosure", async ({ page }) => {

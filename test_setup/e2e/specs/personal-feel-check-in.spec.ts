@@ -7,7 +7,7 @@ const chip = (page: Page, text: string) => page.locator("label").filter({ hasTex
 
 test.describe("/personal/feel/check-in", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e249");
+    await signIn(page, "qa116");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 // shown to them. No model is called: the test only creates a personal agent with a name and text.
 test.describe("/agent-builder/setup/[agentId]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e020");
+    await signIn(page, "qa155");
   });
 
   test("a learner opening an agent editor is sent to the dashboard with the admin notice", async ({ page }) => {

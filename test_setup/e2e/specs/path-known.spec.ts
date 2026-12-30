@@ -62,7 +62,7 @@ async function openEditor(page: Page): Promise<void> {
 
 test.describe("/path/known", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e235");
+    await signIn(page, "qa101");
     await ensurePath(page);
     await clearWork(page);
   });

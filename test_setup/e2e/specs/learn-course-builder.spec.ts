@@ -12,7 +12,7 @@ async function openNewSession(page: Page) {
 
 test.describe("/learn/course-builder", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e169");
+    await signIn(page, "qa065");
   });
 
   test("the page loads and shows the course session picker", async ({ page }) => {

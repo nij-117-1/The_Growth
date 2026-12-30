@@ -11,7 +11,7 @@ const WORRY_LET_GO = `${RUN_TAG}: the neighbour's dog barks at night.`;
 
 test.describe("/personal/feel/stress", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e252");
+    await signIn(page, "qa105");
   });
 
   test("the page loads with its heading, breathing steps and help", async ({ page }) => {

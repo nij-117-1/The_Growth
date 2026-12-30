@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/learn/topic-suggestions", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e197");
+    await signIn(page, "qa073");
   });
 
   test("the page loads and shows its heading and both tabs", async ({ page }) => {

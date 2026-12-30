@@ -13,7 +13,7 @@ function balance(page: import("@playwright/test").Page, label: string) {
 
 test.describe("/money/practice", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e230");
+    await signIn(page, "qa098");
   });
 
   test("the page loads, shows its heading and the money tabs", async ({ page }) => {

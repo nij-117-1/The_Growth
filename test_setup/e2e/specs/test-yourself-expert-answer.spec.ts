@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/test-yourself/expert-answer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e304");
+    await signIn(page, "qa092");
   });
 
   test("the page loads and shows its heading and session list", async ({ page }) => {
