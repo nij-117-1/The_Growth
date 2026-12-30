@@ -9,6 +9,8 @@ import { questLook } from "@/features/activity-log/lib/settings";
 import { readQuestSettings } from "@/features/activity-log/lib/store";
 import { Navbar } from "@/features/navigation/components/Navbar";
 import { SidebarPreferenceProvider } from "@/components/layout/sidebar-preference";
+import { ActiveSkillProvider } from "@/features/master-subject/components/active-skill";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { PageTitleProvider } from "@/features/navigation/components/page-title-context";
 import { requireAccountReady, validateIdentity } from "@/features/identity/lib/auth-guard";
 import { VoiceProvider } from "@/features/voice/context/voice-context";
@@ -34,9 +36,10 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
   const sidebar = cookieStore.get("sidebar_state")?.value;
   // The skill an app was opened from, if any. Its apps are the only ones the sidebars list.
   const focusId = cookieStore.get(SKILL_FOCUS_COOKIE)?.value;
-  const [questSettings, focus] = await Promise.all([
+  const [questSettings, focus, { activeId }] = await Promise.all([
     readQuestSettings(username),
     focusId ? skillFocusFor(username, focusId).catch(() => null) : Promise.resolve(null),
+    getMasterSubjectScope(username),
   ]);
   const quest = questLook(questSettings);
 
@@ -45,6 +48,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
     <PageTitleProvider>
     <SidebarPreferenceProvider initial={sidebar === "true" ? true : sidebar === "false" ? false : null}>
       <SkillFocusProvider value={focus}>
+      <ActiveSkillProvider value={activeId}>
       {/* globals.css themes the whole page, popups included, when this attribute exists. */}
       <div data-quest-ui={quest ? "" : undefined} className="relative flex min-h-screen flex-col bg-background">
         <SessionKeeper />
@@ -67,6 +71,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
           {children}
         </main>
       </div>
+      </ActiveSkillProvider>
       </SkillFocusProvider>
     </SidebarPreferenceProvider>
     </PageTitleProvider>

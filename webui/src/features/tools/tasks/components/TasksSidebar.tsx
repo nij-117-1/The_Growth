@@ -9,7 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Check, Folder, Inbox, Plus, Search, Sun, Tag, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, CheckSquare, Folder, Inbox, Plus, Search, Sun, Tag, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +27,7 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { VoiceInput } from "@/features/voice";
 import { activeHref, TASKS_TOOL_ITEMS } from "@/features/navigation/lib/nav-index";
 import { dateKey } from "../lib/dates";
@@ -72,10 +73,10 @@ export function TasksSidebar() {
 
   return (
     <Sidebar collapsible="offcanvas" aria-label="Tasks navigation">
+      <SidebarBrand title="Tasks" icon={CheckSquare} href="/tasks" />
+      <SidebarSeparator />
       <SidebarHeader>
-        <div className="flex flex-col gap-2 px-2 py-1">
-          {/* Phones: a title row, so the drawer's close button has room. */}
-          <p className="flex h-9 items-center text-sm font-semibold md:hidden">Tasks</p>
+        <div className="flex flex-col gap-1 px-2">
           <Button
             type="button"
             className="h-11 w-full justify-start md:h-9"

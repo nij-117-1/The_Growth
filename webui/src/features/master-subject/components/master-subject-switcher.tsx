@@ -2,7 +2,7 @@
 
 // src/features/master-subject/components/master-subject-switcher.tsx
 /**
- * Navbar control that shows the active master subject and switches it. Saved data in the app
+ * Navbar "Skill" control: shows the active master subject and switches it. Saved data in the app
  * follows the choice, so the router refreshes server components after a change.
  */
 import { useState, useTransition } from "react";
@@ -58,10 +58,14 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
   if (state.subjects.length === 0) {
     return (
       <>
-        <Button variant="outline" size="sm" className="h-11 whitespace-nowrap md:h-8" onClick={() => setAdding(true)}>
-          <Plus className="size-4" aria-hidden="true" />
-          Add subject
-        </Button>
+        <div className="flex h-11 items-center whitespace-nowrap rounded-md border border-border pl-3 text-sm md:h-9 md:max-lg:pointer-coarse:h-11">
+          <span className="mr-1.5 text-muted-foreground xl:max-2xl:hidden">Skill</span>
+          <strong className="mr-2 font-semibold xl:max-2xl:hidden">General</strong>
+          <Button variant="ghost" size="sm" className="h-full rounded-l-none border-l border-border max-md:ml-auto xl:max-2xl:-ml-3 xl:max-2xl:rounded-md xl:max-2xl:border-l-0" onClick={() => setAdding(true)}>
+            <Plus className="size-4" aria-hidden="true" />
+            Add subject
+          </Button>
+        </div>
         {dialog}
       </>
     );
@@ -69,10 +73,13 @@ export function MasterSubjectSwitcher({ initial }: { initial?: MasterSubjectsSta
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground min-[1700px]:inline">Subject</span>
       <Select value={state.activeId ?? undefined} onValueChange={choose} disabled={pending}>
-        <SelectTrigger className="h-11 w-36 min-w-0 max-md:w-full md:h-8 md:max-lg:w-28 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-44" aria-label="Master subject">
-          <SelectValue placeholder="Choose a subject" />
+        <SelectTrigger className="h-11 w-52 min-w-0 max-md:w-full md:data-[size=default]:h-9 md:max-lg:w-44 xl:max-2xl:w-40 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-64 [&_[data-slot=badge]]:hidden" aria-label="Master subject">
+          {/* In the phone drawer the row already has a "Skill" label. */}
+          <span className="shrink-0 text-muted-foreground max-md:hidden xl:max-2xl:hidden">Skill</span>
+          <span className="min-w-0 flex-1 truncate text-left font-semibold">
+            <SelectValue placeholder="General" />
+          </span>
         </SelectTrigger>
         <SelectContent align="end" className="max-lg:max-w-[calc(100vw-1rem)]">
           {state.subjects.map((subject) => (

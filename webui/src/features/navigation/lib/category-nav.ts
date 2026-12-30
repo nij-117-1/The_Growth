@@ -5,6 +5,8 @@
 import {
   BrainCircuit, ClipboardCheck, Compass, GraduationCap, HeartPulse, Languages, ListChecks, MessagesSquare,
   Palette, Shapes, UserRound, Wallet, Wrench, type LucideIcon,
+  Activity, BookOpenCheck, Briefcase, Calculator, Castle, ChartLine, Coffee, Coins, Drum, Ear, FileQuestion, FileUser, Focus, Gauge, Handshake, Highlighter, Hourglass, KeyRound, Lightbulb, MessageCircleWarning, Mic, Moon, NotebookPen, Pause, PencilRuler, Piano, PiggyBank, RadioTower, Rss, Scale, Shuffle, Signpost, SmilePlus, SwatchBook, Timer, Trophy, Undo2, Wand, Zap,
+  UsersRound,
 } from "lucide-react";
 import { AREAS, type AreaDefinition, type NavGroup } from "@/config/navigation-areas";
 import { findExercise } from "@/features/gym/catalog";
@@ -25,6 +27,54 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Organise: ListChecks,
   Personal: UserRound,
   General: Wrench,
+};
+
+/** Icons for apps that no area menu lists. Without one, a whole group repeats the category icon. */
+const APP_ICONS: Record<string, LucideIcon> = {
+  "/think/bias": Scale,
+  "/think/maths": Calculator,
+  "/think/codes": KeyRound,
+  "/think/codes/signals": RadioTower,
+  "/think/focus-session": Focus,
+  "/communicate/hard-talk": MessageCircleWarning,
+  "/communicate/everyday-talk": Coffee,
+  "/communicate/chat-rooms": UsersRound,
+  "/create/idea-gym": Lightbulb,
+  "/create/mixer": Shuffle,
+  "/create/studio/figure-timer": PencilRuler,
+  "/create/studio/colour-trainer": SwatchBook,
+  "/create/studio/ear-trainer": Ear,
+  "/create/studio/rhythm-trainer": Drum,
+  "/create/studio/metronome": Gauge,
+  "/create/studio/chord-player": Piano,
+  "/create/studio/recorder": Mic,
+  "/learn/course-builder": BookOpenCheck,
+  "/learn/how-to-be-1-percent": Trophy,
+  "/learn/reader": Highlighter,
+  "/remember/memory/palace": Castle,
+  "/remember/memory-helper": Wand,
+  "/remember/memory-questions": FileQuestion,
+  "/remember/memory-quiz": ListChecks,
+  "/work/career": Briefcase,
+  "/work/career/cv": FileUser,
+  "/work/career/choose": Signpost,
+  "/money/practice": PiggyBank,
+  "/personal/feel/stress": Zap,
+  "/personal/body": Activity,
+  "/personal/notes": NotebookPen,
+  "/personal/money-first-step": Coins,
+  "/personal/feel/pause": Pause,
+  "/personal/feel/wait": Hourglass,
+  "/personal/feel/bounce-back": Undo2,
+  "/personal/body/sleep": Moon,
+  "/personal/body/timer": Timer,
+  "/personal/feel/check-in": SmilePlus,
+  "/personal/feel/patterns": ChartLine,
+  "/personal/promises": Handshake,
+  "/personal/budget": Wallet,
+  "/personal/calculators": Calculator,
+  "/personal/decisions": Signpost,
+  "/general/rss/viewer": Rss,
 };
 
 /** These have a sidebar of their own that is a journey or a workspace, so it stays. */
@@ -85,7 +135,7 @@ function build(): Map<string, AreaDefinition> {
       const item = (href: string, label: string) => ({
         label,
         href,
-        icon: icons.get(href) ?? icon,
+        icon: icons.get(href) ?? APP_ICONS[href] ?? icon,
         activePaths: [...RELATED].filter(([, parent]) => parent === href).map(([path]) => path),
       });
       const groups: NavGroup[] = APP_GROUPS.flatMap((label) => {

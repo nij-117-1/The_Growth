@@ -94,14 +94,14 @@ export function NavSearch({ isAdmin, pages }: { isAdmin: boolean; pages: Searcha
       <Button
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 md:h-10 md:w-auto md:gap-2 md:border md:border-border md:bg-muted/50 md:px-3 md:text-muted-foreground md:max-lg:pointer-coarse:h-11"
+        className="size-11 shrink-0 md:h-10 md:w-auto md:gap-2 md:border md:border-border md:bg-background md:px-3 md:text-muted-foreground md:max-lg:pointer-coarse:h-11"
         aria-label="Search pages"
         aria-keyshortcuts="Control+K Meta+K"
         title="Search pages (Ctrl/⌘+K)"
         onClick={() => change(true)}
       >
         <Search className="size-5 md:size-4" aria-hidden="true" />
-        <span className="hidden text-sm md:inline">Search</span>
+        <span className="hidden text-sm md:inline xl:max-2xl:hidden">Search</span>
         <kbd className="hidden rounded border bg-background px-1.5 font-mono text-[10px] 2xl:inline">⌘K</kbd>
       </Button>
 

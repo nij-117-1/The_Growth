@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import { PanelLeftIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
 import { TasksStoreProvider } from "../context/tasks-store-context";
@@ -18,11 +19,12 @@ import { useReminderSync } from "../hooks/useReminderSync";
 import { useTasks } from "../hooks/useTasks";
 import { TasksSidebar } from "./TasksSidebar";
 
-/** Phones: a labelled button opens the Tasks menu. Desktop: the collapse toggle. */
+/** Phones: a labelled button opens the Tasks menu. Desktop: reopens a closed sidebar. */
 function MenuRow() {
   const { toggleSidebar, open, openMobile, isMobile } = useSidebar();
+  // On desktop the open sidebar has its own toggle, so this row shows only when it is closed.
   return (
-    <div className="mb-3 flex items-center gap-2">
+    <div className={cn("mb-3 flex items-center gap-2", open && "md:hidden")}>
       <Button
         type="button"
         variant="outline"

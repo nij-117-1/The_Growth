@@ -1,7 +1,7 @@
 // src/features/navigation/components/Navbar.tsx
 /**
  * Main Navigation Bar - Server Component.
- * Below xl: menu drawer, brand with the current location under it, search, user.
+ * Below xl: menu drawer, logo with the current location beside it, search, user.
  * From xl: brand, area links with the current area marked, search, model, theme, user.
  * Below md, the subject or language pair, model and theme are inside the drawer.
  */
@@ -52,7 +52,7 @@ export async function Navbar() {
           <MobileNavigation pages={pages} isAdmin={isAdmin}>
             <AreaContextSwitcher subjects={masterSubjects} languages={languages} labelled />
             <div className="flex items-center gap-2 [&:has(>div:empty)>span]:invisible">
-              <span className="w-14 shrink-0 text-xs text-muted-foreground">Model</span>
+              <span className="w-14 shrink-0 text-xs text-muted-foreground">Models</span>
               <div className="min-w-0 flex-1">
                 <ModelProfileSwitcher />
               </div>
@@ -62,24 +62,26 @@ export async function Navbar() {
               </div>
             </div>
           </MobileNavigation>
-          <div className="min-w-0 xl:shrink-0">
+          <div className="group/brand flex min-w-0 items-center gap-2 xl:block xl:shrink-0">
             <Link
               href="/dashboard"
-              className="flex w-fit min-w-6 max-w-full items-center gap-2 rounded-md text-lg max-[400px]:text-base font-bold leading-7 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
+              className="flex w-fit min-w-6 max-w-full items-center gap-2 rounded-md max-xl:min-h-11 max-xl:group-has-[[data-location]]/brand:shrink-0 text-lg max-[400px]:text-base font-bold leading-7 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
             >
               <Image src="/icons/icon-192.png" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
-              <span className="truncate bg-brand-gradient bg-clip-text text-transparent">{APP_NAME}</span>
+              <span className="truncate bg-brand-gradient bg-clip-text text-transparent max-xl:group-has-[[data-location]]/brand:sr-only">{APP_NAME}</span>
             </Link>
-            <NavLocationLabel />
-            <SkillBadge subjects={masterSubjects} />
+            <div className="flex min-w-0 flex-col items-start">
+              <NavLocationLabel />
+              <SkillBadge subjects={masterSubjects} className="flex text-xs leading-5 md:hidden" />
+            </div>
           </div>
           <AreaLinks isAdmin={isAdmin} />
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
           <NavbarSlot />
-          <NavSearch isAdmin={isAdmin} pages={pages} />
           <AreaContextSwitcher subjects={masterSubjects} languages={languages} />
+          <NavSearch isAdmin={isAdmin} pages={pages} />
           <div className="hidden md:block">
             <ModelProfileSwitcher />
           </div>

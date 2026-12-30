@@ -23,18 +23,20 @@ import {
 import { cn } from "@/lib/utils";
 import { usePins } from "../hooks/usePins";
 import { isAdminHref } from "../lib/pins";
+import { categoryArea } from "../lib/category-nav";
 import { groupAreas, isAreaCurrent, visibleAreaLinks, type AreaLink } from "../lib/area-links";
 
 const linkBase =
-  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2 text-sm 2xl:px-2.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-1.5 text-sm 2xl:px-2.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** The underline marks the current area without relying on colour. */
-const CURRENT = "bg-accent font-semibold text-accent-foreground shadow-[inset_0_-2px_0_var(--primary)]";
+/** A tint and a short bar mark the current area, matching the sidebars. The bar does not rely on colour. */
+const CURRENT =
+  "relative bg-primary/12 font-semibold text-foreground hover:bg-primary/18 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary";
 
 function linkClass(current: boolean) {
   return cn(
     linkBase,
-    current ? CURRENT : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+    current ? CURRENT : "text-muted-foreground hover:bg-muted hover:text-foreground"
   );
 }
 
@@ -46,6 +48,8 @@ export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
   const { pins } = usePins();
   const pinned = pins.filter((pin) => isAdmin || !isAdminHref(pin.href));
   const overflowCurrent = overflow.some((link) => isAreaCurrent(pathname, link));
+  // Pages such as Think or Wellbeing belong to no area link, so their category is shown as current.
+  const category = links.some((link) => isAreaCurrent(pathname, link)) ? null : categoryArea(pathname);
 
   return (
     <nav aria-label="Areas" className="hidden min-w-0 items-center gap-0.5 xl:flex">
@@ -58,13 +62,19 @@ export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
         );
       })}
 
+      {category?.homeHref && (
+        <Link href={category.homeHref} aria-current="true" className={linkClass(true)}>
+          {category.title}
+        </Link>
+      )}
+
       {overflow.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               className={cn(
-                "h-9 gap-1 px-2 text-sm font-medium 2xl:px-2.5",
+                "h-9 gap-1 px-1.5 text-sm font-medium 2xl:px-2.5",
                 overflowCurrent ? CURRENT : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -99,7 +109,7 @@ export function AreaLinks({ isAdmin }: { isAdmin: boolean }) {
                       <Link
                         href={link.href}
                         aria-current={current ? "page" : undefined}
-                        className={cn("flex cursor-pointer items-center gap-2 py-2", current && "bg-accent font-semibold")}
+                        className={cn("flex cursor-pointer items-center gap-2 py-2", current && "bg-primary/12 font-semibold")}
                       >
                         <link.icon className="size-4 text-muted-foreground" aria-hidden="true" />
                         {link.label}

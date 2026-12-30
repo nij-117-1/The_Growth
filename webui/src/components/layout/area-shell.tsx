@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
+import { useActiveSkillId } from "@/features/master-subject/components/active-skill";
 import { useSidebarPreference } from "@/components/layout/sidebar-preference";
 import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
 import { activeItemHref } from "@/features/navigation/lib/nav-index";
@@ -120,6 +121,7 @@ export function AreaShell({ areaId, children }: { areaId?: AreaId; children: Rea
 
 function SidebarShell({ area, children }: { area: AreaDefinition; children: React.ReactNode }) {
   const pathname = usePathname();
+  const skillId = useActiveSkillId();
   const preference = useSidebarPreference();
   // With a skill in focus, only the links for that skill's apps are listed.
   const focus = useSkillFocus();
@@ -237,7 +239,8 @@ function SidebarShell({ area, children }: { area: AreaDefinition; children: Reac
       </Sidebar>
       <div className="flex min-w-0 w-full flex-1 flex-col">
         <Breadcrumbs />
-        {children}
+        {/* A skill switch restarts the page, so nothing typed or generated carries into the other skill. */}
+        <Fragment key={skillId ?? "none"}>{children}</Fragment>
       </div>
     </SidebarProvider>
   );

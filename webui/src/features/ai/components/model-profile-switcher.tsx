@@ -2,24 +2,28 @@
 
 // src/features/ai/components/model-profile-switcher.tsx
 /**
- * Navbar control with two pickers, one for the light model and one for the complex model. Each
- * shows the model that the current page will use for that tier, and lets the user change it.
+ * Navbar control for the light model and the complex model: one button that shows both, and a
+ * menu with a separate section for each. It shows the model that the current page will use for
+ * that tier, and lets the user change it.
  * A choice is saved for this page and tier only. The page path is also stored in a cookie so
  * server actions on this page use the same models.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useState, useTransition } from "react";
+import { ChevronDown, Brain, Zap } from "lucide-react";
 import { toast } from "sonner";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import { getPageModelState, selectPageModel } from "../actions/profiles";
 import {
   AI_PAGE_COOKIE,
@@ -27,7 +31,6 @@ import {
   MODEL_TIER_HINTS,
   MODEL_TIER_LABELS,
   MODEL_TIERS,
-  type AiProfileOption,
   type ModelTier,
   type PageModelState,
 } from "../types";
@@ -63,7 +66,7 @@ export function ModelProfileSwitcher() {
 
   if (state.profiles.length === 0) {
     return (
-      <Link href="/settings/ai" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-accent-foreground underline-offset-4 md:min-h-8 hover:underline">
+      <Link href="/settings/ai" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md border border-border px-3 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
         Add a model
       </Link>
     );
@@ -81,92 +84,73 @@ export function ModelProfileSwitcher() {
     });
   }
 
+  // Only a profile the list contains counts as chosen. Otherwise the button would name a model not in use.
+  const tiers = MODEL_TIERS.map((tier) => {
+    const profiles = state.profiles.filter((p) => p.tier === tier || p.tier === null);
+    const selected = profiles.find((p) => p.id === state.selections[tier].selectedId) ?? null;
+    return { tier, profiles, selected, label: MODEL_TIER_LABELS[tier], Icon: TIER_ICONS[tier] };
+  });
+  const summary = tiers.map((t) => `${t.label}: ${t.selected?.name ?? "not set"}`).join(", ");
+
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      {MODEL_TIERS.map((tier) => (
-        <TierPicker
-          key={tier}
-          tier={tier}
-          profiles={state.profiles.filter((p) => p.tier === tier || p.tier === null)}
-          selectedId={state.selections[tier].selectedId}
-          disabled={pending}
-          onChoose={(id) => choose(tier, id)}
-        />
-      ))}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="flex h-11 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 max-md:h-auto max-md:w-full max-md:py-2 md:h-9 md:max-lg:pointer-coarse:h-11"
+        aria-label={`Models for this page. ${summary}`}
+        title={summary}
+        disabled={pending}
+      >
+        <span className="flex min-w-0 items-center gap-2 max-md:flex-1 max-md:flex-col max-md:items-start max-md:gap-1">
+          {tiers.map(({ tier, selected, label, Icon }, i) => (
+            <span key={tier} className={cn("flex min-w-0 max-w-full items-center gap-1.5", i > 0 && "md:border-l md:border-border md:pl-2")}>
+              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="max-w-24 truncate max-md:max-w-none md:max-lg:sr-only xl:max-2xl:max-w-20 2xl:max-w-36">{selected?.name ?? label}</span>
+            </span>
+          ))}
+        </span>
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-h-[70dvh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto">
+        {tiers.map(({ tier, profiles, selected, label, Icon }, i) => (
+          <Fragment key={tier}>
+            {i > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuLabel className="whitespace-normal">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <Icon className="size-4" aria-hidden="true" />
+                {label} model
+              </span>
+              <span className="block text-xs font-normal leading-snug text-muted-foreground">{MODEL_TIER_HINTS[tier]}</span>
+            </DropdownMenuLabel>
+            {profiles.length === 0 ? (
+              <DropdownMenuItem asChild>
+                <Link href="/settings/ai" className="cursor-pointer max-lg:min-h-11">
+                  Add a {label.toLowerCase()} model
+                </Link>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuRadioGroup aria-label={`${label} model`} value={selected?.id ?? ""} onValueChange={(id) => choose(tier, id)}>
+                {profiles.map((profile) => (
+                  <DropdownMenuRadioItem key={profile.id} value={profile.id} className="cursor-pointer max-lg:min-h-11">
+                    <span className="truncate">
+                      {profile.name}
+                      {profile.isDefault ? " (default)" : ""}
+                    </span>
+                    {profile.tier === null && <span className="text-xs text-muted-foreground">either tier</span>}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            )}
+          </Fragment>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings/ai" className="cursor-pointer max-lg:min-h-11">
+            Manage models
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-interface TierPickerProps {
-  tier: ModelTier;
-  profiles: AiProfileOption[];
-  selectedId: string | null;
-  disabled: boolean;
-  onChoose: (profileId: string) => void;
-}
-
-function TierPicker({ tier, profiles, selectedId, disabled, onChoose }: TierPickerProps) {
-  const label = MODEL_TIER_LABELS[tier];
-
-  if (profiles.length === 0) {
-    return (
-      <Link href="/settings/ai" className="inline-flex min-h-11 items-center whitespace-nowrap text-xs font-medium text-accent-foreground underline-offset-4 md:min-h-8 hover:underline">
-        Add a {label.toLowerCase()} model
-      </Link>
-    );
-  }
-
-  // Only show a value the list contains. Otherwise the picker would look empty for a model in use.
-  const value = profiles.some((p) => p.id === selectedId) ? (selectedId ?? undefined) : undefined;
-
-  // Profiles marked for one tier are listed under that tier's heading, with its hint. Profiles
-  // with no tier (shared keys that can serve either tier) get their own group.
-  const tierProfiles = profiles.filter((p) => p.tier === tier);
-  const anyTierProfiles = profiles.filter((p) => p.tier === null);
-  const hint = MODEL_TIER_HINTS[tier];
-
-  return (
-    <div className="flex min-w-0 items-center gap-1">
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground max-md:inline min-[1700px]:inline">{label}</span>
-      <Select value={value} onValueChange={onChoose} disabled={disabled}>
-        <SelectTrigger
-          className="h-11 w-32 min-w-0 max-md:w-full md:h-8 md:max-lg:w-24 md:max-lg:pointer-coarse:data-[size=default]:h-11 2xl:w-40"
-          aria-label={`${label} model for this page. ${hint}`}
-          title={`${label} model: ${hint}`}
-        >
-          <SelectValue placeholder="Not set" />
-        </SelectTrigger>
-        <SelectContent align="end" className="max-lg:max-w-[calc(100vw-1rem)]">
-          {tierProfiles.length > 0 && (
-            <SelectGroup>
-              <SelectLabel className="whitespace-normal text-xs leading-snug">
-                <span className="font-semibold text-foreground">{label} model</span>
-                <span className="block text-muted-foreground">{hint}</span>
-              </SelectLabel>
-              {tierProfiles.map((profile) => (
-                <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
-                  {profile.name}
-                  {profile.isDefault ? " (default)" : ""}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          )}
-          {anyTierProfiles.length > 0 && (
-            <SelectGroup>
-              <SelectLabel className="whitespace-normal text-xs leading-snug">
-                <span className="font-semibold text-foreground">Either tier</span>
-                <span className="block text-muted-foreground">Shared models that can serve light or complex tasks.</span>
-              </SelectLabel>
-              {anyTierProfiles.map((profile) => (
-                <SelectItem key={profile.id} value={profile.id} className="max-lg:min-h-11">
-                  {profile.name}
-                  {profile.isDefault ? " (default)" : ""}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          )}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
+const TIER_ICONS = { light: Zap, complex: Brain } satisfies Record<ModelTier, typeof Zap>;

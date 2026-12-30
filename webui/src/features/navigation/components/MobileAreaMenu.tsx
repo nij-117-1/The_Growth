@@ -22,7 +22,7 @@ import { readRecentRoutes } from "../lib/recent-routes";
 
 const ROW =
   "flex min-h-11 items-center gap-3 rounded-md border-l-2 border-transparent px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
-const CURRENT = "border-primary bg-accent font-semibold text-accent-foreground";
+const CURRENT = "border-primary bg-primary/12 font-semibold text-foreground [&>svg]:text-primary";
 const HEADING = "px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
 function Row({
