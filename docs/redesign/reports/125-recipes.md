@@ -47,3 +47,35 @@ None.
 1. The spec uses account `e2e266`, which fails sign-in on the QA server (the password probably differs). I did not change it. Confirm whether the spec should move to a QA account such as `qa125`.
 2. A second copy of `test_setup` exists at `/home/coder/test2/test_setup`, outside the repo. Runs from there use an older spec. Playwright must run from `The_Growth/test_setup`.
 3. Pantry memory across visits (the "new way" idea) needs an owner decision on what is stored.
+
+## Re-run
+
+Status: done for the re-run (resumed). No app code changed in this re-run.
+
+What was wrong
+- The committed spec signs in as e2e266, which is not on QA. Sign-in fails there, which explains the earlier sign-in timeouts.
+
+Verified (QA account qa125; a temporary copy of the spec with the account swapped, deleted afterwards)
+- personal-recipe-finder.spec.ts: 8 of 8 pass in one run. The earlier run was 7 of 8, with the failure a sign-in timeout.
+- The earlier screenshots and food-list tests stand. They were not re-run now.
+
+Not verified
+- The committed spec as e2e266 (not on QA).
+- New screenshots in this pass.
+- Search again and Find Recipes with a real model (QA keys are dummy).
+- Tablet width.
+- Screen reader and keyboard walk of the food check.
+- Contrast of the new chips and remove buttons.
+
+Shared requests
+None.
+
+Open decisions
+- Move the spec from e2e266 to qa125? Still open (see item 1 above).
+- The earlier open decisions 2 and 3 still stand.
+
+### Resumed
+- Screenshots as qa125, light and dark, empty state, phone 390 and desktop 1366: signed in, no sideways overflow, no console errors.
+- Filled state (fake stored result, the spec's seed): desktop light shows "Check what I saw" with the food check. Phone dark needs "View last result" first; the food check then shows, with chips and remove buttons that fit and no sideways overflow.
+- Recheck: personal-recipe-finder.spec.ts as a qa125 copy (copy deleted afterwards): 8 of 8 pass.
+- Still not verified: the committed spec as e2e266, real model results, screen reader and keyboard walk, tablet width, contrast of the new chips.

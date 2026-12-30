@@ -327,7 +327,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
           />
           {activeAgent?.kind === "agent" && (
             <MemoryDialog
-              key={activeAgent.id}
+              key={`memory-${activeAgent.id}`}
               agentId={activeAgent.id}
               agentName={activeAgent.name}
               personal={Boolean(activeAgent.personal)}
@@ -366,7 +366,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               controlsSlot={controlsSlot}
             />
           ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && (!activeAgent.settings || activeAgent.startForm?.length) ? (
-            <NewChat key={activeAgent.id} agent={activeAgent} onSend={startWith} />
+            <NewChat key={`new-${activeAgent.id}`} agent={activeAgent} onSend={startWith} />
           ) : (
             <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center] md:px-6">
               {!activeAgent && agentId ? (

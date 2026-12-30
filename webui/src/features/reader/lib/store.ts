@@ -68,6 +68,9 @@ export async function getDocument(id: string): Promise<{ doc: DocMeta; marks: Ma
 /** Streams an upload to disk, checks that it looks like a PDF, then adds it to the library. */
 export async function addDocument(title: string, body: ReadableStream<Uint8Array>): Promise<DocMeta> {
   const { username, root } = await currentReader();
+  // A PDF is filed under the active subject. With none, it could never be opened or listed, so refuse first.
+  const { activeId } = await getMasterSubjectScope(username);
+  if (!activeId) throw new ReaderError("Choose a master subject on Learn before adding a PDF.");
   const id = randomUUID();
   const target = pdfFile(root, id);
   const temp = `${target}.upload`;
@@ -94,7 +97,6 @@ export async function addDocument(title: string, body: ReadableStream<Uint8Array
     if (!head.includes("%PDF-")) throw new ReaderError("That file is not a PDF.");
     await fs.rename(temp, target);
 
-    const { activeId } = await getMasterSubjectScope(username);
     const doc: DocMeta = {
       id, title, size, pages: null, starred: false, createdAt: Date.now(),
       openedAt: null, page: 1, offset: 0, markCount: 0, masterSubjectId: activeId,

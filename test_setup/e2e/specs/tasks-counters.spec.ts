@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/tasks/counters", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e296");
+    await signIn(page, "qa128");
   });
 
   test("the page loads and shows its heading and both tabs", async ({ page }) => {

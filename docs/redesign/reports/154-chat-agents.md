@@ -39,3 +39,21 @@ None.
 ## Open decisions for the owner
 - Show the setup card in an empty existing chat too (currently footer only).
 - White text on the brand green (already raised in 001) also shows on the setup button.
+
+## Re-run (2026-12-30)
+Status: done for specs and the duplicate key. Resumed after the owner's go-ahead.
+
+- Spec account: `e2e029` does not exist on QA. `chat-agents.spec.ts` now signs in as `qa154`. Result: 5 of 5 pass (QA server, workers=1).
+- Duplicate key root cause (found, not fixed here): the warning "two children with the same key, builtin-assistant" comes from `features/agent-builder/components/chat/chat-workspace.tsx`. In `ChatWorkspaceContent`, the `section` has two direct children with the same key. One is `<MemoryDialog key={activeAgent.id}>` (about line 330). The other is the `NewChat` element from the ternary (about line 369), which also has `key={activeAgent.id}`. The two keys match when the agent is `builtin-assistant` and has no threads, which is the QA case. Found by walking React's fiber tree on /chat/agents as qa154. The fiber walk reported the parent as that section, with chain `section < div < ChatWorkspaceContent`.
+- Why not fixed here: `ChatWorkspace` is also used by `app/(authenticated)/agent-builder/by-skill/page.tsx`, so it is shared code under the brief.
+
+## Shared change (applied with owner approval)
+- `features/agent-builder/components/chat/chat-workspace.tsx`, two keys only: MemoryDialog now `key={\`memory-${activeAgent.id}\`}` and NewChat now `key={\`new-${activeAgent.id}\`}`. Nothing else changed. Also used by agent-builder/by-skill.
+
+## Re-run result (after the shared fix)
+- Duplicate-key warning on /chat/agents as qa154: gone (0 console warnings; it was 1 before).
+- tsc --noEmit: 0 errors.
+- Specs, one worker: chat-agents 5 of 5; tasks-counters 7 of 7 (qa128); tools-counter-countdown 5 of 5 (qa128); agent-builder-by-skill 6 of 6 as qa158 (run from a temporary copy with the account changed; the copy was deleted, and the spec file itself still uses e2e011, which is not on QA).
+
+## Still not verified
+- Filled states, a send with a real model, and the keyboard and screen reader walk-through.

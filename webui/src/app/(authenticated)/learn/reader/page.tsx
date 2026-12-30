@@ -22,7 +22,7 @@ export default async function ReaderLibraryPage() {
         <h1 className="text-2xl font-bold tracking-tight">Margin</h1>
         <p className="text-sm text-muted-foreground">Read, mark up, and pick up where you left off.</p>
       </header>
-      <LibraryView docs={docs} maxBytes={MAX_PDF_BYTES} />
+      <LibraryView docs={docs} maxBytes={MAX_PDF_BYTES} canAdd={scope.activeId !== null} />
     </div>
   );
 }

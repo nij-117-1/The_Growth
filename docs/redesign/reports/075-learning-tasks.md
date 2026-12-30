@@ -49,3 +49,42 @@ None. `ToolTabsHub.tsx` shows a modification in the working tree from another ag
 - `learn-tasks-new.spec.ts`: 6 of 7 pass. Still failing: "typing a subject and goal ... enables Generate". After filling the fields, the Generate button stays disabled (the form may not be ready, e.g. the saved draft did not load). Not investigated further.
 - `learn-tasks.spec.ts`: all 6 fail in `beforeEach`. The subject set-up step waits for the "Add master subject" dialog, but the "Add subject" click in `#main-content` does not open it on account e2e189. The page snapshot shows that button in the top bar, not in `#main-content`. The new Next up test is not yet proven to pass because of this. Fix: correct the selector in `ensureActiveSubject` after checking the page, then rerun.
 - Earlier runs also had navigation timeouts (`page.goto` at 60 s) while the dev server was busy.
+
+## Re-run
+
+Status: partial, then resumed (see Resumed below). The first run stopped at the CPU limit. Three learn specs pass on QA as qa075.
+
+Why the specs failed
+- learn-tasks.spec.ts: the "Add subject" click ran before React attached its handler, so the dialog never opened. The helper now waits for network idle and retries the click until the dialog shows. "Next" also matched the Next.js dev-tools button, so it is now an exact match.
+- learn-tasks-new.spec.ts and learn-tasks-tool-guide.spec.ts: "Subject" also matched the top-bar "Master subject" picker. Now exact.
+- learn-tasks-new.spec.ts: the level select had no accessible name.
+
+What changed
+- GenerateTasksPage.tsx: the level select is labelled (Label htmlFor lt-level, SelectTrigger id lt-level).
+- The setup inputs stay locked until the saved draft has loaded. Typing before the load could be replaced when the draft arrived. A "Loading your saved draft…" status (role status) shows meanwhile. A failed load keeps the form locked behind the existing "Try again".
+- learn-tasks-new.spec.ts: per-run text, waits for the form to unlock, and clears the saved draft at the start and end. A reset saves after 300 ms, so the spec waits for "Draft saved" before it leaves. Filling the same text as the saved draft fires no change, so no save ran; the per-run text fixes that.
+
+Verified (QA account qa075; temporary copies of each spec with the account swapped, deleted afterwards)
+- learn-tasks.spec.ts: 6 of 6 pass.
+- learn-tasks-new.spec.ts: 7 of 7 pass (clean run).
+- learn-tasks-tool-guide.spec.ts: 5 of 5 pass.
+- Type check (webui, tsc --noEmit): 0 errors.
+- /learn/tasks/new light, desktop 1366 and phone 390: signed in, no sideways overflow, no console errors.
+- Dark, desktop 1366: signed in, no sideways overflow, no console errors.
+- Dark, phone 390: verified on resume (signed in, no overflow, no console errors).
+
+Not verified
+- Real model generation (QA keys are dummy).
+- Screen reader and a full keyboard walk.
+- Screenshot of the loading status.
+
+Shared requests
+None.
+
+Open decisions
+- The committed specs sign in as e2e189, e2e190 and e2e191, which do not exist on QA. Confirm whether they should move to qa075.
+- The three earlier open decisions above still stand.
+
+### Resumed
+- Dark, phone 390, /learn/tasks/new: signed in, no sideways overflow, no console errors. Screenshot looks right (locked inputs are not shown; the loading status is brief).
+- Still not verified: the loading status in a screenshot, real model generation, screen reader, full keyboard walk.

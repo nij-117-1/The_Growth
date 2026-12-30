@@ -81,14 +81,18 @@ test.describe("/learn/reader/[id]", () => {
   // for every document, including one just uploaded. This test asserts the expected outcome, so it
   // fails while that bug is present. It removes only this account's fake subject; the next test's
   // beforeEach adds and selects it again.
-  test("a document opens after its fake subject is removed (no active subject)", async ({ page }) => {
+  // With no active subject, a PDF cannot be filed (it would never open), so the library asks for a
+  // subject instead of offering an upload. The server refuses an upload too (checked by the route).
+  test("with no active subject, the library asks for a subject and offers no upload", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/learn");
     const card = page.getByRole("listitem").filter({ hasText: SUBJECT });
     await page.getByRole("button", { name: `Remove ${SUBJECT}` }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click();
     await expect(card).toHaveCount(0, { timeout: 20_000 });
-    await uploadAndOpen(page);
+    await page.goto(ROUTE);
+    await expect(page.getByRole("link", { name: "Choose a subject on Learn" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Add PDF" })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 

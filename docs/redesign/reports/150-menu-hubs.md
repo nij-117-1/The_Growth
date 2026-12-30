@@ -41,3 +41,10 @@ Goal: a person finds the app they need in a hub quickly, on desktop and phone, a
 
 ## Open decision for the owner
 - Practice tool icons used per-tool accent gradients. The hubs now use one theme-token badge for every app. Restore the gradients if the colour variety is wanted.
+
+## Re-run (paused)
+- Specs practice, tools, utilities, general and personal: 26 of 26 passed on QA. Five specs use e2e accounts that are not on QA, so temporary copies signed in as qa150 (copies deleted after the run).
+- Light captures at 1366 and 390 for practice, utilities, general and personal: no sideways overflow, no console errors. Tools at 390 failed sign-in three times, so its phone image is the login page. Not verified.
+- Dark mode: not captured.
+- Shared request (login form): sign-ins fail under load and redirect to /login?username=...&password=... The password in the URL is a security issue. Not changed here.
+- Paused: resume with the tools phone capture and the dark captures.

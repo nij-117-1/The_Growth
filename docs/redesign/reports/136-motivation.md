@@ -49,3 +49,11 @@ Partly. Seen on 1366 and 390 wide, light and dark.
 - One-tap mood runs the quote (see above).
 - Save reflection answers to the account.
 - Primary green and white text contrast (see the foundation report).
+
+## Re-run (2026-12-30)
+- Accounts: the five Motivation specs now sign in as qa136. They used e2e258 to e2e262, which do not exist on QA.
+- Result: 33 of 33 pass in one run (one worker, 3.0 min). The 12 earlier failures were sign-in and timing, not the new copy or the Save button.
+- Spec fixes only: the reflect spec opens `/personal/motivation?tool=reflect` (the `/reflect` URL redirects, and a fill made before the redirect was lost). The history test waits for "1 saved" before it opens the history and clicks Clear.
+- Screenshots: the ChartsPage error overlay is gone; desktop Quote light and phone Reflect dark show no sideways scroll or console errors.
+- Still open: the sticky "Get my quote" bar covers the bottom of "More options" at 1366 x 768 (shared request 1).
+- Not verified: real AI output; keyboard and screen reader walk-through; contrast measured.

@@ -45,3 +45,37 @@ None.
 - Git: webui/src/app/(authenticated)/remember/memory-quiz/quiz-topics.ts is tracked in commit ced4ce1 ("fgr"), and that commit holds my first draft of the logic. I moved the file to features/learning/memory-quiz/lib/topics.ts, so the tracked path now shows as deleted. Nothing imports it. Restore or remove it in a commit. I ran no git commands that change anything.
 - Grade with more than knew or missed (for example Again, Hard, Good). That changes the schedule, so it was not done.
 - Ideas not built: swipe to grade on phones (risk of a wrong grade by accident) and spoken answers with AI grading (needs a model call and a new input path).
+
+## Re-run
+
+Status: partial, then resumed (see Resumed below). The committed spec is not run under its own account, because that account is not on QA.
+
+What was wrong
+- remember-memory-quiz.spec.ts, addFakeSubject: clicks ran before React attached its handlers (the same race as 075). The "Skip and add" step could leave the dialog open.
+
+What changed
+- addFakeSubject waits for network idle and retries each step (Add subject, Next, Skip and add) until the next step shows. No app code changed in this re-run.
+
+Verified (QA account qa085; a temporary copy of the spec with the account swapped, deleted afterwards)
+- remember-memory-quiz.spec.ts: 7 of 7 pass.
+- A forced copy that always takes the add-subject path (deleted afterwards): "a question is shown" passes through the new helper.
+- /remember/memory-quiz empty state, dark, desktop 1366 and phone 390: signed in, no sideways overflow, no console errors.
+- Phone dark revealed state: see Resumed below.
+
+Not verified
+- The committed spec as e2e279 (not on QA).
+- (Phone revealed state in dark mode is now verified; see Resumed.)
+- Screen reader and full keyboard walk.
+- quiz-actions.test.ts ("Cannot find module 'server-only'", the known issue).
+- Retry risk: if "Skip and add" succeeds but the dialog stays open for 3 s, a second click could add a duplicate subject. Not seen in any run.
+
+Shared requests
+None.
+
+Open decisions
+- The committed spec signs in as e2e279, which is not on QA. Confirm whether it should move to qa085.
+- The earlier open decisions above still stand.
+
+### Resumed
+- Phone 390, dark, revealed state (qa085, a due question, typed answer, Show answer): signed in, no sideways overflow, no console errors. The answer, the answer box and the knew/missed buttons fit. The Next.js dev badge overlaps the "I missed it" button; it is the dev-only overlay, not the app.
+- Still not verified: the committed spec as e2e279, screen reader, keyboard walk.

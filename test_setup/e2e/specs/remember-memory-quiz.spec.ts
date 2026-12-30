@@ -14,12 +14,23 @@ const ADDED = "Added 1 question to your bank.";
 /** Adds one fake master subject from /learn. The first one added becomes the active subject. */
 async function addFakeSubject(page: Page): Promise<void> {
   await page.goto("/learn");
-  await page.getByRole("button", { name: "Add subject" }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  // Buttons are server-rendered before React attaches their handlers. A click that lands too early does
+  // nothing, so wait for the page to settle and retry each step until its result shows.
+  await page.waitForLoadState("networkidle");
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add subject" }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByLabel("Name", { exact: true }).fill(`Fake Memory Subject ${run}`);
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("button", { name: "Skip and add", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(async () => {
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Step 2 of 2")).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Skip and add", exact: true }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /**

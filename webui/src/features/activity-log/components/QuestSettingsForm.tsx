@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { setQuestSettingAction } from "../actions";
@@ -22,12 +23,15 @@ const ROWS = [
 export function QuestSettingsForm({ settings }: { settings: QuestSettings }) {
   const [pending, startTransition] = useTransition();
   const [shown, show] = useOptimistic(settings, (current, change: Partial<QuestSettings>) => ({ ...current, ...change }));
+  const router = useRouter();
 
   function set(key: keyof QuestSettings, on: boolean) {
     startTransition(async () => {
       show({ [key]: on });
       try {
         await setQuestSettingAction(key, on);
+        // Refresh the server data so the Quest tab mark in settings updates without leaving the page.
+        router.refresh();
       } catch {
         toast.error("Could not save. Try again.");
       }

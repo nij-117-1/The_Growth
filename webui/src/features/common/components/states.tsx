@@ -16,15 +16,18 @@ interface EmptyStateProps {
   /** The next step: one button or link, or a row of example chips. */
   action?: ReactNode;
   className?: string;
+  /** Element for the title. Default "p"; use "h2" or "h3" where the title should be a heading. */
+  titleAs?: "p" | "h2" | "h3";
 }
 
-export function EmptyState({ icon: Icon, title, children, action, className }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, children, action, className, titleAs = "p" }: EmptyStateProps) {
+  const Title = titleAs;
   return (
     <div className={cn("flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center", className)}>
       <span className="flex size-11 items-center justify-center rounded-full bg-muted">
         <Icon className="size-5 text-muted-foreground" aria-hidden />
       </span>
-      <p className="text-sm font-semibold">{title}</p>
+      <Title className="text-sm font-semibold">{title}</Title>
       {children && <div className="max-w-md text-sm text-muted-foreground">{children}</div>}
       {action && <div className="mt-2 flex flex-wrap items-center justify-center gap-2">{action}</div>}
     </div>

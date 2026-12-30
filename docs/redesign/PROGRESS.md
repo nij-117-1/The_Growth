@@ -55,7 +55,7 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 048 Gym exercise player /gym/x/[id] (all create, feel, studio exercises)
 - [x] 049 Idea Gym /create/idea-gym
 - [x] 050 Idea Mixer /create/mixer
-- [!] 051 Craft Studios /create/studio (+[studio]) (partial: unknown-studio spec returns 200 not 404; not yet checked against the old build)
+- [x] 051 Craft Studios /create/studio (+[studio]) (re-run: 12 of 12 specs; unknown studio returns 200 under streaming loading.tsx, shared request)
 - [x] 052 Story Sayer /create/story-sayer (+[id])
 - [x] 053 Daily Task /create/daily-task
 - [x] 054 Figure drawing timer /create/studio/figure-timer
@@ -72,14 +72,14 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 065 Course Builder /learn/course-builder
 - [x] 066 Maps & Skills /learn/knowledge-map (+[id])
 - [x] 067 How to Be 1% /learn/how-to-be-1-percent
-- [!] 068 Topic of the Day /learn/topic-of-the-day (+sub-pages) (partial: topic page and new-topic form only got the loading fix)
+- [x] 068 Topic of the Day /learn/topic-of-the-day (+sub-pages) (re-run: 15 of 15; filled states not verified)
 - [x] 069 Resources /learn/resource-suggestor
 - [x] 070 Trends /learn/trends
 - [x] 071 arXiv /learn/arxiv (+paper)
-- [!] 072 Margin Reader /learn/reader (+[id]) (partial: code done, Playwright runs failed on timeouts under load; rerun needed)
+- [x] 072 Margin Reader /learn/reader (+[id]) (re-run: 12 of 12; fixed real bug where uploads with no subject could not be opened; no-subject screenshot not taken)
 - [x] 073 Next Topics /learn/topic-suggestions
 - [x] 074 80/20 Topics /learn/pareto-topics (+new, [id])
-- [!] 075 Learning Tasks /learn/tasks (+new) (partial: main list spec setup fails on Add subject dialog; one generate spec fails)
+- [x] 075 Learning Tasks /learn/tasks (+new) (re-run: dark phone checked; loading status not captured; committed spec still uses e2e accounts, owner decision)
 - [x] 076 Milestones /learn/milestones
 - [x] 077 Sessions /learn/sessions
 - [x] 078 Skill tree builder /learn/skill-architect
@@ -89,7 +89,7 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 082 Memory palace /remember/memory/palace
 - [x] 083 Create mnemonics /remember/memory-helper
 - [x] 084 Question Bank /remember/memory-questions (+[id])
-- [!] 085 Memory Quiz /remember/memory-quiz (partial: committed spec fails in /learn setup helper; copy as qa085 passes 7 of 7)
+- [x] 085 Memory Quiz /remember/memory-quiz (re-run: qa085 spec 7 of 7; dark phone revealed state checked; committed spec still uses e2e accounts, owner decision)
 - [x] 086 MCQs /test-yourself/mcq
 - [x] 087 Performance Grader /test-yourself/grader
 - [x] 088 Mastery /test-yourself/mastery
@@ -129,28 +129,28 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 122 Food Diary /personal/food-diary (note: spec needed reruns for QA sign-in timeouts)
 - [x] 123 Nutrition /personal/nutrition
 - [x] 124 Ingredients /personal/ingredients (note: spec 7 of 7 only with retries)
-- [!] 125 Recipes /personal/recipe-finder (partial: committed spec account fails sign-in on QA; temp qa125 copy 7 of 8 once, then sign-in timeouts)
+- [x] 125 Recipes /personal/recipe-finder (re-run: spec 8 of 8 on qa125; light and dark empty state and phone filled state checked; committed spec still uses e2e account, owner decision)
 - [x] 126 Promises /personal/promises (note: first spec run had sign-in timeouts; passed on re-run)
 - [x] 127 Reminders /tasks/reminders
-- [!] 128 Counter & Countdown /tasks/counters (partial: two spec tests blocked by sign-in limiter on QA; not run to completion)
-- [!] 129 Promise Land /tasks/promise-land (partial: specs not clean; sign-in timeouts on loaded QA server; new spec test not run)
+- [x] 128 Counter & Countdown /tasks/counters (re-run: 12 of 12 spec tests on qa128)
+- [x] 129 Promise Land /tasks/promise-land (re-run: both specs 8 of 8 on qa129; error state and filled six-item list not checked)
 - [x] 130 Path map /path/map (+new) (re-run: both specs pass, 14 of 14; error and loading states read from code only)
 - [!] 131 Coach circle /path/coach (+view) (partial: e2e not green on later runs; first run 10 of 11)
 - [x] 132 Trip checklist /personal/trip-checklist (re-run: spec 7 of 7 on qa132; keyboard and screen reader not checked)
 - [x] 133 Budget /personal/budget (re-run: spec 6 of 6 on qa133; keyboard and screen reader not checked)
 - [x] 134 Money Calculators /personal/calculators (note: a spec file was swapped to original content mid-run; re-check the spec)
 - [x] 135 Decision journal /personal/decisions (re-run: spec passes on qa135; error state and 320px phone not checked)
-- [!] 136 Motivation /personal/motivation (partial: 12 spec failures, 11 sent to login; sign-in cause unconfirmed)
+- [x] 136 Motivation /personal/motivation (re-run: all 33 spec tests pass on qa136; real AI output and keyboard not checked)
 - [x] 137 Web Search /general/web-search
 - [x] 138 Diagram /general/diagram (note: spec 4 of 5 last run, failure at sign-in; passes alone)
 - [x] 139 Vision Converter /general/vision
 - [x] 140 Charts /general/charts (note: spec 8 of 9, one sign-in redirect that passes alone)
 - [x] 141 Markdown Viewer /general/markdown-viewer
-- [!] 142 Live Transcription /general/live-transcription (partial: spec 2 pass, 1 skip, 5 fail on sign-in timeouts; clean rerun needed)
+- [x] 142 Live Transcription /general/live-transcription (re-run: spec 7 pass, 1 skipped for microphone; screen-reader and recording not checked)
 - [x] 143 Text to Speech /general/text-to-speech (note: spec passed after one retry)
-- [!] 144 AI Detector /general/ai-detector (partial: error state and real model output not verified; sign-in timeouts)
-- [!] 145 RSS Reader /general/rss (viewer, manager) (partial: spec 10 of 15 on last run; failures not proven as sign-in)
-- [!] 146 Today dashboard /dashboard (partial: spec 2 of 6 passed; sign-in timeouts and a By skill toggle not navigating)
+- [x] 144 AI Detector /general/ai-detector (re-run: spec 7 of 7; real model output not seen, dummy keys)
+- [x] 145 RSS Reader /general/rss (viewer, manager) (re-run: spec 15 of 15 after clearing qa145 feeds)
+- [x] 146 Today dashboard /dashboard (re-run: spec 6 of 6 on qa146; filled task and promise rows not checked)
 - [x] 147 My Path /path and My goal /start
 - [x] 148 Mind Gym /gym, /gym/progress, /gym/work (note: work page checked, not changed)
 - [!] 149 My Growth /growth (partial: spec not reflecting page; sign-in redirects 2 to 3 of 6; new strip test not yet passing under Playwright)
@@ -158,7 +158,7 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 151 Brain Dump: removed by owner decision (routes, UI, specs, nav and catalog entries deleted; data lib kept for Notes import)
 - [x] 152 Manage skills /skills (note: spec 5 of 6, one sign-in timeout)
 - [x] 153 Settings /settings/account /settings/ai /settings/quest
-- [!] 154 Chat and built-in agents /chat/agents (partial: filled states unverified, no model in QA; duplicate-key warning not root-caused)
+- [x] 154 Chat and built-in agents /chat/agents (re-run: two-key fix in shared chat-workspace.tsx, duplicate-key warning gone; 5 of 5 spec; filled states and real send not verified)
 - [x] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId]) (note: .gitignore `build/` hides the new setup/build route from git; real AI drafting not verified)
 - [x] 156 Agent builder: skills and prompts studios (note: owner decision needed: skill and prompt libraries are global, not per user; production build not run)
 - [x] 157 Agent builder: traces, memory, a2a, approvals (note: admin traces with real data, approve/reject on a real run and A2A with a connected agent not verified)

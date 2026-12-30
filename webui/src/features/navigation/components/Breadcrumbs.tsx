@@ -12,6 +12,13 @@ import { ChevronRight } from "lucide-react";
 import { locatePage } from "../lib/category-nav";
 import { usePageTitle } from "./page-title-context";
 
+/** Last crumb for a URL segment the page title does not cover. */
+const LAST_SEGMENT_LABELS: Record<string, string> = {
+  new: "New",
+  build: "Build with AI",
+  sets: "Saved sets",
+};
+
 const LINK = "inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 export function Breadcrumbs() {
@@ -22,7 +29,7 @@ export function Breadcrumbs() {
   if (!area || !item || pathname === item.href) return null;
 
   const segment = pathname.slice(pathname.lastIndexOf("/") + 1);
-  const last = segment === "new" ? "New" : segment === "build" ? "Build with AI" : "Details";
+  const last = LAST_SEGMENT_LABELS[segment] ?? "Details";
   const current = title && title !== item.label ? title : last;
 
   return (

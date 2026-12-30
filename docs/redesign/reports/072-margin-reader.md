@@ -46,3 +46,26 @@ Partly. Library, reader, marks and Ask all work. But the library subtitle promis
 ## Ideas not built (for later)
 - Margin review: one list of every highlight and comment across the library, each linking back to its page. It needs a new route and data reads across documents, so it did not fit this run.
 - Resume card could show the last highlight's text under the title, so the card says what you were thinking, not only where you stopped. It needs the last mark text in the document index, which is a data change.
+
+## Re-run (paused, 2026-12-30)
+Status: paused. The machine went over its CPU limit, so no more Playwright runs or builds. No code changed in this pass.
+
+- Spec run as qa072 (account mapped in a copy under `/tmp/opencode/qa/work/qa072/run`; repo specs use e2e179 and e2e180 and are unchanged), workers=1, QA server:
+  - `learn-reader.spec.ts`: 6 of 6 pass.
+  - `learn-reader-id.spec.ts`: 5 of 6 pass.
+- Failing: "a document opens after its fake subject is removed (no active subject)". It fails at `toBeVisible` ("element(s) not found") in the upload-and-open step after the subject is removed. Screenshot: `/tmp/opencode/pw-results/142662/`. Not diagnosed yet. It may be the same no-subject flow as the Topic of the Day tests, or a reader bug. Check it first on the next run.
+- The earlier sign-in failures are the login-hydration race in shared `test_setup/e2e/support/session.ts` (see 051 shared requests).
+
+Not verified (unchanged from above): the Playwright run is not yet clean, filled marks and tool clicks, phone top bar, keyboard and screen reader, empty library screenshot.
+
+## Re-run (resumed, 2026-12-30)
+Status: the failing test is fixed by a real change, and the two specs pass.
+
+- Diagnosis: the failing test uploaded a PDF after the subject was removed. The upload worked and redirected to `/learn/reader/<id>`, and that page then showed "Page not found". `addDocument` stored the PDF with `masterSubjectId: null`, and the reader only shows documents in the active subject. So this was a real bug: the app accepted a PDF it could never show.
+- Fix (in my folder):
+  - `features/reader/lib/store.ts`: `addDocument` checks the active subject first. With none, it throws `ReaderError`, and the upload route returns 400 with "Choose a master subject on Learn before adding a PDF." Nothing is written.
+  - `app/(authenticated)/learn/reader/page.tsx` passes `canAdd` (active subject present).
+  - `features/reader/components/LibraryView.tsx`: with no subject, the empty library shows a sentence and a link "Choose a subject on Learn" instead of Add PDF.
+- Spec: the test is now "with no active subject, the library asks for a subject and offers no upload" (in `learn-reader-id.spec.ts`). Intent kept, expectation changed to the fixed behaviour.
+- Verified: `learn-reader.spec.ts` 6 of 6 and `learn-reader-id.spec.ts` 6 of 6 pass as qa072 (workers=1, QA server). `npx tsc --noEmit -p .`: 0 errors.
+- Not verified: a screenshot of the new no-subject state (qa072 has a subject active now, after later tests re-added it). The server-side 400 is not tested directly. The `store.ts` change is server-only, so no unit test runs it.

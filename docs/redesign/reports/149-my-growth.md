@@ -51,3 +51,7 @@ Files: components/GrowthOverview.tsx (edited), components/WeekStrip.tsx (new), l
 - Should the day cells link to the day in the activity log? Not done: the log has no day view to link to yet.
 - Should the example in the empty strip stay? It is fake data, labelled as such.
 - Primary green text contrast (see 001-foundation) also applies to the "Open today" and "Add a goal" buttons.
+
+## Re-run (paused)
+- growth.spec.ts: 6 of 6 passed on QA with qa149. The sign-in failures above did not recur. One test was renamed to "a Today row opens the page it belongs to" (spec only).
+- Not re-run: screenshots. Paused.

@@ -54,7 +54,7 @@ export default async function AuthenticatedLayout({ children }: AuthenticatedLay
         <SessionKeeper />
         <a
           href="#main-content"
-          className="sr-only rounded-md bg-background text-sm font-medium focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:px-4 focus:py-3 focus:ring-2 focus:ring-ring"
+          className="sr-only rounded-md bg-background text-sm font-medium focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:inline-flex focus:min-h-11 focus:items-center focus:px-4 focus:py-3 focus:ring-2 focus:ring-ring"
         >
           Skip to content
         </a>

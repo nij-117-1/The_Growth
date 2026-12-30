@@ -81,7 +81,7 @@ function ContinueCard({ doc, actions }: { doc: DocMeta; actions: ReactNode }) {
 
 // Adopted design (design-lab, 2026-12-30). Differs on purpose: the last document you opened leads as a
 // "Continue reading" card, and the grid of other documents follows it. Search and Starred show a flat list.
-export function LibraryView({ docs, maxBytes }: { docs: DocMeta[]; maxBytes: number }) {
+export function LibraryView({ docs, maxBytes, canAdd = true }: { docs: DocMeta[]; maxBytes: number; canAdd?: boolean }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [starred, setStarred] = useState(false);
@@ -200,8 +200,19 @@ export function LibraryView({ docs, maxBytes }: { docs: DocMeta[]; maxBytes: num
           <p className="max-w-sm text-sm text-muted-foreground">
             For example, a journal paper for this week: select a sentence, tap the highlighter, then add a comment.
           </p>
-          <Button className="h-11" disabled={Boolean(sending)} onClick={pick}><Upload className="size-4" /> Add PDF</Button>
-          <p className="text-xs text-muted-foreground">Or drop files here. Up to {Math.round(maxBytes / 1024 / 1024)} MB each, visible only to you.</p>
+          {canAdd ? (
+            <>
+              <Button className="h-11" disabled={Boolean(sending)} onClick={pick}><Upload className="size-4" /> Add PDF</Button>
+              <p className="text-xs text-muted-foreground">Or drop files here. Up to {Math.round(maxBytes / 1024 / 1024)} MB each, visible only to you.</p>
+            </>
+          ) : (
+            <>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                A PDF is filed under the subject you have open. Choose a subject on Learn first, then come back to add one.
+              </p>
+              <Link href="/learn" className={cn(buttonVariants(), "h-11")}>Choose a subject on Learn</Link>
+            </>
+          )}
         </Card>
       ) : shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Nothing matches. Clear the search or the Starred filter.</p>

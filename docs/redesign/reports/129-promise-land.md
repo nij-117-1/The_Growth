@@ -42,3 +42,13 @@ Partly. The add form, draw, filters, edit, two-tap delete and "Make a task" all 
 ## Open decision for the owner
 - Owner's earlier question on primary-green contrast (see 001) still applies. The success note uses `bg-muted`.
 - Spec run needs a clean rerun on a less loaded QA server before this app is marked done.
+
+## Re-run (2026-12-30)
+- Accounts: `promise-land.spec.ts` and `tasks-promise-land.spec.ts` now sign in as qa129. They used e2e273 and e2e301, which do not exist on QA. Only the account name changed.
+- `promise-land.spec.ts`: 8 of 8 pass. `tasks-promise-land.spec.ts`: 8 of 8 pass. Both on one worker, against 127.0.0.1:8120, on a less loaded server. The earlier sign-in timeouts did not recur.
+- Spec fix (strip and Mark done test): with no other open item, the note says "Nothing else is open", not "still in the hat". The test now accepts either, draws until its own item comes up, and cleans up (unmark, then delete). The app is unchanged.
+- `progress.test.ts`: 4 of 4. `promises.test.ts`: 25 of 25. Both with the alias form of the jiti command.
+- `npx tsc --noEmit -p .` from webui: 0 errors.
+- Screenshot qa129, phone light: empty state with the two example rows and "Examples only" note, no sideways scroll, no console errors. Desktop: no sideways scroll, no console errors.
+- Not verified: the error state; keyboard and screen reader on the strip and note; the filled strip at phone width (qa129 has no items now, so the six-item state was not re-seen).
+- Shared request still open: the jiti alias form in `webui/AGENTS.md`.

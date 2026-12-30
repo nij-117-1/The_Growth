@@ -51,3 +51,11 @@ None from this task.
 - Should a finished timer stay in the strip until someone restarts it (current), or clear itself after a while?
 - Primary green contrast, as in report 001. Not changed here.
 - Keep "opens on Countdown when a timer runs" as the default, or always open on Counter now that the strip shows timers?
+
+## Re-run (paused, 2026-12-30)
+Status: done for specs. Resumed after the owner's go-ahead; re-ran with the shared chat fix (see 154).
+- Re-run again after the fix: tasks-counters 7 of 7, tools-counter-countdown 5 of 5 (qa128, one worker).
+- Spec accounts `e2e296` and `e2e339` are not on QA. Both specs now sign in as `qa128`.
+- tasks-counters: 7 of 7 pass, including the countdown test that was unverified.
+- tools-counter-countdown: 5 of 5 pass, including the old-link add that was unverified.
+- No app code changed. Not re-run: node:test, type check, screenshots, keyboard and screen reader.

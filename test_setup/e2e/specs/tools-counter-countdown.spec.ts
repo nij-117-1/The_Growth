@@ -5,7 +5,7 @@ import { signIn } from "../support/session";
 // /tools/counter-countdown is an old link: the page redirects to /tasks/counters.
 test.describe("/tools/counter-countdown", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e339");
+    await signIn(page, "qa128");
   });
 
   test("the old link redirects to Counter & Countdown in Tasks and shows its heading", async ({ page }) => {

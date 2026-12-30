@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/chat/agents", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e029");
+    await signIn(page, "qa154");
   });
 
   test("the page loads with the conversation history and an active agent", async ({ page }) => {

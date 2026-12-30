@@ -44,3 +44,38 @@ None.
 - Read marks are per user, like the feed list. Should they also be per master subject?
 - The one-tap suggestions save third-party sites to the account on tap. Keep that, or show a confirm?
 - The read list keeps the newest 2000 articles per user; older ones may show as unread again.
+
+## Re-run (2026-12-30, paused)
+Status: PAUSED after the machine went over its CPU limit. Remaining: the feed-free spec run and the screen-reader check. Resume after go-ahead.
+
+Specs (all three, one worker, account qa145)
+- The three RSS specs used e2e096, e2e097 and e2e098, which are not on QA. They now sign in as qa145 (my account).
+- Result: 15 of 15 passed. The manager spec's empty-state test needs qa145 to have no feeds at the start.
+- qa145 now follows Hacker News from my walk-through. Clear its feeds (or its user-data folder) before the next run.
+
+Fixes
+- "Unread" badge: white on the theme's secondary colour measured 3.04:1, below AA for small text. It now uses the foreground and background tokens: 12.01:1 in light, 13.42:1 in dark.
+- Focus ring on "Unread only" and "Mark all read": the shared Button draws its ring at 50% alpha (1.70:1 on white). Both buttons now use the full ring token (3.05:1).
+- `lib/store.test.ts`: it could not run with the plain command. Its own data leak was worse: with no DATA_DIR it wrote fake accounts into `webui/data`. The test now uses a temporary USER_DATA_DIR per run and removes it afterwards. The first run had created `webui/data` (four fake folders). I removed those four folders and the empty parent, and checked that git does not track that folder.
+
+Verified
+- store.test.ts: 9 of 9 pass, run twice, with a jiti alias set on the command line only (`@/` to `src`, `server-only` to an empty stub). Nothing in the repo changed for this. With the plain command it still fails on the `@/` import; see Shared requests.
+- read-state.test.ts: 10 of 10 pass with the plain command.
+- Phone 390, dark (QA, feed of 20 Hacker News articles): the unread list reads well; the badge is clear; Refresh, Unread only, Mark all read and Next unread article are all 44px tall; no sideways overflow.
+- Reader on phone: "Next unread article" is visible below the article at full width.
+- Desktop: header reads "20 unread · 20 articles". Clicking Unread only changes the list (aria-pressed is set in code, not read back).
+- No console errors on those pages.
+
+Not verified
+- Screen reader walk-through.
+- Feeds with hundreds of articles and the 2000-item read cap.
+- Type check: run before the latest edits. Re-run `npx tsc --noEmit -p .` after go-ahead.
+
+Shared requests
+- Test runner: many `*.test.ts` files import through `@/` and `server-only` (for example `features/activity-log/lib/store.test.ts`, `features/linguistic/words/lib/words-store.test.ts`, `features/learning/tutor/lib/prompt-db.test.ts`). The plain jiti command cannot run them. A shared alias or test loader that maps `@/` to `src` and stubs `server-only` would fix all of them. This is outside my folder, so I did not change it.
+
+### Resumed (2026-12-30)
+Status: done, except a screen-reader walk-through (no screen reader in this sandbox).
+- Type check: no errors anywhere in webui.
+- Clean run: I cleared qa145's saved feeds and read marks in its QA data folder, then ran the three RSS specs with one worker. Result: 15 of 15 passed. The spec's cleanup leaves qa145 with no feeds.
+- Screen reader: not run.

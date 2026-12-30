@@ -47,3 +47,8 @@ None. I used the existing TwoTapButton `className` prop for borders and did not 
 - The "Invite coach" and "Accept" buttons use the brand green with white text. This is the same contrast question as report 001. Not changed here.
 - The "Before you invite" consent list stays visible every time you invite (it is the consent text). Folding it would save space but could hide what the coach sees.
 - The e2e spec's sign-in helper waits 20 seconds. Under today's load it sometimes times out; a longer wait or a retry belongs to the shared support code, which I did not edit.
+
+## Re-run (paused)
+- Specs path-coach.spec.ts and path-coach-view.spec.ts: 11 of 11 passed on QA (one run, workers=1). The specs use e2e233 and e2e234, which are not on QA, so temporary copies signed in as qa131 (copies deleted after the run). The spec files are unchanged.
+- Not re-run: screenshots, keyboard, screen reader, contrast.
+- Paused: no browser or Playwright run is in progress.

@@ -38,3 +38,11 @@ Partly. The Next step and Today's list are there, but the answer sat below a mot
 ## Open decisions for the owner
 - Should the "More places" grid stay collapsed on desktop, or stay open there? It is collapsed on all sizes now.
 - Should the Set my goal card and the Next step card be merged into one card when there is no goal? Both are primary-weight right now.
+
+## Re-run (2026-12-30)
+- Account: `dashboard.spec.ts` now signs in as qa146 and checks "Welcome back, qa146." It used e2e085, which does not exist on QA.
+- Result: 6 of 6 pass (22 s, one worker). The earlier sign-in timeouts and the By skill click did not recur. The "with a skill" tests create "Fake Gardening" on qa146 through /skills, as the spec's own setup.
+- Screenshots: desktop light at 1366 and phone dark at 390 (qa146 now has the fake skill and no tasks or promises). No sideways scroll, no console errors. On phone the Next step sits near the top.
+- Not re-shot: phone light.
+- Not verified: filled task, promise and goal rows; keyboard and screen reader for "More places"; a three-line quote on phone; contrast measured.
+- Shared request still open: TodayPanel Next step size on phones.

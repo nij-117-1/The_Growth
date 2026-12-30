@@ -316,10 +316,11 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
                     done, then generate notes.
                   </p>
                 </div>
+                {/* aria-disabled, not disabled: keyboard users can still reach Record and hear the reason. */}
                 <Button
-                  className="h-11 sm:h-11 lg:h-9"
-                  onClick={() => void startRecording()}
-                  disabled={recordBlock !== null}
+                  className="h-11 sm:h-11 lg:h-9 aria-disabled:pointer-events-none aria-disabled:opacity-50 focus-visible:ring-ring"
+                  onClick={recordBlock ? undefined : () => void startRecording()}
+                  aria-disabled={recordBlock !== null || undefined}
                   aria-describedby={recordBlock ? "record-hint" : undefined}
                 >
                   <Mic className="size-4" aria-hidden /> Record
@@ -380,7 +381,13 @@ function RecordButton({
     );
   }
   return (
-    <Button onClick={onStart} disabled={disabled} aria-describedby={describedBy} className="h-11 sm:h-11 lg:h-8">
+    // aria-disabled keeps the button focusable, so the linked reason is reachable by keyboard and screen reader.
+    <Button
+      onClick={disabled ? undefined : onStart}
+      aria-disabled={disabled || undefined}
+      aria-describedby={describedBy}
+      className="h-11 sm:h-11 lg:h-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 focus-visible:ring-ring"
+    >
       <Mic className="size-4" aria-hidden /> Record
     </Button>
   );

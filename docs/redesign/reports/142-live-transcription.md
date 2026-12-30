@@ -41,3 +41,38 @@ None.
 ## Open decisions for the owner
 - Should the Record button in the empty state start recording straight away (as built), or ask for a name first? The name can be edited afterwards.
 - The QA seed file `/tmp/opencode/qa/data/user-data/qa142/live-transcription.json` (fake sessions) was added for filled-state checks. Remove it if not wanted.
+
+## Re-run (2026-12-30, paused)
+Status: PAUSED. The machine went over its CPU limit, so heavy runs stopped. Remaining: the notes error check (below). Resume after go-ahead.
+
+Spec `general-live-transcription.spec.ts`
+- Account qa142 (already on QA). A new `clearSessions` step in beforeEach deletes this account's own sessions, so the empty-state test runs on a clean account instead of being skipped. Titles can repeat, so it counts delete buttons, not names.
+- Last full run: 7 passed, 1 skipped (microphone test: Record is not set up on QA, so the test skips itself).
+
+Changes
+- Record was `disabled` when blocked, so keyboard users could not focus it and never reached the reason. It now uses `aria-disabled` with a guarded click, in both places (empty state and selected session). The reason stays linked with aria-describedby. Checked on QA: Record is focusable, has the description, and is reported disabled.
+- Record's focus ring: the shared Button draws its focus ring at 50% alpha (1.70:1 on white). Both Record buttons now use the full ring token (3.05:1).
+
+Verified (QA, this re-run)
+- Phone 390: Record and New session are 44px tall. No sideways overflow.
+- Desktop: Record is 36px tall (desktop size, not a phone target).
+
+Data changes (QA only, account qa142)
+- Deleted the earlier seed file `live-transcription.json` (fake sessions) when I reset the account.
+- Wrote a new fake session "QA planning seed" (2 segments, no notes) for the notes check. Remove it if not wanted.
+
+Not verified
+- Notes error state: the seeded session shows and Generate notes is enabled, but I had not pressed it when the run stopped.
+- Recording, microphone permission and upload (no microphone or model in QA).
+- Screen reader walk-through.
+- The shared Button's focus ring on "Want to name it first?" was not measured.
+- Type check: run before the last two edits. Re-run `npx tsc --noEmit -p .` after go-ahead.
+
+Shared requests
+- None for this app. The repo-wide jiti `@/` alias request is in report 145.
+
+### Resumed (2026-12-30)
+Status: done, except recording with a microphone and a screen-reader walk-through (no microphone, model or screen reader in this sandbox).
+- Type check: `npx tsc --noEmit -p .` reports no errors anywhere in webui.
+- Notes error state (qa142, fake seeded session with two segments): Generate notes goes to a loading state and then shows the role="alert" message "Notes could not be generated: Add a model profile in Settings > AI, or ask an admin to configure a shared key. Your transcript and any saved notes are unchanged. You can try again." It appears within about 3 seconds with the dummy key. Phone notes state not separately captured.
+- Accessible names and descriptions were checked through Playwright role queries (Record with description record-hint), not with a screen reader.
