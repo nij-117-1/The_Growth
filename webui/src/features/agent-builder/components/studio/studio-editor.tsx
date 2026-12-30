@@ -4,24 +4,30 @@
  * it as a new one. The right card lists every version: view one read-only, or
  * restore it, which makes it the newest version again.
  */
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: each history row says which
+// fields changed, the saved text can be copied (SKILL.md for a skill), and unsaved edits
+// are named in the card so the Save button's state is not a guess.
 "use client";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, History, Loader2, RotateCcw, Save } from "lucide-react";
+import { Copy, Eye, History, Loader2, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
 import {
+  changedFields,
   latestVersion,
+  studioExportText,
   type StudioBody,
   type StudioField,
   type StudioItem,
+  type StudioKind,
   type StudioResult,
   type StudioVersion,
 } from "../../lib/studio-config";
@@ -43,11 +49,14 @@ interface StudioEditorProps {
   fields: StudioField[];
   item: StudioItem;
   actions: StudioActions;
+  /** What the copy button produces: a prompt's text, or a skill as a SKILL.md file. */
+  exportAs: StudioKind;
 }
 
-export function StudioEditor({ itemLabel, basePath, fields, item, actions }: StudioEditorProps) {
+export function StudioEditor({ itemLabel, basePath, fields, item, actions, exportAs }: StudioEditorProps) {
   const router = useRouter();
   const current = latestVersion(item);
+  const copyLabel = exportAs === "skill" ? "Copy SKILL.md" : "Copy saved text";
   const [values, setValues] = useState<StudioBody>(current.body);
   const [note, setNote] = useState("");
   const [viewing, setViewing] = useState<number | null>(null);
@@ -96,6 +105,15 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
     });
   }
 
+  async function copySaved() {
+    try {
+      await navigator.clipboard.writeText(studioExportText(exportAs, current.body));
+      toast.success("Copied");
+    } catch {
+      toast.error("Could not copy here. Select the text in the field and copy it yourself.");
+    }
+  }
+
   function remove() {
     startTransition(async () => {
       await actions.remove(item.id);
@@ -130,8 +148,15 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
           <CardHeader className="max-md:px-0">
             <CardTitle className="max-md:sr-only">Edit</CardTitle>
             <CardDescription>
+              {changed && <span role="status" className="mr-1 font-medium text-foreground">Unsaved changes.</span>}
               Saving adds version {item.versions.length + 1}. Earlier versions stay in the history.
             </CardDescription>
+            <CardAction>
+              <Button type="button" variant="outline" className="h-11 md:h-8" onClick={copySaved}>
+                <Copy aria-hidden="true" />
+                {copyLabel}
+              </Button>
+            </CardAction>
           </CardHeader>
           <CardContent className="space-y-4 max-md:px-0">
             <form
@@ -229,6 +254,8 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
           <ul className="divide-y">
             {[...item.versions].reverse().map((version) => {
               const isCurrent = version.version === current.version;
+              const previous = item.versions.find((entry) => entry.version === version.version - 1);
+              const changes = previous ? changedFields(previous.body, version.body, fields) : [];
               return (
                 <li key={version.version} className="space-y-2 py-3 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2">
@@ -239,6 +266,13 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions }: Stu
                     <span className="text-xs text-muted-foreground">{new Date(version.createdAt).toLocaleString()}</span>
                   </div>
                   <p className="break-words text-xs text-muted-foreground">{version.note || "No note"}</p>
+                  <p className="break-words text-xs text-muted-foreground">
+                    {previous
+                      ? changes.length > 0
+                        ? `Changed: ${changes.join(", ")}`
+                        : "No field text changed"
+                      : "First version"}
+                  </p>
                   <div className="flex gap-2">
                     <Button variant="outline" className="h-11 max-md:flex-1 md:h-8" onClick={() => view(version.version)}>
                       <Eye aria-hidden="true" />

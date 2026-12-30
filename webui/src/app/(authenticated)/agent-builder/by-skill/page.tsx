@@ -14,6 +14,7 @@ import { isAgentInSkill } from "@/features/agent-builder/lib/skill-scope";
 import { readSkillRules } from "@/features/agent-builder/lib/skill-scope-store";
 import { ALWAYS_ON_IDS } from "@/features/agent-builder/prebuilt/types";
 import { PageHeader } from "@/features/common/components/page-header";
+import { EmptyState } from "@/features/common/components/states";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
 import { listAllAgents } from "@/features/skill-workspace/lib/agents";
@@ -26,7 +27,19 @@ export default async function AgentsBySkillPage({ searchParams }: { searchParams
   const [{ subjects, activeId }, { skill }] = await Promise.all([getMasterSubjectsForUser(username), searchParams]);
   const current = subjects.find((s) => s.id === skill) ?? subjects.find((s) => s.id === activeId) ?? subjects[0];
 
-  let content = <p className="text-sm text-muted-foreground">You have no skills yet. Add one to choose its agents.</p>;
+  let content = (
+    <EmptyState
+      icon={Layers}
+      title="No skills yet"
+      action={
+        <Link href="/skills" className={cn(buttonVariants({ variant: "default" }), "h-11 md:h-8")}>
+          Add your first skill
+        </Link>
+      }
+    >
+      A skill is the field you are learning, such as Spanish. Each skill gets its own set of agents and notes. For example, Spanish A2 could have Language Tutor and Quiz Master on, and Quiz Master off in Piano.
+    </EmptyState>
+  );
   if (current) {
     const [all, { off, only }, definitions, enabled, notes] = await Promise.all([
       listAllAgents(username),

@@ -6,11 +6,13 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Clock, Loader2, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import {
   decideAdminApproval,
   type AdminApprovalRequest,
@@ -55,7 +57,7 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
 
       <p className="text-xs text-muted-foreground wrap-anywhere">
         Requested in a conversation by <span className="font-medium text-foreground">{request.resourceId ?? "unknown user"}</span>.
-        The agent stays paused until you decide.
+        Approve lets this one call run and the agent carries on. Reject sends your reason back so the agent can try another way.
       </p>
 
       <details open className="space-y-1.5">
@@ -106,6 +108,7 @@ function RequestCard({ request }: { request: AdminApprovalRequest }) {
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a waiting count with the refresh rate, and an empty state that walks through what happens next.
 export function AdminApprovalsPanel({ requests, isAdmin }: { requests: AdminApprovalRequest[]; isAdmin: boolean }) {
   const router = useRouter();
 
@@ -117,29 +120,47 @@ export function AdminApprovalsPanel({ requests, isAdmin }: { requests: AdminAppr
 
   if (!isAdmin) {
     return (
-      <div className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
-        Only administrators can review approvals.
+      <div className="space-y-3 rounded-lg border p-6 text-center text-sm text-muted-foreground">
+        <p>Only administrators can review approvals.</p>
+        <p className="mx-auto max-w-md text-xs">
+          If an agent you use needs an administrator&apos;s OK for a tool, the run waits here until an administrator decides.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2 pt-1">
+          <Link href="/chat/agents" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 md:h-8")}>
+            Chat with an agent
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (requests.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center sm:p-10">
         <ShieldCheck className="size-7 text-muted-foreground/60" aria-hidden="true" />
         <p className="text-sm font-medium">No approvals waiting</p>
         <p className="max-w-sm text-xs text-muted-foreground">
-          Tools set to &quot;Admin approves&quot; on an agent pause here until you decide.
+          Tools set to &quot;Admin approves&quot; on an agent pause here until you decide. For example:
         </p>
+        <ol className="max-w-sm list-decimal space-y-1 pl-5 text-left text-xs text-muted-foreground">
+          <li>Tutor wants to run a tool you marked for approval, such as send_email.</li>
+          <li>The run pauses here with the arguments it wants to use.</li>
+          <li>You approve it, or reject it with a reason, and the agent carries on.</li>
+        </ol>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3" aria-live="polite">
-      {requests.map((request) => (
-        <RequestCard key={`${request.runId}-${request.toolCallId}`} request={request} />
-      ))}
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        {requests.length} {requests.length === 1 ? "request is" : "requests are"} waiting. Agents stay paused until you decide. This list checks again every 10 seconds.
+      </p>
+      <div className="space-y-3" aria-live="polite">
+        {requests.map((request) => (
+          <RequestCard key={`${request.runId}-${request.toolCallId}`} request={request} />
+        ))}
+      </div>
     </div>
   );
 }

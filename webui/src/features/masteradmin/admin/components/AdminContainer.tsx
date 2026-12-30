@@ -6,6 +6,8 @@
 
 "use client";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: pages are grouped under collapsible category headings with a count, each page is one compact row, and Delete is a quieter text button (still confirmed), so a long list scans quickly.
+
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Page } from "@/features/pages/types/page";
 import { PageAdminList } from "./PageAdminList";

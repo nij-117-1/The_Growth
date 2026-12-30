@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Loader2, Pin, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,12 +37,21 @@ interface AgentDashboardProps {
   notes: string;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the empty board offers a one-tap example that fills the topic form, so the first topic is a click away; the topic, note and Add topic controls are unchanged.
 export function AgentDashboard({ items, dashboard, notes }: AgentDashboardProps) {
   // Held here so switching tabs keeps an unsaved edit.
   const [boardDraft, setBoardDraft] = useState<Draft | null>(null);
   const [notesDraft, setNotesDraft] = useState<Draft | null>(null);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
+  const topicInput = useRef<HTMLInputElement>(null);
+
+  /** Fills the form with a real example and moves focus to it, so the person only has to press Add topic. */
+  function fillExample() {
+    setTitle("Revise SQL joins");
+    setNote("Got two questions wrong on left joins");
+    topicInput.current?.focus();
+  }
   const [busy, startBusy] = useTransition();
   const open = items.filter((item) => item.status === "open").reverse();
 
@@ -87,7 +96,7 @@ export function AgentDashboard({ items, dashboard, notes }: AgentDashboardProps)
 
       <TabsContent value="board" className="space-y-4">
       <form onSubmit={add} className="flex flex-col gap-2 md:flex-row">
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} placeholder="Topic" aria-label="Topic" className="h-11 md:h-8 md:flex-1" />
+        <Input ref={topicInput} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} placeholder="Topic" aria-label="Topic" className="h-11 md:h-8 md:flex-1" />
         <Input value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder="Note (optional)" aria-label="Note" className="h-11 md:h-8 md:flex-1" />
         <Button type="submit" className="h-11 md:h-8" disabled={busy || !title.trim()}>
           {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}
@@ -100,8 +109,12 @@ export function AgentDashboard({ items, dashboard, notes }: AgentDashboardProps)
           <h2 id="open-items" className="text-base font-semibold">Open topics ({open.length})</h2>
           {open.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Nothing pinned. Add a topic such as &quot;Revise SQL joins&quot; with the note &quot;Got two questions wrong on left joins&quot;. Agents with the dashboard on can add topics too.
+              <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">Nothing pinned yet</p>
+                <p className="max-w-sm">Pin a topic you want to come back to. Agents with the dashboard on can add topics too.</p>
+                <Button variant="outline" className="h-11 md:h-8" onClick={fillExample}>
+                  Fill in an example
+                </Button>
               </CardContent>
             </Card>
           ) : (

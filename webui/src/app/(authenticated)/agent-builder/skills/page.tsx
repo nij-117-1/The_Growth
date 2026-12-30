@@ -8,7 +8,7 @@ import { PageHeader } from "@/features/common/components/page-header";
 import { createSkillAction } from "@/features/agent-builder/actions/skill-actions";
 import { StudioManager } from "@/features/agent-builder/components/studio/studio-manager";
 import { skills } from "@/features/agent-builder/lib/skill-studio";
-import { SKILL_FIELDS, itemSummary } from "@/features/agent-builder/lib/studio-config";
+import { SKILL_EXAMPLES, SKILL_FIELDS, itemSummary } from "@/features/agent-builder/lib/studio-config";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export default async function SkillStudioPage() {
       <PageHeader
         icon={Puzzle}
         title="Skill Studio"
-        description="Write skills and keep their history. A skill is instructions an agent loads only when the task calls for it. Copy one into an agent under Extra abilities."
+        description="Write skills and keep their history. An agent loads a skill's instructions only when a task calls for it, so the text is sent to the model only then."
       />
       <StudioManager
         itemLabel="Skill"
@@ -28,6 +28,7 @@ export default async function SkillStudioPage() {
         fields={SKILL_FIELDS}
         items={items.map(itemSummary)}
         create={createSkillAction}
+        examples={SKILL_EXAMPLES}
       />
     </div>
   );

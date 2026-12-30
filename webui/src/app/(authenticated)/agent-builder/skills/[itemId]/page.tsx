@@ -59,6 +59,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ it
         itemLabel="Skill"
         basePath="/agent-builder/skills"
         fields={SKILL_FIELDS}
+        exportAs="skill"
         item={item}
         actions={{
           save: saveSkillVersionAction,

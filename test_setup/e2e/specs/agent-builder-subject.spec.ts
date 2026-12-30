@@ -39,7 +39,7 @@ test.describe("/agent-builder/subject", () => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/subject");
     const nav = page.getByRole("navigation", { name: "Skills" });
-    const empty = page.getByText("You have no skills yet. Add one to give it notes.");
+    const empty = page.getByText("No skills yet", { exact: true });
     if (await nav.isVisible()) {
       await expect(nav.getByRole("link").first()).toBeVisible();
       await expect(page.getByRole("textbox", { name: /^Contents of / })).toBeVisible();

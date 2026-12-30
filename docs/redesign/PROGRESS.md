@@ -143,28 +143,28 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [!] 136 Motivation /personal/motivation (partial: 12 spec failures, 11 sent to login; sign-in cause unconfirmed)
 - [x] 137 Web Search /general/web-search
 - [x] 138 Diagram /general/diagram (note: spec 4 of 5 last run, failure at sign-in; passes alone)
-- [~] 139 Vision Converter /general/vision
+- [x] 139 Vision Converter /general/vision
 - [x] 140 Charts /general/charts (note: spec 8 of 9, one sign-in redirect that passes alone)
-- [~] 141 Markdown Viewer /general/markdown-viewer
+- [x] 141 Markdown Viewer /general/markdown-viewer
 - [!] 142 Live Transcription /general/live-transcription (partial: spec 2 pass, 1 skip, 5 fail on sign-in timeouts; clean rerun needed)
 - [x] 143 Text to Speech /general/text-to-speech (note: spec passed after one retry)
 - [!] 144 AI Detector /general/ai-detector (partial: error state and real model output not verified; sign-in timeouts)
-- [~] 145 RSS Reader /general/rss (viewer, manager)
+- [!] 145 RSS Reader /general/rss (viewer, manager) (partial: spec 10 of 15 on last run; failures not proven as sign-in)
 - [!] 146 Today dashboard /dashboard (partial: spec 2 of 6 passed; sign-in timeouts and a By skill toggle not navigating)
 - [x] 147 My Path /path and My goal /start
 - [x] 148 Mind Gym /gym, /gym/progress, /gym/work (note: work page checked, not changed)
 - [!] 149 My Growth /growth (partial: spec not reflecting page; sign-in redirects 2 to 3 of 6; new strip test not yet passing under Playwright)
-- [~] 150 Menu hubs /practice /tools /utilities /general /personal
+- [!] 150 Menu hubs /practice /tools /utilities /general /personal (partial: 23 of 26 specs; last three hit sign-in redirects; final screenshots missed)
 - [x] 151 Brain Dump: removed by owner decision (routes, UI, specs, nav and catalog entries deleted; data lib kept for Notes import)
-- [~] 152 Manage skills /skills
-- [~] 153 Settings /settings/account /settings/ai /settings/quest
-- [~] 154 Chat and built-in agents /chat/agents
+- [x] 152 Manage skills /skills (note: spec 5 of 6, one sign-in timeout)
+- [x] 153 Settings /settings/account /settings/ai /settings/quest
+- [!] 154 Chat and built-in agents /chat/agents (partial: filled states unverified, no model in QA; duplicate-key warning not root-caused)
 - [~] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId])
 - [~] 156 Agent builder: skills and prompts studios
 - [~] 157 Agent builder: traces, memory, a2a, approvals
-- [ ] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject
-- [ ] 159 Admin: users and pages
-- [ ] 160 Admin: billing and settings
-- [ ] 161 Sign in and register /login /register
+- [~] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject
+- [~] 159 Admin: users and pages
+- [~] 160 Admin: billing and settings
+- [!] 161 Sign in and register /login /register (held: login form sends password in URL when submitted before hydration; owner decides before redesign)
 - [ ] 162 Shared requests: apply what the reports asked for
 - [ ] 163 Final pass: widths, overflow, dark mode and type check across all pages

@@ -73,6 +73,9 @@ test.describe("/settings/ai", () => {
   test("the speech section shows text-to-speech and transcription cards with their fields and Save buttons", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/settings/ai");
+    // Speech is a collapsed section until it is configured, so open it first.
+    const speech = page.locator("details", { has: page.getByRole("heading", { name: "Speech" }) });
+    if (!(await speech.evaluate((el) => (el as HTMLDetailsElement).open))) await speech.locator("summary").click();
     await expect(page.getByText("Text to speech", { exact: true })).toBeVisible();
     await expect(page.getByText("Transcription", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Voice")).toBeVisible();

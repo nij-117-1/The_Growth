@@ -297,7 +297,7 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
           })}
         </div>
         {/* A bar in the thumb zone on phones. */}
-        <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
+        <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:flex-wrap max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
           {createButtons}
         </div>
       </div>
@@ -426,8 +426,8 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
           );
         })}
       </ul>
-      {/* Room for the fixed "New agent" bar. */}
-      <div className="h-14 md:hidden" aria-hidden="true" />
+      {/* Room for the fixed create bar, which may take two rows on a narrow phone. */}
+      <div className="h-28 md:hidden" aria-hidden="true" />
       {editor}
     </div>
   );

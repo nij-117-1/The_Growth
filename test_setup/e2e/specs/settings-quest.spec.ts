@@ -72,9 +72,13 @@ test.describe("/settings/quest", () => {
     try {
       await system.click();
       await expect(system).toHaveAttribute("aria-checked", target ? "true" : "false");
+      // The switch updates before the save finishes; wait for the save to reach the server before reloading.
+      await page.waitForLoadState("networkidle");
       await page.reload();
       await expect(page.getByRole("switch", { name: "Quest system" })).toHaveAttribute("aria-checked", target ? "true" : "false");
     } finally {
+      // Let the save and its refresh finish before navigating, or the goto can be aborted.
+      await page.waitForLoadState("networkidle").catch(() => {});
       await page.goto("/settings/quest");
       const current = page.getByRole("switch", { name: "Quest system" });
       if ((await current.getAttribute("aria-checked")) !== (wasOn ? "true" : "false")) await current.click();

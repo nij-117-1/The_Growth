@@ -248,7 +248,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
       <div className={cn("flex flex-wrap items-center justify-between gap-2 max-md:flex-nowrap", testing && "max-md:hidden")}>
         <div className="min-w-0">
           {/* The breadcrumb above the page is the way back to My agents. */}
-          <h1 className="truncate text-xl font-semibold md:text-2xl tracking-tight">{agent ? agent.name : "New agent"}</h1>
+          <h1 className="text-xl font-semibold tracking-tight max-md:line-clamp-2 md:truncate md:text-2xl">{agent ? agent.name : "New agent"}</h1>
         </div>
         {agent && (
           <Button asChild variant="outline" className="h-11 md:h-8">

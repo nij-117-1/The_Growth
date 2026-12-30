@@ -3,6 +3,9 @@
  * List of library items with a form to create a new one. Each row opens the
  * item's editor and version history.
  */
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: an empty library offers
+// real example cards that fill the create form (nothing is saved until Create), and the
+// create form opens from the same bar on phones and desktop.
 "use client";
 
 import Link from "next/link";
@@ -16,7 +19,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
-import type { StudioBody, StudioField, StudioResult, StudioSummary } from "../../lib/studio-config";
+import type { StudioBody, StudioExample, StudioField, StudioResult, StudioSummary } from "../../lib/studio-config";
 import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";
 import { useBackLayer } from "../use-back-layer";
 import { StudioFieldInput } from "./studio-field";
@@ -28,13 +31,15 @@ interface StudioManagerProps {
   fields: StudioField[];
   items: StudioSummary[];
   create: (body: StudioBody) => Promise<StudioResult>;
+  /** Shown while the library is empty. Choosing one fills the form; nothing is saved yet. */
+  examples?: StudioExample[];
 }
 
 function emptyBody(fields: StudioField[]): StudioBody {
   return Object.fromEntries(fields.map((field) => [field.key, ""]));
 }
 
-export function StudioManager({ itemLabel, basePath, fields, items, create }: StudioManagerProps) {
+export function StudioManager({ itemLabel, basePath, fields, items, create, examples = [] }: StudioManagerProps) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const isPhone = useIsPhone();
@@ -43,6 +48,14 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
   const [creating, startCreating] = useTransition();
   const [error, setError] = useState("");
   useUnsavedGuard(!creating && showForm && Object.values(values).some((value) => value.trim()));
+
+  /** Opens the create form, optionally filled from an example. */
+  function openForm(seed?: StudioBody) {
+    setError("");
+    setValues(seed ? { ...emptyBody(fields), ...seed } : emptyBody(fields));
+    if (isPhone) formLayer.enter();
+    setShowForm(true);
+  }
 
   function submit() {
     setError("");
@@ -72,8 +85,7 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
       >
         <Button className="h-11 w-full md:h-8 md:w-auto" onClick={() => {
             if (showForm) return formLayer.leave();
-            if (isPhone) formLayer.enter();
-            setShowForm(true);
+            openForm();
           }}>
           <Plus aria-hidden="true" />
           {showForm ? "Close" : `New ${itemLabel.toLowerCase()}`}
@@ -131,12 +143,33 @@ export function StudioManager({ itemLabel, basePath, fields, items, create }: St
         </CardHeader>
         {items.length === 0 && (
           <CardContent className="max-md:px-0">
-            <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed p-8 text-center">
-              <p className="text-sm font-medium">Nothing saved yet</p>
-              <p className="max-w-sm text-xs text-muted-foreground">
-                Use the button <span className="max-md:hidden">above</span>
-                <span className="md:hidden">below</span> to write your first {itemLabel.toLowerCase()}. Each save keeps an earlier version you can restore.
-              </p>
+            <div className="space-y-3 rounded-xl border border-dashed border-border p-4 md:p-6">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Start from an example</p>
+                <p className="text-sm text-muted-foreground">
+                  An example fills the form for you to change. Nothing is saved until you press Create {itemLabel.toLowerCase()}.
+                </p>
+              </div>
+              {examples.length > 0 && (
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+                  {examples.map((example, index) => (
+                    <li key={example.title} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+                      <p id={`studio-example-${index}`} className="font-medium">{example.title}</p>
+                      <p className="flex-1 text-sm text-muted-foreground">{example.summary}</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-describedby={`studio-example-${index}`}
+                        className="h-11 w-full md:h-8 md:w-auto md:self-start"
+                        onClick={() => openForm(example.body)}
+                      >
+                        Use this example
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-muted-foreground">Each save keeps an earlier version you can restore.</p>
             </div>
           </CardContent>
         )}

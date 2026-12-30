@@ -44,6 +44,7 @@ function buildHref(filters: TraceFilterValues, page: number) {
 const inputClass =
   "h-11 w-full rounded-md border border-input bg-background px-3 text-base shadow-xs md:h-9 md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: an errors callout that leads to the failing traces, and an empty state that explains when filters hide every trace.
 export function TraceList({ result, filters, agents, page, limit }: TraceListProps) {
   const { totals } = result;
   const pages = Math.max(1, Math.ceil(result.total / limit));
@@ -123,6 +124,23 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
         </PhoneFilters>
       </form>
 
+      {totals.errors > 0 && !filters.errorsOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <p>
+            <span className="font-medium">
+              {formatCount(totals.errors)} {totals.errors === 1 ? "trace" : "traces"} in this list {totals.errors === 1 ? "has" : "have"} errors.
+            </span>{" "}
+            <span className="text-muted-foreground">Start with those.</span>
+          </p>
+          <Link
+            href={buildHref({ ...filters, errorsOnly: true }, 1)}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 md:h-8")}
+          >
+            Show errors only
+          </Link>
+        </div>
+      )}
+
       {filtered && (
         <Link href="/agent-builder/traces" className="!mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline md:hidden">
           Clear search and filters
@@ -132,11 +150,28 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
       {result.items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
           <Activity className="size-7 text-muted-foreground/60" aria-hidden="true" />
-          <p className="text-sm font-medium">No traces found</p>
-          <p className="max-w-md text-xs text-muted-foreground">
-            Chat with an agent to create a trace. Traces are sent to the OTLP trace server
-            (OTEL_EXPORTER_OTLP_ENDPOINT), which stores them in MongoDB.
-          </p>
+          {filtered ? (
+            <>
+              <p className="text-sm font-medium">No traces match these filters</p>
+              <p className="max-w-md text-xs text-muted-foreground">Try a shorter search, or clear the filters to see every trace.</p>
+              <Link href="/agent-builder/traces" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1 h-11 md:h-8")}>
+                Clear search and filters
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-medium">No traces yet</p>
+              <p className="max-w-md text-xs text-muted-foreground">
+                Chat with an agent and its run appears here: the agent, each model call, and each tool call, with timings and tokens.
+              </p>
+              <p className="max-w-md rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                Example: <span className="font-mono text-foreground">Tutor</span> · 3 model calls · 2.10 s · OK
+              </p>
+              <p className="max-w-md text-xs text-muted-foreground">
+                Traces are sent to the OTLP trace server (OTEL_EXPORTER_OTLP_ENDPOINT), which stores them in MongoDB.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <ul className="grid gap-3 lg:hidden">

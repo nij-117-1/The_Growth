@@ -12,7 +12,7 @@ test.describe("/personal", () => {
     await page.goto("/personal");
     await expect(page.getByRole("heading", { level: 1, name: "Personal" })).toBeVisible();
     await expect(page.getByText("Your feelings, body, food, tasks, notes and money")).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText(/^\d+ apps?$/);
+    await expect(page.locator('p[role="status"]')).toHaveText(/^\d+ apps?$/);
     await expectHealthy(page, problems);
   });
 

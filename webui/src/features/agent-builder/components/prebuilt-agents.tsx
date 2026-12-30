@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { setPrebuiltAgentAction } from "../actions/prebuilt-actions";
 import { coachSubjectId } from "../lib/coach-id";
+import { filterAgents, type OnFilter } from "../lib/agent-filter";
+import { AgentListToolbar } from "./agent-list-toolbar";
 import { PREBUILT_CATEGORIES, type PrebuiltCategory } from "../prebuilt/types";
 import { CoachDialog } from "./coach/coach-dialog";
 import { PrebuiltSettingsDialog } from "./prebuilt-settings-dialog";
@@ -210,7 +212,13 @@ function Card({ agent }: { agent: PrebuiltCard }) {
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a search box and an All/On/Off filter sit above the categories, because there are 35+ prebuilt agents; each card keeps its switch, settings and details.
 export function PrebuiltAgents({ agents }: { agents: PrebuiltCard[] }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<OnFilter>("all");
+  // The switch on a card updates after the page refreshes, so an agent switched off under "On" leaves the list then.
+  const visible = filterAgents(agents, query, filter, (agent) => agent.enabled);
+
   return (
     <section aria-labelledby="prebuilt-heading" className="space-y-4">
       <div className="space-y-1">
@@ -219,8 +227,25 @@ export function PrebuiltAgents({ agents }: { agents: PrebuiltCard[] }) {
           All start on in Chat. Switch off the ones you do not want. They use your own AI model, and what you type and the app data they read are sent to it.
         </p>
       </div>
+      <AgentListToolbar
+        searchLabel="Search prebuilt agents"
+        query={query}
+        onQueryChange={setQuery}
+        filter={filter}
+        onFilterChange={setFilter}
+        shown={visible.length}
+        total={agents.length}
+      />
+      {visible.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
+          <p>No prebuilt agent matches{query.trim() ? ` "${query.trim()}"` : ""} with this filter.</p>
+          <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => { setQuery(""); setFilter("all"); }}>
+            Show all agents
+          </Button>
+        </div>
+      )}
       {PREBUILT_CATEGORIES.map((category) => {
-        const items = agents.filter((agent) => agent.category === category);
+        const items = visible.filter((agent) => agent.category === category);
         if (items.length === 0) return null;
         return (
           <div key={category} className="space-y-2">

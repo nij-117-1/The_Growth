@@ -49,7 +49,7 @@ test.describe("/practice", () => {
     const search = page.getByRole("searchbox", { name: "Search practice tools" });
     await search.fill("salary");
     await expect(page.getByRole("link", { name: /Negotiation Practice/ })).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText(/\d+ tools? found/);
+    await expect(page.locator('p[role="status"]')).toHaveText(/\d+ tools? found/);
 
     await search.fill("quiz");
     await expect(page.getByRole("link", { name: /MCQ Generator/ })).toBeVisible();

@@ -27,10 +27,12 @@ test.describe("/agent-builder/a2a", () => {
   test("shows the empty state with no agents for a non-admin user", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/a2a");
-    const emptyText = page.getByText("None yet. Ask an administrator to add one.");
+    const emptyText = page.getByText("None yet. An administrator adds remote agents.");
+    const emptyNext = page.getByRole("link", { name: "Chat with your agents" });
     const chatLinks = page.getByRole("link", { name: "Chat" });
-    // Either the empty state is shown, or agents are listed with Chat links. Both are valid.
+    // Either the empty state (with its next step) is shown, or agents are listed with Chat links. Both are valid.
     await expect(emptyText.or(chatLinks.first())).toBeVisible();
+    if (await emptyText.isVisible()) await expect(emptyNext).toBeVisible();
     await expectHealthy(page, problems);
   });
 

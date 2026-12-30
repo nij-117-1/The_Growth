@@ -30,7 +30,7 @@ test.describe("/utilities", () => {
     await expect(page.locator('main a[href="/general/text-to-speech"]:has(h3)')).toBeVisible();
     await expect(page.locator('main a[href="/general/web-search"]:has(h3)')).toBeVisible();
     await expect(page.locator('main a[href="/general/rss"]:has(h3)')).toBeVisible();
-    await expect(page.locator("main a:has(h3)")).toHaveCount(9);
+    await expect(page.locator("section a:has(h3)")).toHaveCount(9);
     await expectHealthy(page, problems);
   });
 

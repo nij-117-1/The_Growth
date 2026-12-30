@@ -14,13 +14,13 @@ test.describe("/admin/billing", () => {
     await expectHealthy(page, problems);
   });
 
-  test("shows the empty state when billing is not connected", async ({ page }) => {
+  test("says billing is not connected and shows the seat count", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/admin/billing");
-    await expect(page.getByText("Billing is not set up yet.")).toBeVisible();
-    await expect(
-      page.getByText("Plans, subscriptions, and invoices will appear here once billing is connected.")
-    ).toBeVisible();
+    await expect(page.getByText("Not connected", { exact: true })).toBeVisible();
+    await expect(page.getByText("Seats in use", { exact: true })).toBeVisible();
+    await expect(page.getByText("When billing is connected")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open System Settings" })).toHaveAttribute("href", "/admin/settings");
     await expectHealthy(page, problems);
   });
 

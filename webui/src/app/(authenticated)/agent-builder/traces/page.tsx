@@ -3,8 +3,11 @@
  * Agent Traces dashboard. Lists traces stored by the OTLP trace server, with
  * filters for agent, source, errors, and search. Admins only.
  */
+import Link from "next/link";
 import { Activity } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/features/common/components/page-header";
+import { cn } from "@/lib/utils";
 import { TraceList, type TraceFilterValues } from "@/features/agent-builder/components/traces/trace-list";
 import { listAgents } from "@/features/agent-builder/lib/agent-store";
 import { listTraces } from "@/features/agent-builder/lib/trace-store";
@@ -30,8 +33,19 @@ export default async function AgentTracesPage({
     return (
       <div className="space-y-6">
         <PageHeader icon={Activity} title="Agent Traces" description="Trace history for agent runs." />
-        <div className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
-          Only administrators can view traces.
+        <div className="space-y-3 rounded-lg border p-6 text-center text-sm text-muted-foreground">
+          <p>Only administrators can view traces.</p>
+          <p className="mx-auto max-w-md text-xs">
+            A trace records each agent run, its model calls and its tool calls. Ask an administrator if you need to check one.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
+            <Link href="/chat/agents" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 md:h-8")}>
+              Chat with an agent
+            </Link>
+            <Link href="/agent-builder/memory" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11 md:h-8")}>
+              Agent memory
+            </Link>
+          </div>
         </div>
       </div>
     );

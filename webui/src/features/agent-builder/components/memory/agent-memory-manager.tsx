@@ -20,6 +20,7 @@ interface AgentMemoryManagerProps {
   initialAgentId?: string;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a first-run message with a real example of what an agent keeps, instead of a bare pointer to another page.
 export function AgentMemoryManager({ agents: initialAgents, initialAgentId }: AgentMemoryManagerProps) {
   const [agents, setAgents] = useState(initialAgents);
   const [selectedId, setSelectedId] = useState(
@@ -42,12 +43,18 @@ export function AgentMemoryManager({ agents: initialAgents, initialAgentId }: Ag
   if (agents.length === 0) {
     return (
       <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No agents yet. Turn on a built-in agent or create one in{" "}
-          <Link href="/agent-builder/setup" className="font-medium text-primary underline-offset-4 hover:underline">
-            My agents
-          </Link>
-          .
+        <CardContent className="space-y-3 py-10 text-center text-sm text-muted-foreground">
+          <p>
+            No agents yet. Turn on a built-in agent or create one in{" "}
+            <Link href="/agent-builder/setup" className="font-medium text-primary underline-offset-4 hover:underline">
+              My agents
+            </Link>
+            .
+          </p>
+          <p className="mx-auto max-w-md text-xs">
+            Once an agent is on, it keeps short notes about you here, such as your name and goals in <span className="font-mono text-foreground">MEMORY.md</span>.
+            You can read and edit them at any time.
+          </p>
         </CardContent>
       </Card>
     );

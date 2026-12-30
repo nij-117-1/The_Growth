@@ -33,7 +33,8 @@ test.describe("/agent-builder/by-skill", () => {
     await expect(page.getByRole("heading", { name: "Agents by skill" })).toBeVisible();
     const skillNav = page.getByRole("navigation", { name: "Skills" });
     test.skip((await skillNav.count()) > 0, "account already has a skill; the empty state only shows on a fresh account");
-    await expect(page.getByText("You have no skills yet. Add one to choose its agents.")).toBeVisible();
+    await expect(page.getByText("No skills yet", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add your first skill" })).toHaveAttribute("href", "/skills");
   });
 
   test("with a skill: shows the skill switcher and the shared subject.md notes", async ({ page }) => {

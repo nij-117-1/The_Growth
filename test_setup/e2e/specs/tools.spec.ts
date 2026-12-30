@@ -25,7 +25,7 @@ test.describe("/tools", () => {
     await expect(page.locator('main a[href="/personal/nutrition"]:has(h3)')).toBeVisible();
     await expect(page.locator('main a[href="/personal/recipe-finder"]:has(h3)')).toBeVisible();
     await expect(page.locator('main a[href="/personal/trip-checklist"]:has(h3)')).toBeVisible();
-    await expect(page.locator("main a:has(h3)")).toHaveCount(5);
+    await expect(page.locator("section a:has(h3)")).toHaveCount(5);
     await expectHealthy(page, problems);
   });
 

@@ -27,6 +27,7 @@ interface A2AAgentsManagerProps {
   canManage: boolean;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: an empty state that says what a remote agent is and what to do next, for both administrators and other users.
 export function A2AAgentsManager({ agents, canManage }: A2AAgentsManagerProps) {
   const router = useRouter();
   const [address, setAddress] = useState("");
@@ -133,11 +134,22 @@ export function A2AAgentsManager({ agents, canManage }: A2AAgentsManagerProps) {
           <CardDescription>
             {agents.length === 0
               ? canManage
-                ? "None yet. Add one above if you already run an agent that speaks the A2A protocol."
-                : "None yet. Ask an administrator to add one."
+                ? "None yet. Add one above. Once its card loads, it appears here and you can chat with it like a built-in agent."
+                : "None yet. An administrator adds remote agents. Until then, your own agents are ready to chat."
               : `${agents.length} agent${agents.length === 1 ? "" : "s"} available on the chat page.`}
           </CardDescription>
         </CardHeader>
+        {agents.length === 0 && (
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p className="text-xs">
+              Example: an agent that runs on a server at <span className="font-mono text-foreground">http://localhost:8000</span> publishes its card at
+              <span className="font-mono text-foreground"> /.well-known/agent-card.json</span>. Its skills then show here.
+            </p>
+            <Button variant="outline" className="h-11 md:h-8" asChild>
+              <Link href="/chat/agents">Chat with your agents</Link>
+            </Button>
+          </CardContent>
+        )}
         {agents.length > 0 && (
           <CardContent>
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:hidden">
@@ -201,11 +213,9 @@ export function A2AAgentsManager({ agents, canManage }: A2AAgentsManagerProps) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <TableHead>Agent</TableHead>
                   <TableHead>Endpoint</TableHead>
                   <TableHead>Skills</TableHead>
-                  <TableHead>Version</TableHead>
-                  <TableHead>Updated</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -216,9 +226,12 @@ export function A2AAgentsManager({ agents, canManage }: A2AAgentsManagerProps) {
                     <TableRow key={agent.id}>
                       <TableCell className="max-w-xs">
                         <div className="font-medium">{agent.name}</div>
-                        <div className="truncate text-xs text-muted-foreground">{agent.description || "—"}</div>
+                        <div className="truncate text-xs text-muted-foreground">{agent.description || "No description"}</div>
+                        <div className="text-xs text-muted-foreground" suppressHydrationWarning>
+                          Version {agent.version || "—"} · Updated {new Date(agent.updatedAt).toLocaleString()}
+                        </div>
                       </TableCell>
-                      <TableCell className="max-w-xs truncate text-muted-foreground">{agent.endpointUrl}</TableCell>
+                      <TableCell className="max-w-56 truncate text-muted-foreground">{agent.endpointUrl}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
                           {agent.skills.length === 0 && <span className="text-muted-foreground">—</span>}
@@ -228,10 +241,6 @@ export function A2AAgentsManager({ agents, canManage }: A2AAgentsManagerProps) {
                             </Badge>
                           ))}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{agent.version || "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {new Date(agent.updatedAt).toLocaleString()}
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">

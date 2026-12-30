@@ -17,17 +17,18 @@ test.describe("/chat/agents", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the new account's agent shows its starter prompts as enabled buttons without sending them", async ({ page }) => {
+  test("an agent with no model shows the setup step, and no starter prompts that could not be answered", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/chat/agents");
     await expect(page.getByRole("heading", { name: "How can Assistant help?" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "Help me plan my day" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Summarise a topic for me" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Explain this like I am new to it" })).toBeEnabled();
+    await expect(page.getByRole("heading", { name: "Set a model to start chatting" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open AI settings" })).toHaveAttribute("href", "/settings/ai");
+    await expect(page.getByRole("button", { name: "Help me plan my day" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Summarise a topic for me" })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 
-  test("the composer accepts typed text and enables Send, without clicking Send", async ({ page }) => {
+  test("with no model the composer keeps typed text, and Send stays disabled with the reason shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/chat/agents");
     const message = page.getByRole("textbox", { name: "Message", exact: true });
@@ -35,9 +36,9 @@ test.describe("/chat/agents", () => {
     await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
     await message.fill("Fake note: plan a picnic for the Harbour team");
     await expect(message).toHaveValue("Fake note: plan a picnic for the Harbour team");
-    await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
-    await message.fill("");
     await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
+    await expect(page.getByRole("status").filter({ hasText: "No model is set" })).toBeVisible();
+    await message.fill("");
     await expectHealthy(page, problems);
   });
 

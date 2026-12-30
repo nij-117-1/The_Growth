@@ -59,6 +59,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ i
         itemLabel="Prompt"
         basePath="/agent-builder/prompts"
         fields={PROMPT_FIELDS}
+        exportAs="prompt"
         item={item}
         actions={{
           save: savePromptVersionAction,

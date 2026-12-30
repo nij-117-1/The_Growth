@@ -28,7 +28,8 @@ test.describe("/agent-builder/setup", () => {
   test("shows the create buttons, and no admin-only 'For everyone' option", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/setup");
-    await expect(page.getByRole("link", { name: "Build with AI" }).first()).toBeVisible();
+    // Empty list: a submit button under the one-sentence form. With agents: a link in the top bar.
+    await expect(page.getByRole("button", { name: "Build with AI" }).or(page.getByRole("link", { name: "Build with AI" })).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "New persona" }).first()).toBeEnabled();
     const newAgent = page.getByRole("button", { name: "New agent" }).first();
     await expect(newAgent).toBeEnabled();
@@ -54,12 +55,13 @@ test.describe("/agent-builder/setup", () => {
     await expectHealthy(page, problems);
   });
 
-  test("shows the first-run steps, or the agent count or search box once agents exist", async ({ page }) => {
+  test("shows the one-sentence start with an example, or the agent count or search box once agents exist", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/setup");
-    const firstRun = page.getByText("1. Describe it", { exact: true });
+    const firstRun = page.getByLabel("What should your first agent do?");
     if (await firstRun.isVisible()) {
-      await expect(page.getByText("Give it a name and tell it what to do, in plain words.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Build with AI" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Start from this example" })).toBeVisible();
     } else {
       await expect(page.getByText(/^\d+ agents?$/).or(page.getByRole("searchbox", { name: "Search agents" }))).toBeVisible();
     }

@@ -35,6 +35,12 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
       <SetPageTitle title="User Management" />
       <PageHeader icon={Users} title="User Management" description="Approve new accounts, set roles, and control who can sign in." />
 
+      {users ? (
+        <UserManagement users={users} currentUser={identity.username} initialFilter={initialFilter} />
+      ) : (
+        <FormMessage tone="error">The user database could not be read. Check the server log, then reload.</FormMessage>
+      )}
+
       <details className="rounded-xl border border-border bg-card px-4">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">What can each role do?</summary>
         <dl className="grid gap-2 pb-4 text-sm sm:grid-cols-[6rem_1fr]">
@@ -45,16 +51,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
           <dt className="font-medium">others</dt>
           <dd className="text-muted-foreground">Labels for your own use. They grant no extra access.</dd>
         </dl>
+        <p className="pb-4 text-sm text-muted-foreground">
+          This list covers password accounts. Roles of single sign-on users come from the identity provider.
+        </p>
       </details>
-      <p className="text-sm text-muted-foreground">
-        This list covers password accounts. Roles of single sign-on users come from the identity provider.
-      </p>
-
-      {users ? (
-        <UserManagement users={users} currentUser={identity.username} initialFilter={initialFilter} />
-      ) : (
-        <FormMessage tone="error">The user database could not be read. Check the server log, then reload.</FormMessage>
-      )}
 
       <details className="rounded-xl border border-border bg-card px-4">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Recent security and admin activity</summary>

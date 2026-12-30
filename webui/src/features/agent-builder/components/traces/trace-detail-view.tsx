@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { buildTraceArchitecture } from "../../lib/trace-architecture";
 import { buildTraceSequence } from "../../lib/trace-flow";
 import type { TraceDetail } from "../../lib/trace-store";
+import { summarizeTrace } from "../../lib/trace-summary";
 import { formatCount, formatDuration } from "../../lib/trace-view";
 import { ArchitectureView, SequenceView } from "./trace-diagrams";
 import { PhoneStatList } from "./phone-disclosure";
@@ -21,7 +22,9 @@ function attr(spans: { attributes: Record<string, unknown> }[], key: string): st
   return null;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a one-sentence result and the first failed step above the stats, so the reason for an error is read before the span tree.
 export function TraceDetailView({ trace }: { trace: TraceDetail }) {
+  const summary = summarizeTrace(trace.spans, trace.duration_ms);
   const root = trace.spans.find((span) => span.parent_span_id === null) ?? trace.spans[0];
   // A stored trace can have no spans; guard so the page shows "-" instead of throwing.
   const rootSpans = root ? [root] : [];
@@ -45,6 +48,14 @@ export function TraceDetailView({ trace }: { trace: TraceDetail }) {
           {errors > 0 ? <Badge variant="destructive">{errors} error{errors > 1 ? "s" : ""}</Badge> : <Badge variant="outline">OK</Badge>}
         </div>
         <p className="break-all font-mono text-[11px] text-muted-foreground">{trace.trace_id}</p>
+        <p className="text-sm">{summary.headline}</p>
+        {summary.firstFailure && (
+          <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <p className="font-medium">First failed step: <span className="font-mono text-xs break-all">{summary.firstFailure.name}</span></p>
+            <p className="break-words text-xs text-muted-foreground">{summary.firstFailure.message}</p>
+            <p className="text-xs text-muted-foreground">Open the Timeline tab to see the steps around it.</p>
+          </div>
+        )}
       </div>
 
       <PhoneStatList className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-4">
