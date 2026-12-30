@@ -86,6 +86,18 @@ test.describe("/agent-builder/setup", () => {
     await expectHealthy(page, problems);
   });
 
+  test("Build with AI opens the cards builder, with the sentence carried over on an empty list", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/agent-builder/setup");
+    // Empty list: the one-sentence form is the way in. With agents: the top-bar link.
+    const firstRun = page.getByLabel("What should your first agent do?");
+    if (await firstRun.isVisible()) await firstRun.fill("A patient maths tutor for teenagers");
+    await page.getByRole("button", { name: "Build with AI" }).or(page.getByRole("link", { name: "Build with AI" })).first().click();
+    await expect(page).toHaveURL(/\/agent-builder\/setup\/build/);
+    await expect(page.getByRole("heading", { name: "Build with AI", exact: true })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("Cancel closes the New agent form without saving", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/setup");

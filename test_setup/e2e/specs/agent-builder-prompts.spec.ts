@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/agent-builder/prompts", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e017");
+    await signIn(page, process.env.E2E_ACCOUNT ?? "e2e017");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

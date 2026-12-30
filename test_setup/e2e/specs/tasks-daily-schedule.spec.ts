@@ -31,7 +31,7 @@ async function deleteTasks(page: Page, prefix: string): Promise<void> {
 
 test.describe("/tasks/daily-schedule", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e297");
+    await signIn(page, "qa109");
   });
 
   test("the page loads and shows its heading and the three tabs", async ({ page }) => {
@@ -104,6 +104,27 @@ test.describe("/tasks/daily-schedule", () => {
     await form.getByRole("button", { name: "Add task" }).click();
     await expect(form.getByRole("alert")).toHaveText("Give the task a name.");
     await form.getByRole("button", { name: "Cancel" }).click();
+    await expectHealthy(page, problems);
+  });
+
+  test("Quick add on Today: an empty name is refused, a name adds a task and Next up shows it", async ({ page }) => {
+    const QUICK = "E2E fake quick task";
+    await deleteTasks(page, "E2E fake quick");
+    const problems = watchPage(page);
+    await page.goto("/tasks/daily-schedule");
+    await openTab(page, "Today");
+
+    const quick = page.getByRole("form", { name: "Add a task" });
+    await expect(quick).toBeVisible();
+    await quick.getByRole("button", { name: "Add task" }).click();
+    await expect(quick.getByRole("alert")).toHaveText("Give the task a name first.");
+
+    await quick.getByLabel("Task name").fill(QUICK);
+    await quick.getByRole("button", { name: "Add task" }).click();
+    await expect(quick.getByLabel("Task name")).toHaveValue("");
+    await expect(page.getByRole("button", { name: new RegExp(`^${QUICK}`) })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Saving…" })).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.locator("#next-up-heading")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

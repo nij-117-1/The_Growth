@@ -34,7 +34,7 @@ async function createTask(page: Page, baseName: string): Promise<string> {
 
 test.describe("/tasks/daily-schedule/[id]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e298");
+    await signIn(page, "qa109");
   });
 
   test("an unknown task id shows the not-found page", async ({ page }) => {

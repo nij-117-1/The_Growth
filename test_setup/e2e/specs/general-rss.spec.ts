@@ -7,7 +7,7 @@ const FAKE_FEED = { name: "Harbor Daily Test", url: "https://feeds.example.test/
 
 test.describe("/general/rss", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e096");
+    await signIn(page, "qa145");
   });
 
   test("the page loads and shows its heading and both tabs", async ({ page }) => {

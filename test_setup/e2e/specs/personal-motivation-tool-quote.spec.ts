@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/personal/motivation?tool=quote", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e261");
+    await signIn(page, "qa136");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

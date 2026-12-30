@@ -42,3 +42,10 @@ None. Uses `features/common/components/page-header` and `states.tsx` as they are
 - `/path/coach/error.tsx` (app 131) has the same `retry` prop bug. Not edited here; it belongs to another app.
 - Brand green with white text (the "Mark this done" button and the "Done" and "You are here" badges) is still under 4.5:1 (open decision from 001, `--primary`). The new "Your next step" label uses the foreground colour for this reason.
 - Fake data left in qa130: two paths named "Open a small test bakery" (one from a first, failed attempt) and some ticks.
+
+## Re-run (2026-12-30)
+- Specs: accounts e2e236 and e2e237 are not on QA, so both specs now sign in as qa130. `path-map.spec.ts` 6 of 6 and `path-map-new.spec.ts` 8 of 8 pass (14 of 14, 1 worker, no retries). The chip test that failed on sign-in before now passes.
+- `stages.test.ts`: 7 of 7 pass.
+- Tablet (768 wide, light): no sideways overflow, stage trail and side column hold. Manage cards are tall with only a title; left as is.
+- Error and loading states: read in code only. `error.tsx` passes `reset` and uses `ErrorState`; `loading.tsx` has `role="status"`. Not seen on screen.
+- Not verified: tablet dark, AI draft (dummy keys), screen reader, full keyboard walk-through.

@@ -38,7 +38,7 @@ async function clearFakeFeeds(page: Page): Promise<void> {
 
 test.describe("/general/rss/manager", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e097");
+    await signIn(page, "qa145");
     await clearFakeFeeds(page);
   });
 

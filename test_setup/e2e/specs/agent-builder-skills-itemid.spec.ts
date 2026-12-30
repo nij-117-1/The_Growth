@@ -20,7 +20,7 @@ async function createFakeSkill(page: Page, name: string, instructions: string): 
 
 test.describe("/agent-builder/skills/[itemId]", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e024");
+    await signIn(page, process.env.E2E_ACCOUNT ?? "e2e024");
   });
 
   test("an unknown skill id shows the not-found page", async ({ page }) => {
@@ -49,6 +49,9 @@ test.describe("/agent-builder/skills/[itemId]", () => {
     await expect(page.getByLabel("Instructions", { exact: true })).toHaveValue(instructions);
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name);
     await expect(page.getByRole("button", { name: "Save as new version" })).toBeDisabled();
+    // The line under the title says why Save is off, and Copy names the saved version.
+    await expect(page.getByText("No changes yet. Edit a field to save version 2.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy saved SKILL.md" })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

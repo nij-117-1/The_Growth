@@ -113,6 +113,8 @@ function Alerts({ state }: { state: State }) {
 
 function SetupSection({ state }: { state: State }) {
   const { form, busy, update } = state;
+  // Inputs stay locked until the saved draft has loaded, so typing cannot be replaced by the load.
+  const locked = busy || !state.ready;
   const missingRequired = form.subject.trim() === "" || form.goal.trim() === "";
   const { state: subjects, loaded: subjectsLoaded } = useMasterSubjects();
   const activeSubject = subjects?.subjects.find((item) => item.id === subjects.activeId);
@@ -125,6 +127,9 @@ function SetupSection({ state }: { state: State }) {
       className="space-y-4"
     >
       {state.batch ? null : <Alerts state={state} />}
+      {!state.ready && !state.loadFailed ? (
+        <p role="status" className="text-xs text-muted-foreground">Loading your saved draft…</p>
+      ) : null}
       {state.loadFailed ? (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -155,12 +160,12 @@ function SetupSection({ state }: { state: State }) {
               className="h-11 sm:h-11 md:h-8 max-md:h-11"
               placeholder="e.g. FastAPI"
               value={form.subject}
-              disabled={busy}
+              disabled={locked}
               maxLength={200}
               onChange={(event) => update("subject", event.target.value)}
             />
             {form.subject === "" && activeSubject ? (
-              <Button type="button" variant="link" className="h-11 justify-self-start px-0 text-xs md:h-6" disabled={busy} onClick={() => update("subject", activeSubject.name)}>
+              <Button type="button" variant="link" className="h-11 justify-self-start px-0 text-xs md:h-6" disabled={locked} onClick={() => update("subject", activeSubject.name)}>
                 Use my master subject: {activeSubject.name}
               </Button>
             ) : null}
@@ -171,7 +176,7 @@ function SetupSection({ state }: { state: State }) {
               id="lt-goal"
               placeholder="e.g. Build production-grade Python APIs"
               value={form.goal}
-              disabled={busy}
+              disabled={locked}
               maxLength={500}
               onChange={(event) => update("goal", event.target.value)}
             />
@@ -182,9 +187,9 @@ function SetupSection({ state }: { state: State }) {
       <Card>
         <CardContent className="space-y-4">
           <div className="grid gap-1.5">
-            <Label>Current level</Label>
-            <Select value={form.currentLevel} onValueChange={(value) => update("currentLevel", value ?? "Beginner")} disabled={busy}>
-              <SelectTrigger className="h-11 sm:h-11 w-full md:h-8 max-md:h-11">
+            <Label htmlFor="lt-level">Current level</Label>
+            <Select value={form.currentLevel} onValueChange={(value) => update("currentLevel", value ?? "Beginner")} disabled={locked}>
+              <SelectTrigger id="lt-level" className="h-11 sm:h-11 w-full md:h-8 max-md:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -206,7 +211,7 @@ function SetupSection({ state }: { state: State }) {
               max={MAX_TASKS}
               step={1}
               value={[form.count]}
-              disabled={busy}
+              disabled={locked}
               onValueChange={(value) => update("count", Array.isArray(value) ? value[0] : value)}
               aria-label="Number of tasks"
             />
@@ -218,7 +223,7 @@ function SetupSection({ state }: { state: State }) {
                 id="lt-instructions"
                 placeholder="e.g. Clean folder structure"
                 value={form.instructions}
-                disabled={busy}
+                disabled={locked}
                 maxLength={1000}
                 onChange={(event) => update("instructions", event.target.value)}
               />
@@ -229,7 +234,7 @@ function SetupSection({ state }: { state: State }) {
 
       {missingRequired ? <p className="text-xs text-muted-foreground">Add a subject and a goal to generate tasks.</p> : null}
       <p className="text-xs text-muted-foreground">AI writes these tasks. Your subject, goal, level and instructions are sent to an AI model to create them.</p>
-      <Button type="submit" className="h-11 sm:h-11 w-full md:h-9" disabled={busy || !state.ready || missingRequired}>
+      <Button type="submit" className="h-11 sm:h-11 w-full md:h-9" disabled={locked || missingRequired}>
         {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
         {busy ? "Generating tasks…" : "Generate tasks"}
       </Button>

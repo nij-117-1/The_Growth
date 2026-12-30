@@ -24,7 +24,7 @@ test.describe("/learn/tasks?tool=guide", () => {
 
   test("the form shows its fields with the curated defaults", async ({ page }) => {
     await page.goto(ROUTE);
-    await expect(page.getByLabel("Subject")).toBeVisible();
+    await expect(page.getByLabel("Subject", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Your Goal")).toBeVisible();
     await expect(page.getByText("Intermediate", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("3 tasks", { exact: true })).toBeVisible();
@@ -44,16 +44,16 @@ test.describe("/learn/tasks?tool=guide", () => {
 
   test("typed entries are kept as a local draft after a reload", async ({ page }) => {
     await page.goto(ROUTE);
-    await page.getByLabel("Subject").fill(SUBJECT);
+    await page.getByLabel("Subject", { exact: true }).fill(SUBJECT);
     await page.getByLabel("Your Goal").fill(GOAL);
-    await expect(page.getByLabel("Subject")).toHaveValue(SUBJECT);
+    await expect(page.getByLabel("Subject", { exact: true })).toHaveValue(SUBJECT);
     // The draft is written 300 ms after the last keystroke. Wait for the stored copy before reloading.
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem("learning.guides.task.v1") ?? ""), { timeout: 10_000 })
       .toContain(GOAL);
 
     await page.reload();
-    await expect(page.getByLabel("Subject")).toHaveValue(SUBJECT, { timeout: 15_000 });
+    await expect(page.getByLabel("Subject", { exact: true })).toHaveValue(SUBJECT, { timeout: 15_000 });
     await expect(page.getByLabel("Your Goal")).toHaveValue(GOAL);
   });
 
@@ -63,6 +63,6 @@ test.describe("/learn/tasks?tool=guide", () => {
     await page.getByRole("tab", { name: "Task Guide" }).click();
     await expect(page).toHaveURL(/tool=guide/);
     await expect(page.getByRole("tab", { name: "Task Guide" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByLabel("Subject")).toBeVisible();
+    await expect(page.getByLabel("Subject", { exact: true })).toBeVisible();
   });
 });

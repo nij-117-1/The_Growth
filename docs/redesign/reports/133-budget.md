@@ -38,3 +38,9 @@ Unchanged: server actions, stored data format (`money.budget`), saved-activity c
 ## Open decision for the owner
 - Copy last month copies the amounts as well as the names. If you want only names, it is a one-line change.
 - "Left" with a negative value shows a minus sign and a red colour. This follows the existing warning text.
+
+## Re-run (2026-12-30)
+- Spec now signs in as qa133, because e244 is not on the QA server. One expectation was wrong: the delete confirm names the month ("March 2031"), not the field value "2031-03". Fixed in the spec. Two runs: 6 of 6 passed both times.
+- Unit tests: budget.test.ts 10 of 10. `npx tsc --noEmit -p .` exits 0.
+- Contrast, measured from the light tokens: muted text on the card is 5.10:1, on the background 4.85:1, and on a full `bg-muted` 3.59:1, which fails 4.5:1. Do not put muted text on a full `bg-muted`.
+- Not verified: keyboard-only and screen reader walk-through, and very long saved-month lists.

@@ -43,3 +43,10 @@ None.
 ## Open decisions for the owner
 - Whether the phone top row should become a compact icon button beside the view tabs.
 - The brand primary green behind white text (see 001-foundation) also affects the new "See tomorrow" link colour on the card, which uses `text-primary` on the background, not white text. It should be checked when the contrast decision is made.
+
+## Re-run (2026-12-30)
+- Spec `tasks.spec.ts`: 6 of 6 pass on QA (1 worker). Its account e2e295 is not on QA, so it now signs in as qa108.
+- Changed: Completed empty state now gives a next step ("Nothing finished yet. Tick off a task and it lands here as proof of progress."). Screenshots: dark, phone.
+- Filled states checked on qa108 (fake tasks added by script): Inbox (1366 light), Upcoming with Tomorrow and dated groups (1366 light), Inbox (390 light), Completed with a ticked task (390 dark), task editor (390 light). No sideways overflow, no console errors.
+- Not verified: tablet, keyboard and screen reader walk-through, contrast of the Saved button and the Write tab (brand green and blue with white text), Projects and Labels screen on screen.
+- Env: Playwright 1.66 wants chromium_headless_shell-1260, only 1200 is installed. I linked 1260 to the 1200 build in ~/.cache (outside the repo).

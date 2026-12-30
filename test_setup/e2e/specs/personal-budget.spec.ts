@@ -39,7 +39,8 @@ async function openSheet(page: import("@playwright/test").Page, month: string): 
 
 test.describe("/personal/budget", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e244");
+    // qa133 is the QA fake account for this app (the shared e2e244 is not on the QA server).
+    await signIn(page, "qa133");
   });
 
   test("the page loads and shows its heading and money tabs", async ({ page }) => {
@@ -99,8 +100,9 @@ test.describe("/personal/budget", () => {
     // Deleting needs two taps.
     const deleteButton = page.getByRole("button", { name: "Delete this month" });
     await deleteButton.click();
-    await expect(page.getByRole("button", { name: `Tap again to delete the sheet for ${TEST_MONTH}` })).toBeVisible();
-    await page.getByRole("button", { name: `Tap again to delete the sheet for ${TEST_MONTH}` }).click();
+    // The confirm label uses the month's name ("March 2031"), not the 2031-03 value in the field.
+    await expect(page.getByRole("button", { name: "Tap again to delete the sheet for March 2031" })).toBeVisible();
+    await page.getByRole("button", { name: "Tap again to delete the sheet for March 2031" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Deleted." })).toBeVisible({ timeout: 45_000 });
     await expectHealthy(page, problems);
   });

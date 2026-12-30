@@ -7,11 +7,18 @@
 
 export type StatusTone = "on" | "off" | "attention";
 
+/** A next step the admin can take from this line. */
+export interface StatusAction {
+  label: string;
+  href: string;
+}
+
 export interface StatusItem {
   label: string;
   value: string;
   detail?: string;
   tone: StatusTone;
+  action?: StatusAction;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -57,12 +64,17 @@ export function sharedKeyStatus(view: { modelName: string; hasApiKey: boolean; u
 export function modelUsageStatus(view: { modelName: string; hasApiKey: boolean }): StatusItem {
   const label = "Model usage";
   if (!view.hasApiKey) {
-    return { label, value: "No shared key", detail: "Each user brings their own key.", tone: "off" };
+    return {
+      label,
+      value: "No shared key",
+      detail: "Each user brings their own key. Add one to cover users without a key.",
+      tone: "off",
+    };
   }
   return {
     label,
     value: view.modelName || "Shared key",
-    detail: "The provider behind this key bills the usage. Change it in System Settings.",
+    detail: "The provider behind this key bills the usage.",
     tone: "on",
   };
 }
@@ -81,4 +93,28 @@ export function countAccounts(users: ReadonlyArray<{ status: string }>): Account
     else if (user.status === "inactive") counts.inactive += 1;
   }
   return counts;
+}
+
+/**
+ * Seats in use. When accounts wait for approval, the line links to that queue,
+ * because approving them is the next step that changes the seat count.
+ * `null` means the user list could not be loaded.
+ */
+export function seatsStatus(counts: AccountCounts | null): StatusItem {
+  const label = "Seats in use";
+  if (!counts) {
+    return { label, value: "Could not load", detail: "Try again in a moment.", tone: "attention" };
+  }
+  const detail = `${counts.pending} waiting for approval, ${counts.inactive} inactive.`;
+  if (counts.pending > 0) {
+    const waiting = counts.pending === 1 ? "1 account" : `${counts.pending} accounts`;
+    return {
+      label,
+      value: `${counts.active} active`,
+      detail,
+      tone: "on",
+      action: { label: `Review ${waiting} waiting`, href: "/admin/users?status=pending" },
+    };
+  }
+  return { label, value: `${counts.active} active`, detail, tone: "on" };
 }

@@ -46,7 +46,8 @@ export function PageAdminList({
 }: PageAdminListProps) {
   if (isLoading && pages.length === 0) {
     return (
-      <div role="status" className="space-y-4">
+      <div className="space-y-4" aria-busy="true">
+        {/* The count line above is the live status; this block only shows the placeholders. */}
         <span className="sr-only">Loading pages...</span>
         {[0, 1, 2].map((i) => (
           <div

@@ -224,7 +224,7 @@ export function PageForm({ initialData, onSubmit, onCancel }: PageFormProps) {
               onClick={addTag}
               disabled={!tagInput.trim()}
               aria-label="Add tag"
-              className="h-11 px-4 lg:hidden"
+              className="h-11 px-4 sm:h-9"
             >
               Add
             </Button>

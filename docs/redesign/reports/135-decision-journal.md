@@ -49,3 +49,10 @@ None. `features/gym/progress/components/ConfirmButton.tsx` is reused as is. `fea
 - Should a check date be allowed in the past? It is blocked now (the date field has min today), so a decision made late cannot be recorded as due. Changing that is a small behaviour change.
 - The calibration threshold is 3 checked decisions and "very sure" means 90% or more. Both are guesses; say if you want different numbers.
 - The shared e2e account keeps accumulating test decisions from every spec run. The spec now uses unique text, but the count still grows.
+
+## Re-run (2026-12-30)
+- Spec now signs in as qa135, because e246 is not on the QA server. Empty account: 6 of 6 passed, so the empty-state and example tests ran. Second run: 4 passed, 2 skipped as designed (data exists).
+- Unit tests: sections 4 of 4, decisions 1 of 1, decisions-states 4 of 4. `npx tsc --noEmit -p .` exits 0.
+- Contrast: muted text on the card is 5.10:1 (light). Primary buttons have the same white-on-green issue as 132 (3.05:1).
+- qa135 now keeps the fake decisions the spec saves.
+- Not verified: keyboard, screen reader, error state, 320px phone, and `actions.test.ts` (server-only).

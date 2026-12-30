@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, RefreshCw, Search, FilterX } from "lucide-react";
+import { toast } from "sonner";
 import { createPage, updatePage, deletePage, PageFormData, getPages } from "../actions/page-actions";
 import { usePageFilters } from "../hooks/usePageFilters";
 
@@ -82,12 +83,14 @@ export function AdminContainer() {
   };
 
   const handleDelete = async (id: string) => {
+    const title = pages.find(p => p.id === id)?.title ?? "page";
     setDeletingId(id);
     setActionError(null);
     try {
       const result = await deletePage(id);
       if (result.success) {
         setPages(prev => prev.filter(p => p.id !== id));
+        toast.success(`Deleted ${title}`);
       } else {
         setActionError(result.error ?? "Could not delete the page. Try again.");
         await loadPages();
@@ -175,7 +178,12 @@ export function AdminContainer() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         page={editingPage}
-        onSubmit={(data) => handleAction(editingPage ? updatePage : createPage, data)}
+        onSubmit={async (data) => {
+          const editing = editingPage !== null;
+          const result = await handleAction(editing ? updatePage : createPage, data);
+          if (result.success) toast.success(editing ? `Saved ${data.title}` : `Created ${data.title}`);
+          return result;
+        }}
         mode={editingPage ? "edit" : "create"}
       />
     </div>

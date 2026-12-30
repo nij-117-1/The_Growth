@@ -274,7 +274,7 @@ export function RssViewerPage() {
                       type="button"
                       variant={unreadOnly ? "secondary" : "ghost"}
                       size="sm"
-                      className="h-11 sm:h-8"
+                      className="h-11 sm:h-8 focus-visible:ring-ring"
                       aria-pressed={unreadOnly}
                       onClick={() => setUnreadOnly((value) => !value)}
                       disabled={!readReady}
@@ -285,7 +285,7 @@ export function RssViewerPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-11 sm:h-8"
+                      className="h-11 sm:h-8 focus-visible:ring-ring"
                       onClick={markAllRead}
                       disabled={unreadTotal === 0}
                     >

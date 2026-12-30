@@ -27,7 +27,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
       console.error(`[ADMIN] Could not list users (${getUserDbType()}):`, error);
       return null;
     }),
-    getAuditLog(),
+    getAuditLog().catch((error) => {
+      console.error("[ADMIN] Could not read the audit log:", error);
+      return null;
+    }),
   ]);
 
   return (
@@ -58,7 +61,9 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
 
       <details className="rounded-xl border border-border bg-card px-4">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Recent security and admin activity</summary>
-        {audit.length === 0 ? (
+        {audit === null ? (
+          <p role="alert" className="pb-4 text-sm text-destructive">The activity log could not be read. Check the server log, then reload.</p>
+        ) : audit.length === 0 ? (
           <p className="pb-4 text-sm text-muted-foreground">Nothing recorded yet.</p>
         ) : (
           <ul className="divide-y divide-border pb-2 text-sm">

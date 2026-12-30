@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { relativeTime } from "@/lib/utils";
 import { deletePersonalAgent, duplicatePersonalAgent, setDefaultAgent } from "../../actions/personal-actions";
 import type { PersonalAgent } from "../../lib/personal-model";
 import { ChatButton } from "../chat-button";
@@ -18,7 +19,18 @@ const ICON = "size-8";
 
 type Action = () => Promise<{ ok: true } | { ok: false; error: string }>;
 
-export function PersonalCard({ agent, isDefault, onEdit }: { agent: PersonalAgent; isDefault: boolean; onEdit: () => void }) {
+export function PersonalCard({
+  agent,
+  isDefault,
+  lastChatAt,
+  onEdit,
+}: {
+  agent: PersonalAgent;
+  isDefault: boolean;
+  /** When the user last chatted with this agent, or null. */
+  lastChatAt: string | null;
+  onEdit: () => void;
+}) {
   const [pending, startTransition] = useTransition();
   // Phones keep delete in the menu. The first tap arms it, the second deletes.
   const [armed, setArmed] = useState(false);
@@ -48,7 +60,8 @@ export function PersonalCard({ agent, isDefault, onEdit }: { agent: PersonalAgen
         </h2>
         <p className="line-clamp-2 text-sm text-muted-foreground">{agent.description || agent.systemPrompt || "No instructions."}</p>
       </div>
-      <div className="mt-auto flex items-center gap-1 border-t pt-3">
+      <p className="mt-auto text-xs text-muted-foreground">{lastChatAt ? `You chatted ${relativeTime(lastChatAt)}` : "You have not chatted with it yet"}</p>
+      <div className="flex items-center gap-1 border-t pt-3">
         <ChatButton agentId={agent.id} name={agent.name} variant="outline" className="h-11 flex-1 md:mr-auto md:h-8 md:flex-none" />
         <SkillsButton agentId={agent.id} name={agent.name} />
         <Button variant="outline" className="h-11 md:h-8" onClick={onEdit} aria-label={`Edit ${agent.name}`}>

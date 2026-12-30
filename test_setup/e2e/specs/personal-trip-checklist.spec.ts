@@ -24,7 +24,8 @@ async function clearTrip(page: Page): Promise<void> {
 
 test.describe("/personal/trip-checklist", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e268");
+    // qa132 is the QA fake account for this app (the shared e2e268 is not on the QA server).
+    await signIn(page, "qa132");
   });
 
   test("the page loads and shows its heading, the progress line and the five sections", async ({ page }) => {

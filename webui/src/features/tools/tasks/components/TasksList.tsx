@@ -33,7 +33,7 @@ const EMPTY_TEXT: Record<TaskView, string> = {
   inbox: "Your inbox is clear. Add a task to get started.",
   today: "Nothing due today. Enjoy the free time.",
   upcoming: "No upcoming tasks. Give a task a date to see it here.",
-  completed: "Completed tasks will show up here.",
+  completed: "Nothing finished yet. Tick off a task and it lands here as proof of progress.",
 };
 
 interface TasksListProps {

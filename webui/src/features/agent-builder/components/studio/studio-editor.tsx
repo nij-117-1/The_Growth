@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import {
   changedFields,
   latestVersion,
+  saveSummary,
   studioExportText,
   type StudioBody,
   type StudioField,
@@ -56,7 +57,8 @@ interface StudioEditorProps {
 export function StudioEditor({ itemLabel, basePath, fields, item, actions, exportAs }: StudioEditorProps) {
   const router = useRouter();
   const current = latestVersion(item);
-  const copyLabel = exportAs === "skill" ? "Copy SKILL.md" : "Copy saved text";
+  // Copy always takes the saved version, never the unsaved edits, so the label says so.
+  const copyLabel = exportAs === "skill" ? "Copy saved SKILL.md" : "Copy saved text";
   const [values, setValues] = useState<StudioBody>(current.body);
   const [note, setNote] = useState("");
   const [viewing, setViewing] = useState<number | null>(null);
@@ -108,7 +110,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions, expor
   async function copySaved() {
     try {
       await navigator.clipboard.writeText(studioExportText(exportAs, current.body));
-      toast.success("Copied");
+      toast.success("Copied the saved version");
     } catch {
       toast.error("Could not copy here. Select the text in the field and copy it yourself.");
     }
@@ -149,7 +151,7 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions, expor
             <CardTitle className="max-md:sr-only">Edit</CardTitle>
             <CardDescription>
               {changed && <span role="status" className="mr-1 font-medium text-foreground">Unsaved changes.</span>}
-              Saving adds version {item.versions.length + 1}. Earlier versions stay in the history.
+              {saveSummary(changed, item.versions.length + 1)}
             </CardDescription>
             <CardAction>
               <Button type="button" variant="outline" className="h-11 md:h-8" onClick={copySaved}>
@@ -202,9 +204,10 @@ export function StudioEditor({ itemLabel, basePath, fields, item, actions, expor
                 </div>
                 <div className="flex flex-col max-md:sticky max-md:bottom-0 max-md:z-10 max-md:border-t max-md:bg-background max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <Button type="submit" className="h-11 md:h-8" disabled={pending || !changed}>
-                    {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
+                    {pending ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save aria-hidden="true" />}
                     Save as new version
                   </Button>
+                  <span role="status" className="sr-only">{pending ? "Saving" : ""}</span>
                 </div>
               </div>
             </form>

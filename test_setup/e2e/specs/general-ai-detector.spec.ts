@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/general/ai-detector", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e091");
+    await signIn(page, "qa144");
   });
 
   test("the page loads, shows its heading and the empty state", async ({ page }) => {

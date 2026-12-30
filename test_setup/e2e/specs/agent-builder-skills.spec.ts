@@ -13,7 +13,7 @@ async function openNewSkillForm(page: Page): Promise<void> {
 
 test.describe("/agent-builder/skills", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e023");
+    await signIn(page, process.env.E2E_ACCOUNT ?? "e2e023");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

@@ -1,15 +1,22 @@
 /**
  * Tests for the RSS feed store: each user's feed list is kept apart from every other user's,
  * a missing file reads as an empty list, damaged data is never overwritten, and invalid
- * entries are dropped. Uses the temporary DATA_DIR set by the test runner. Run from webui/ with:
- *   node /tmp/opencode/run-test.cjs src/features/utilities/rss/lib/store.test.ts
+ * entries are dropped. Each run uses its own folder under the system temp folder (USER_DATA_DIR),
+ * so no real data folder is written. Run from webui/ with the plain command (see webui/AGENTS.md),
+ * which needs the shared jiti alias set on the command line; see the 145 report.
  */
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { promises as fs } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { writeUserData } from "@/features/user-data/lib/user-data-store";
 import type { RssFeedConfig } from "../types";
 import { readFeeds, updateFeeds } from "./store";
+
+const sandbox = mkdtempSync(path.join(tmpdir(), "rss-store-test-"));
+process.env.USER_DATA_DIR = path.join(sandbox, "user-data");
+after(() => rmSync(sandbox, { recursive: true, force: true }));
 
 const ALICE = "alice-example";
 const BOB = "bob-example";
@@ -90,8 +97,7 @@ test("usernames that could escape the user folder are rejected", async () => {
 });
 
 test("the feed list is stored under the user's own folder, not in a shared file", async () => {
-  const dataDir = process.env.DATA_DIR ?? "";
-  const userFile = `${dataDir}/user-data/${ALICE}/rss-feeds.json`;
-  const text = await fs.readFile(userFile, "utf8");
-  assert.equal(JSON.parse(text).length, 2);
+  const userFile = path.join(sandbox, "user-data", ALICE, "rss-feeds.json");
+  const saved = JSON.parse(readFileSync(userFile, "utf8"));
+  assert.equal(saved.length, 2);
 });

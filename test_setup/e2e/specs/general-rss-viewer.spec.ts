@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/general/rss/viewer", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e098");
+    await signIn(page, "qa145");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

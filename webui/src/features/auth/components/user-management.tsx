@@ -177,7 +177,7 @@ export function UserManagement({ users, currentUser, initialFilter }: UserManage
                       {user.lastLoginAt ? `Last sign-in ${date(user.lastLoginAt)}` : `Created ${date(user.createdAt)}`}
                     </p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2 max-sm:contents sm:flex-row sm:items-center">
+                  <div className="flex shrink-0 flex-col items-end gap-2 max-sm:contents sm:w-32 sm:flex-row sm:items-center sm:justify-end">
                     {user.status === 'pending' && (
                       <Button onClick={() => setOpen({ kind: 'activate', user })} disabled={pending} className="h-11 max-sm:col-span-2 sm:h-8 max-lg:pointer-coarse:h-11">Approve</Button>
                     )}

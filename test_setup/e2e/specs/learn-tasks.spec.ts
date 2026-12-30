@@ -23,12 +23,19 @@ async function ensureActiveSubject(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Learn", level: 1 })).toBeVisible();
   let card = page.getByRole("listitem").filter({ hasText: SUBJECT });
   if ((await card.count()) === 0) {
-    await page.locator("#main-content").getByRole("button", { name: "Add subject" }).click();
-    await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
+    // The button is server-rendered before React attaches its handler. A click that lands too early does
+    // nothing, so wait for the page to settle and retry the click until the dialog opens.
+    await page.waitForLoadState("networkidle");
+    const addButton = page.locator("#main-content").getByRole("button", { name: "Add subject" });
+    const dialogHeading = page.getByRole("heading", { name: "Add master subject" });
+    await expect(async () => {
+      await addButton.click();
+      await expect(dialogHeading).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
     await page.getByLabel("Name").fill(SUBJECT);
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
-    await page.getByRole("button", { name: "Skip and add" }).click();
+    await page.getByRole("button", { name: "Skip and add", exact: true }).click();
     card = page.getByRole("listitem").filter({ hasText: SUBJECT });
     await expect(card.getByRole("heading", { name: SUBJECT })).toBeVisible();
   }

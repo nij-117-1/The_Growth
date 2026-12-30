@@ -42,7 +42,7 @@ function savedDraft(form: Record<string, unknown>, result: unknown) {
 
 test.describe("/personal/motivation", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e258");
+    await signIn(page, "qa136");
   });
 
   test("the page loads and shows its heading and both tabs", async ({ page }) => {
@@ -179,6 +179,8 @@ test.describe("/personal/motivation", () => {
     });
 
     await page.goto(ROUTE);
+    // Wait for the seeded history to load before opening it (it is read after hydration).
+    await expect(page.getByText("1 saved", { exact: true })).toBeVisible();
     await page.getByText("Quote history").click();
     await page.getByRole("button", { name: "Clear history (keep favourites)" }).click();
     await expect(page.getByText("Clear 1 unstarred result? 0 favourites stay.")).toBeVisible();

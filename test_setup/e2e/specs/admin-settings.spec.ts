@@ -46,6 +46,16 @@ test.describe("/admin/settings", () => {
     await expectHealthy(page, problems);
   });
 
+  test("Live now lines jump to their editors", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/admin/settings");
+    await expect(page.getByRole("link", { name: "Edit announcement" })).toHaveAttribute("href", "#announcement-section");
+    await expect(page.getByRole("link", { name: "Edit shared AI key" })).toHaveAttribute("href", "#shared-ai");
+    await page.getByRole("link", { name: "Edit shared AI key" }).click();
+    await expect(page.locator("#shared-ai")).toBeInViewport();
+    await expectHealthy(page, problems);
+  });
+
   test("the shared AI key form shows its fields and a Save button, with no key saved yet", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/admin/settings");

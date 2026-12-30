@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/path/map", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e236");
+    await signIn(page, "qa130");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

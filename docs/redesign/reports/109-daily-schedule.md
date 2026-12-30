@@ -43,3 +43,9 @@ Goal: tick off today's tasks in order, add a task without losing the day's view,
 - The detail page has no Edit, Archive or Pause. Those are on Manage only. Suggest adding them there.
 - "Next up" picks a weekly task (Exercise, 7:00 AM) when its time is earliest. Keep, or prefer daily tasks?
 - The desktop rail holds only Quick add. It could also hold a short "all-done day streak" (already computed on Dashboard).
+
+## Re-run (2026-12-30)
+- Specs: account e2e297 and e2e298 are not on QA, so both specs now sign in as qa109. `tasks-daily-schedule-id.spec.ts`: 4 of 4 pass. `tasks-daily-schedule.spec.ts`: 8 of 8 pass (full file, final run).
+- Added one spec test: Quick add on Today. Empty name is refused ("Give the task a name first."), a name adds a task, the name clears, and the Next up heading shows.
+- Screenshots (qa109, dark, 390): Today with Next up, Quick add and task list; detail page with the five stat cards (the fifth spans two columns). No sideways overflow, no console errors.
+- Not verified: clicking "Log N" in Next up, detail page at 1366 dark, keyboard and screen reader, Dashboard and Manage (unchanged).

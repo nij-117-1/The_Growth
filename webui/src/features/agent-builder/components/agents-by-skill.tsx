@@ -63,16 +63,15 @@ export function AgentsBySkill({ skillId, agents }: { skillId: string; agents: Sk
       />
       {visible.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
-          <p>No agent matches{query.trim() ? ` "${query.trim()}"` : ""} with this filter.</p>
+          <p>No agent matches{query.trim() ? ` "${query.trim()}"` : ""}{filter === "all" ? "." : " with this filter."}</p>
           <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => { setQuery(""); setFilter("all"); }}>
             Show all agents
           </Button>
         </div>
       )}
       {visible.length > 0 && (
-      <ul className="divide-y rounded-xl border bg-card">
-        {visible.map((agent) => {
-          return (
+        <ul className="divide-y rounded-xl border bg-card">
+          {visible.map((agent) => (
             <li key={agent.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
               <div className="min-w-0 flex-1 basis-56">
                 <p className="flex flex-wrap items-center gap-1.5">
@@ -88,9 +87,8 @@ export function AgentsBySkill({ skillId, agents }: { skillId: string; agents: Sk
               </label>
               <div className="w-24">{agent.on && <ChatButton agentId={agent.id} name={agent.name} skillId={skillId} variant="outline" className="h-11 w-full md:h-8" />}</div>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
       )}
     </section>
   );

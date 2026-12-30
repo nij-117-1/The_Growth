@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/tasks", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e295");
+    await signIn(page, "qa108");
   });
 
   test("the page loads, shows the task views and the tools", async ({ page }) => {

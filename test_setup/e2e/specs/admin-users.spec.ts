@@ -2,9 +2,12 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
+// A fake admin account. Set E2E_ADMIN_ACCOUNT to use another one (for example a QA account with the admin role).
+const ADMIN = process.env.E2E_ADMIN_ACCOUNT ?? "e2e007a";
+
 test.describe("/admin/users", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e007a");
+    await signIn(page, ADMIN);
   });
 
   test("the page loads and shows its heading", async ({ page }) => {
@@ -36,9 +39,9 @@ test.describe("/admin/users", () => {
     await page.goto("/admin/users");
     const search = page.getByRole("searchbox", { name: "Search users" });
 
-    await search.fill("e2e007a");
+    await search.fill(ADMIN);
     await expect(page.getByText("(you)")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Actions for e2e007a" })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Actions for ${ADMIN}`, exact: true })).toBeVisible();
 
     await search.fill("no-such-fake-user-zz");
     await expect(page.getByText("No users match.")).toBeVisible();
@@ -50,8 +53,8 @@ test.describe("/admin/users", () => {
   test("your own row has no reset or deactivate actions", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/admin/users");
-    await page.getByRole("searchbox", { name: "Search users" }).fill("e2e007a");
-    await page.getByRole("button", { name: "Actions for e2e007a" }).click();
+    await page.getByRole("searchbox", { name: "Search users" }).fill(ADMIN);
+    await page.getByRole("button", { name: `Actions for ${ADMIN}`, exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Edit roles" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Reset password" })).toHaveCount(0);
     await expect(page.getByRole("menuitem", { name: "Deactivate" })).toHaveCount(0);

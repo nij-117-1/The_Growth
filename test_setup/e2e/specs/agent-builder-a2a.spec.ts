@@ -29,10 +29,13 @@ test.describe("/agent-builder/a2a", () => {
     await page.goto("/agent-builder/a2a");
     const emptyText = page.getByText("None yet. An administrator adds remote agents.");
     const emptyNext = page.getByRole("link", { name: "Chat with your agents" });
-    const chatLinks = page.getByRole("link", { name: "Chat" });
+    const chatLinks = page.getByRole("link", { name: "Chat", exact: true });
     // Either the empty state (with its next step) is shown, or agents are listed with Chat links. Both are valid.
     await expect(emptyText.or(chatLinks.first())).toBeVisible();
-    if (await emptyText.isVisible()) await expect(emptyNext).toBeVisible();
+    if (await emptyText.isVisible()) {
+      await expect(emptyNext).toBeVisible();
+      await expect(page.getByText("publishes its card at", { exact: false })).toBeVisible();
+    }
     await expectHealthy(page, problems);
   });
 
@@ -49,7 +52,7 @@ test.describe("/agent-builder/a2a", () => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/a2a");
     await expect(page.getByText("Connected agents", { exact: true })).toBeVisible();
-    const chatLinks = page.getByRole("link", { name: "Chat" });
+    const chatLinks = page.getByRole("link", { name: "Chat", exact: true });
     const count = await chatLinks.count();
     test.skip(count === 0, "no remote agents are connected for this account");
     const href = await chatLinks.first().getAttribute("href");

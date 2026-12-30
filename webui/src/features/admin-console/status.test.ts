@@ -1,7 +1,7 @@
 // src/features/admin-console/status.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { announcementStatus, countAccounts, formatStamp, modelUsageStatus, sharedKeyStatus } from "./status";
+import { announcementStatus, countAccounts, formatStamp, modelUsageStatus, seatsStatus, sharedKeyStatus } from "./status";
 
 test("formatStamp prints a UTC calendar date and rejects bad input", () => {
   assert.equal(formatStamp("2026-01-12T23:30:00.000Z"), "12 Jan 2026");
@@ -57,4 +57,25 @@ test("countAccounts counts each known status and ignores unknown ones", () => {
 
 test("countAccounts returns zeros for an empty list", () => {
   assert.deepEqual(countAccounts([]), { active: 0, pending: 0, inactive: 0 });
+});
+
+test("seatsStatus links to the pending queue when accounts wait for approval", () => {
+  const item = seatsStatus({ active: 163, pending: 1, inactive: 0 });
+  assert.equal(item.value, "163 active");
+  assert.equal(item.action?.href, "/admin/users?status=pending");
+  assert.equal(item.action?.label, "Review 1 account waiting");
+  const many = seatsStatus({ active: 5, pending: 3, inactive: 0 });
+  assert.equal(many.action?.label, "Review 3 accounts waiting");
+});
+
+test("seatsStatus has no action when nothing waits and says so when counts failed", () => {
+  assert.equal(seatsStatus({ active: 2, pending: 0, inactive: 1 }).action, undefined);
+  const failed = seatsStatus(null);
+  assert.equal(failed.value, "Could not load");
+  assert.equal(failed.tone, "attention");
+});
+
+test("modelUsageStatus adds no second link, the page footer already leads to System Settings", () => {
+  assert.equal(modelUsageStatus({ modelName: "", hasApiKey: false }).action, undefined);
+  assert.equal(modelUsageStatus({ modelName: "gpt-4o-mini", hasApiKey: true }).action, undefined);
 });

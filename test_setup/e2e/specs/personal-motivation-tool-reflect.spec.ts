@@ -12,7 +12,7 @@ const FAKE_SHIFT = "E2E fake perspective: progress counts even when it is slow."
 
 test.describe("/personal/motivation?tool=reflect", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e262");
+    await signIn(page, "qa136");
   });
 
   test("the page loads with the Reflect tab selected and its heading", async ({ page }) => {

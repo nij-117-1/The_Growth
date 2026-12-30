@@ -70,6 +70,33 @@ test.describe("/agent-builder/prebuilt", () => {
     await expectHealthy(page, problems);
   });
 
+  test("search narrows the list, and an empty search offers to show all again", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/agent-builder/prebuilt");
+    const search = page.getByRole("searchbox", { name: "Search prebuilt agents" });
+    await search.fill("quiz");
+    await expect(page.getByRole("heading", { name: "Quiz Master", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Researcher", exact: true })).toHaveCount(0);
+    await search.fill("zz-no-such-agent");
+    await expect(page.getByText(/No prebuilt agent matches/)).toBeVisible();
+    await page.getByRole("button", { name: "Show all agents" }).click();
+    await expect(page.getByRole("heading", { name: "Researcher", exact: true })).toBeVisible();
+    await expect(page.getByText(/^Showing \d+ of \d+$/)).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("each card folds its features into a disclosure that shows how many are on", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/agent-builder/prebuilt");
+    const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Tutor", exact: true }) });
+    const disclosure = card.locator("summary", { hasText: "Features" });
+    await expect(disclosure).toContainText(/\d of 7 on/);
+    await expect(card.getByText("Canvas", { exact: true })).toBeHidden();
+    await disclosure.click();
+    await expect(card.getByText("Canvas", { exact: true })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("each enabled agent offers a Chat button; no prompt is sent to a model", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/prebuilt");

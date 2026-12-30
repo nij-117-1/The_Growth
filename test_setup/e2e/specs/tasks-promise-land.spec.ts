@@ -33,7 +33,7 @@ async function deleteItem(page: Page, text: string) {
 
 test.describe("/tasks/promise-land", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e301");
+    await signIn(page, "qa129");
   });
 
   test("the page loads with its heading, the add form and the draw panel", async ({ page }) => {

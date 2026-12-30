@@ -3,12 +3,14 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 const ROUTE = "/admin/pages";
+// A fake admin account. Set E2E_ADMIN_ACCOUNT to use another one (for example a QA account with the admin role).
+const ADMIN = process.env.E2E_ADMIN_ACCOUNT ?? "e2e005a";
 // Unique fake title so the test never touches real or older data.
 const FAKE_TITLE = `E2E Fake Page ${Date.now()}`;
 
 test.describe("/admin/pages", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e005a");
+    await signIn(page, ADMIN);
   });
 
   test("the page loads and shows its heading and toolbar", async ({ page }) => {

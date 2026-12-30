@@ -44,6 +44,8 @@ export interface AgentActivity {
 interface AgentsManagerProps {
   agents: PublicAgent[];
   activity: Record<string, AgentActivity>;
+  /** The signed-in user's last chat time for each of their own agents (null when none). */
+  personalChats: Record<string, string | null>;
   /** Only administrators create, edit, duplicate, delete, and see traces of shared agents. */
   isAdmin: boolean;
   personal: PersonalAgent[];
@@ -75,8 +77,8 @@ function abilities(agent: PublicAgent): string[] {
   ].filter(Boolean);
 }
 
-// Adopted design (design-lab, 2026-12-30). Differs on purpose: with no agents, the first step is one sentence that opens the builder with the idea filled in, plus a worked example, instead of a three-step explainer and four buttons. Phone bar and list layout are unchanged.
-export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgentId, editId, view }: AgentsManagerProps) {
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: with no agents, the first step is one sentence that opens the builder with the idea filled in, plus a worked example, instead of a three-step explainer and four buttons. Build with AI is the one primary action (the others are outline), and the phone create bar is a two-column grid with Build with AI across the top.
+export function AgentsManager({ agents, activity, personalChats, isAdmin, personal, defaultAgentId, editId, view }: AgentsManagerProps) {
   const router = useRouter();
   const [editing, setEditing] = useState<PersonalAgent | "new" | null>(() => personal.find((agent) => agent.id === editId) ?? null);
   const [startAsPersona, setStartAsPersona] = useState(false);
@@ -120,7 +122,7 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
   const newAgentButton = isAdmin ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="h-11 flex-1 md:h-9 md:flex-none">
+        <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none">
           <Plus aria-hidden="true" />
           New agent
         </Button>
@@ -135,14 +137,15 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
       </DropdownMenuContent>
     </DropdownMenu>
   ) : (
-    <Button className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setEditing("new")}>
+    <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setEditing("new")}>
       <Plus aria-hidden="true" />
       New agent
     </Button>
   );
+  // One primary action: Build with AI is the way in. Writing an agent by hand is the outline choice.
   const createButtons = (
     <>
-      <Button asChild variant="secondary" className="h-11 flex-1 md:h-9 md:flex-none">
+      <Button asChild className="h-11 max-md:col-span-2 md:h-9 md:flex-none">
         <Link href="/agent-builder/setup/build">
           <Sparkles aria-hidden="true" />
           Build with AI
@@ -238,7 +241,8 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
 
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Or set one up by hand:</p>
-          <div className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch">
+          {/* Grid rows on phones: each button keeps its 44px height instead of squashing in a column flex. */}
+          <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
             {personaButton}
             {newAgentButton}
           </div>
@@ -291,13 +295,13 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
                 className="h-9 md:h-7"
                 onClick={() => setFilter(option.value)}
               >
-                {option.label} <span className="text-muted-foreground">{count}</span>
+                {option.label} <span className={filter === option.value ? undefined : "text-muted-foreground"}>{count}</span>
               </Button>
             );
           })}
         </div>
         {/* A bar in the thumb zone on phones. */}
-        <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:flex-wrap max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
+        <div className="flex gap-2 max-md:fixed max-md:inset-x-0 max-md:grid max-md:grid-cols-2 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-md:px-6 md:ml-auto md:border-0 md:p-0">
           {createButtons}
         </div>
       </div>
@@ -316,7 +320,13 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
 
       <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {visiblePersonal.map((agent) => (
-          <PersonalCard key={agent.id} agent={agent} isDefault={agent.id === defaultAgentId} onEdit={() => setEditing(agent)} />
+          <PersonalCard
+            key={agent.id}
+            agent={agent}
+            isDefault={agent.id === defaultAgentId}
+            lastChatAt={personalChats[agent.id] ?? null}
+            onEdit={() => setEditing(agent)}
+          />
         ))}
         {visible.map((agent) => {
           const facts = activity[agent.id];

@@ -23,9 +23,9 @@ export default async function AdminSettingsPage() {
   const [shared, announcement] = await Promise.all([getSharedAiSettings(), readAnnouncement()]);
 
   const liveNow: StatusItem[] = [
-    announcementStatus(announcement),
+    { ...announcementStatus(announcement), action: { label: "Edit announcement", href: "#announcement-section" } },
     shared.ok
-      ? sharedKeyStatus(shared.data)
+      ? { ...sharedKeyStatus(shared.data), action: { label: "Edit shared AI key", href: "#shared-ai" } }
       : { label: "Shared AI model", value: "Could not load", detail: shared.error, tone: "attention" },
   ];
 
@@ -36,17 +36,21 @@ export default async function AdminSettingsPage() {
       <div className="grid max-w-5xl gap-6">
         <StatusList label="Live now" items={liveNow} />
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-          <AnnouncementEditor initial={announcement?.markdown ?? ""} />
-          {shared.ok ? (
-            <AiSettingsForm
-              scope="shared"
-              initial={shared.data}
-              onSave={saveSharedAiSettings}
-              onClear={clearSharedAiSettings}
-            />
-          ) : (
-            <p role="alert" className="text-destructive">{shared.error}</p>
-          )}
+          <div id="announcement-section" className="scroll-mt-6">
+            <AnnouncementEditor initial={announcement?.markdown ?? ""} />
+          </div>
+          <div id="shared-ai" className="scroll-mt-6">
+            {shared.ok ? (
+              <AiSettingsForm
+                scope="shared"
+                initial={shared.data}
+                onSave={saveSharedAiSettings}
+                onClear={clearSharedAiSettings}
+              />
+            ) : (
+              <p role="alert" className="text-destructive">{shared.error}</p>
+            )}
+          </div>
         </div>
       </div>
     </div>

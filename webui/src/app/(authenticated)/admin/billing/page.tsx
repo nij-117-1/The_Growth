@@ -10,7 +10,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { StatusList } from "@/features/admin-console/status-list";
-import { countAccounts, modelUsageStatus, type StatusItem } from "@/features/admin-console/status";
+import { countAccounts, modelUsageStatus, seatsStatus, type StatusItem } from "@/features/admin-console/status";
 
 export const dynamic = "force-dynamic";
 
@@ -37,14 +37,7 @@ export default async function AdminBillingPage() {
       detail: "No payment provider is set up, so nothing is charged and no invoices are sent yet.",
       tone: "attention",
     },
-    counts
-      ? {
-          label: "Seats in use",
-          value: `${counts.active} active`,
-          detail: `${counts.pending} waiting for approval, ${counts.inactive} inactive.`,
-          tone: "on",
-        }
-      : { label: "Seats in use", value: "Could not load", tone: "attention" },
+    seatsStatus(counts),
     shared.ok
       ? modelUsageStatus(shared.data)
       : { label: "Model usage", value: "Could not load", detail: shared.error, tone: "attention" },

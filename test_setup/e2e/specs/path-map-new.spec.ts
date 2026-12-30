@@ -32,7 +32,7 @@ async function removeTestPaths(page: import("@playwright/test").Page): Promise<v
 
 test.describe("/path/map/new", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e237");
+    await signIn(page, "qa130");
   });
 
   test("the page loads and shows its heading and the setup form", async ({ page }) => {

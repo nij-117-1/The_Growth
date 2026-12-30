@@ -152,14 +152,14 @@ export function StudioManager({ itemLabel, basePath, fields, items, create, exam
               </div>
               {examples.length > 0 && (
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
-                  {examples.map((example, index) => (
+                  {examples.map((example) => (
                     <li key={example.title} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-                      <p id={`studio-example-${index}`} className="font-medium">{example.title}</p>
+                      <p className="font-medium">{example.title}</p>
                       <p className="flex-1 text-sm text-muted-foreground">{example.summary}</p>
                       <Button
                         type="button"
                         variant="outline"
-                        aria-describedby={`studio-example-${index}`}
+                        aria-label={`Use this example: ${example.title}`}
                         className="h-11 w-full md:h-8 md:w-auto md:self-start"
                         onClick={() => openForm(example.body)}
                       >

@@ -1,4 +1,5 @@
 // src/features/admin-console/status-list.tsx
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { StatusItem, StatusTone } from "./status";
 
@@ -20,6 +21,16 @@ export function StatusList({ items, label, className }: { items: StatusItem[]; l
           </dt>
           <dd className="mt-1 font-medium text-foreground">{item.value}</dd>
           {item.detail && <dd className="mt-1 text-sm text-muted-foreground">{item.detail}</dd>}
+          {item.action && (
+            <dd className="mt-2">
+              <Link
+                href={item.action.href}
+                className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
+              >
+                {item.action.label}
+              </Link>
+            </dd>
+          )}
         </div>
       ))}
     </dl>

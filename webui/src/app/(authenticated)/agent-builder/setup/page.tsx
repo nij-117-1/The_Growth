@@ -42,6 +42,15 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
     }),
   );
   const activity = Object.fromEntries(activityEntries);
+  // The last chat for each of the user's own agents, so their cards show progress like shared ones do.
+  const personalChats = Object.fromEntries(
+    await Promise.all(
+      personal.agents.map(async (agent): Promise<[string, string | null]> => {
+        const threads = await listOwnedThreads(agent.id, identity.username);
+        return [agent.id, threads[0]?.updatedAt ?? null];
+      }),
+    ),
+  );
 
   return (
     <div className={PHONE_PAGE}>
@@ -60,6 +69,7 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
         view={typeof view === "string" ? view : undefined}
         agents={agents}
         activity={activity}
+        personalChats={personalChats}
         isAdmin={isAdmin}
         personal={personal.agents}
         defaultAgentId={personal.defaultAgentId}

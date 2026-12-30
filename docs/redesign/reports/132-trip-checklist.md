@@ -47,3 +47,10 @@ None.
 ## Open decision for the owner
 - White text on the primary green (used by "Mark done" and "Add") is probably under 4.5:1. Same open point as report 001. Changing `--primary` would fix it everywhere but changes the brand colour.
 - The spec signs in as e2e268, not qa132. I kept e2e268 because it is the suite's account. Confirm it exists on the QA server if the spec is to run there.
+
+## Re-run (2026-12-30)
+- Spec now signs in as qa132, because e268 is not on the QA server. The open decision above is closed. Two runs: 7 of 7 passed both times.
+- Unit tests: list.test.ts 5 of 5, reducer.test.ts 9 of 9. `npx tsc --noEmit -p .` exits 0.
+- Contrast, measured from the light tokens (oklch converted to sRGB): white on `--primary` is 3.05:1, below 4.5:1 for normal text, so the open decision is confirmed. Muted text on the card is 5.10:1.
+- Shared request: `--primary` in `app/globals.css` needs a darker green, or a dark label on it, to reach 4.5:1. It is a shared token, so the owner decides. Not changed here.
+- Not verified: keyboard-only and screen reader walk-through.

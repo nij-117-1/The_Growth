@@ -121,6 +121,15 @@ export const PROMPT_EXAMPLES: StudioExample[] = [
   },
 ];
 
+/**
+ * The line under the editor's title. Saying why Save is off (no changes yet) is
+ * clearer than a disabled button with no reason.
+ */
+export function saveSummary(changed: boolean, nextVersion: number): string {
+  if (!changed) return `No changes yet. Edit a field to save version ${nextVersion}.`;
+  return `Saving adds version ${nextVersion}. Earlier versions stay in the history.`;
+}
+
 /** Names of the fields whose text differs between two versions, in field order. */
 export function changedFields(before: StudioBody, after: StudioBody, fields: StudioField[]): string[] {
   return fields.filter((field) => (before[field.key] ?? "") !== (after[field.key] ?? "")).map((field) => field.label);

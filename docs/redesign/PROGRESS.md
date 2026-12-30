@@ -52,7 +52,7 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 045 Language Profiles /linguistic/language-profiles
 - [x] 046 Linguistic hub /linguistic
 - [x] 047 Creative Exercises hub /create
-- [~] 048 Gym exercise player /gym/x/[id] (all create, feel, studio exercises)
+- [x] 048 Gym exercise player /gym/x/[id] (all create, feel, studio exercises)
 - [x] 049 Idea Gym /create/idea-gym
 - [x] 050 Idea Mixer /create/mixer
 - [!] 051 Craft Studios /create/studio (+[studio]) (partial: unknown-studio spec returns 200 not 404; not yet checked against the old build)
@@ -112,8 +112,8 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 105 Stressed now /personal/feel/stress (note: one spec test failed at sign-in timeout, not the page)
 - [x] 106 Body Basics /personal/body
 - [x] 107 Notes /personal/notes (note: spec failures were sign-in flake and slow-server timeout; targeted reruns passed; no clean full run yet)
-- [!] 108 Tasks /tasks (partial: task editor and Upcoming, Completed, project views with filled data not verified)
-- [!] 109 Daily Schedule /tasks/daily-schedule (+[id]) (partial: last spec run 8 of 11, sign-in timeouts on loaded QA server; rerun needed)
+- [!] 108 Tasks /tasks (re-run: spec 6 of 6 on qa108; filled views checked at 390 and 1366; tablet, keyboard, screen reader and Saved/Write contrast not verified)
+- [x] 109 Daily Schedule /tasks/daily-schedule (+[id]) (re-run: both specs pass, 4 of 4 and 8 of 8; "Log N" in Next up not clicked)
 - [x] 110 Money first step /personal/money-first-step
 - [x] 111 Pause and Reframe /personal/feel/pause (note: one strength-save spec test flaky, passed on rerun)
 - [x] 112 Wait ten minutes /personal/feel/wait
@@ -134,12 +134,12 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 127 Reminders /tasks/reminders
 - [!] 128 Counter & Countdown /tasks/counters (partial: two spec tests blocked by sign-in limiter on QA; not run to completion)
 - [!] 129 Promise Land /tasks/promise-land (partial: specs not clean; sign-in timeouts on loaded QA server; new spec test not run)
-- [!] 130 Path map /path/map (+new) (partial: chip spec failed on sign-in three times; QA timeouts)
+- [x] 130 Path map /path/map (+new) (re-run: both specs pass, 14 of 14; error and loading states read from code only)
 - [!] 131 Coach circle /path/coach (+view) (partial: e2e not green on later runs; first run 10 of 11)
-- [!] 132 Trip checklist /personal/trip-checklist (partial: spec not green in four runs; sign-in and slow-action timeouts on loaded QA)
-- [!] 133 Budget /personal/budget (partial: spec 3 of 6 on loaded QA server, timeouts not assertions)
+- [x] 132 Trip checklist /personal/trip-checklist (re-run: spec 7 of 7 on qa132; keyboard and screen reader not checked)
+- [x] 133 Budget /personal/budget (re-run: spec 6 of 6 on qa133; keyboard and screen reader not checked)
 - [x] 134 Money Calculators /personal/calculators (note: a spec file was swapped to original content mid-run; re-check the spec)
-- [!] 135 Decision journal /personal/decisions (partial: spec not clean; sign-in and save timeouts on loaded QA)
+- [x] 135 Decision journal /personal/decisions (re-run: spec passes on qa135; error state and 320px phone not checked)
 - [!] 136 Motivation /personal/motivation (partial: 12 spec failures, 11 sent to login; sign-in cause unconfirmed)
 - [x] 137 Web Search /general/web-search
 - [x] 138 Diagram /general/diagram (note: spec 4 of 5 last run, failure at sign-in; passes alone)
@@ -159,12 +159,12 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 152 Manage skills /skills (note: spec 5 of 6, one sign-in timeout)
 - [x] 153 Settings /settings/account /settings/ai /settings/quest
 - [!] 154 Chat and built-in agents /chat/agents (partial: filled states unverified, no model in QA; duplicate-key warning not root-caused)
-- [~] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId])
-- [~] 156 Agent builder: skills and prompts studios
-- [~] 157 Agent builder: traces, memory, a2a, approvals
-- [~] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject
-- [~] 159 Admin: users and pages
-- [~] 160 Admin: billing and settings
+- [x] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId]) (note: .gitignore `build/` hides the new setup/build route from git; real AI drafting not verified)
+- [x] 156 Agent builder: skills and prompts studios (note: owner decision needed: skill and prompt libraries are global, not per user; production build not run)
+- [x] 157 Agent builder: traces, memory, a2a, approvals (note: admin traces with real data, approve/reject on a real run and A2A with a connected agent not verified)
+- [x] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject (note: filled noticeboard, phone dark and AI features not verified)
+- [x] 159 Admin: users and pages (note: empty and error states and toasts checked from code only; keyboard and reduced motion not checked)
+- [x] 160 Admin: billing and settings (note: filled states such as a saved shared key and save errors not verified)
 - [!] 161 Sign in and register /login /register (held: login form sends password in URL when submitted before hydration; owner decides before redesign)
 - [ ] 162 Shared requests: apply what the reports asked for
 - [ ] 163 Final pass: widths, overflow, dark mode and type check across all pages

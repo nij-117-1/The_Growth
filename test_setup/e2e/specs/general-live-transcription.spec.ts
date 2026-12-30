@@ -1,10 +1,30 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
+
+/**
+ * Deletes every session on this fake QA account, so each run starts from the empty state.
+ * Only this spec's own account is touched. Delete uses the page's confirm(), which is accepted here.
+ */
+async function clearSessions(page: Page): Promise<void> {
+  await page.goto("/general/live-transcription");
+  await expect(page.getByRole("heading", { name: "Live Transcription", level: 1 })).toBeVisible();
+  const list = page.getByRole("list", { name: "Sessions" });
+  const deleteButtons = list.getByRole("button", { name: /^Delete / });
+  // Titles can repeat (two sessions in the same minute), so count the buttons, not the names.
+  for (;;) {
+    const before = await deleteButtons.count();
+    if (before === 0) break;
+    page.once("dialog", (dialog) => void dialog.accept());
+    await deleteButtons.first().click();
+    await expect.poll(() => deleteButtons.count(), { timeout: 15_000 }).toBe(before - 1);
+  }
+}
 
 test.describe("/general/live-transcription", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, "qa142");
+    await clearSessions(page);
   });
 
   test("the page loads, shows its heading and the session area", async ({ page }) => {

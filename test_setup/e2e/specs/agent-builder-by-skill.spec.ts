@@ -11,7 +11,8 @@ async function ensureFakeSkill(page: Page): Promise<void> {
   if (await existing.count()) return;
   await page.getByRole("button", { name: /^(New skill|Add your first skill)$/ }).first().click();
   await page.getByLabel("Name").fill(FAKE_SKILL);
-  await page.getByRole("button", { name: "Next" }).click();
+  // exact: the Next.js dev-tools button is also named "Open Next.js Dev Tools" in dev mode.
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Skip and add" }).click();
   await expect(page.getByRole("heading", { name: FAKE_SKILL })).toBeVisible({ timeout: 20_000 });
 }
@@ -72,6 +73,25 @@ test.describe("/agent-builder/by-skill", () => {
     // Restore the original state so the fake account is left as it was.
     await firstSwitch.click();
     await expect(firstSwitch).toHaveAttribute("aria-checked", wasOn ? "true" : "false", { timeout: 15_000 });
+    await expectHealthy(page, problems);
+  });
+
+  test("search and the On/Off filter narrow the agent list, and the empty result can be cleared", async ({ page }) => {
+    const problems = watchPage(page);
+    await ensureFakeSkill(page);
+    await page.goto("/agent-builder/by-skill");
+    await page.getByRole("button", { name: "Off", exact: true }).click();
+    const switches = page.getByRole("switch", { name: /in this skill$/ });
+    const shownOff = await switches.count();
+    for (let i = 0; i < shownOff; i++) {
+      await expect(switches.nth(i)).toHaveAttribute("aria-checked", "false");
+    }
+    if (shownOff === 0) await expect(page.getByText(/No agent matches/)).toBeVisible();
+    await page.getByRole("button", { name: "All", exact: true }).click();
+    await page.getByRole("searchbox", { name: "Search agents in this skill" }).fill("zz-no-such-agent");
+    await expect(page.getByText(/No agent matches/)).toBeVisible();
+    await page.getByRole("button", { name: "Show all agents" }).click();
+    await expect(page.getByRole("heading", { name: /^Agents \(\d+ of \d+ on\)$/ })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

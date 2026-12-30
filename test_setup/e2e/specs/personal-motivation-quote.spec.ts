@@ -7,7 +7,7 @@ import { signIn } from "../support/session";
 
 test.describe("/personal/motivation/quote", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e259");
+    await signIn(page, "qa136");
   });
 
   test("the route redirects to the Quote tab and shows its heading", async ({ page }) => {

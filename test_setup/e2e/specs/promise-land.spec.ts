@@ -28,7 +28,7 @@ async function deleteItem(page: Page, text: string) {
 
 test.describe("/promise-land", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e273");
+    await signIn(page, "qa129");
   });
 
   test("the old route redirects to Tasks > Promise Land and shows its heading", async ({ page }) => {
@@ -185,12 +185,24 @@ test.describe("/promise-land", () => {
     await expect(strip.getByText("Done this week")).toBeVisible();
     await expect(strip.getByText("Open", { exact: true })).toBeVisible();
 
-    // Mark done on whatever the draw picks. The note names it and counts what is still in the hat.
+    // Draw until this test's item comes up, then Mark done. The note names it and says what is left:
+    // either a count ("One still in the hat") or, when nothing else is open, "Nothing else is open".
     await page.getByRole("button", { name: "Draw one" }).click();
     const hat = page.getByRole("region", { name: "Draw from the hat" });
+    const drawn = page.getByRole("status").filter({ has: page.getByRole("button", { name: "Mark done" }) });
+    for (let attempt = 0; attempt < 30 && !(await drawn.getByText(text).count()); attempt++) {
+      const before = await drawn.innerText();
+      await drawn.getByRole("button", { name: "Not this one" }).click();
+      await expect(drawn).not.toHaveText(before);
+    }
     await hat.getByRole("button", { name: "Mark done" }).click();
     await expect(hat.getByText(/^Marked “.+” done\./)).toBeVisible();
-    await expect(hat.getByText(/still in the hat/)).toBeVisible();
+    await expect(hat.getByText(/still in the hat|Nothing else is open/)).toBeVisible();
+
+    // Clean up: unmark the item in the Done section, then delete it.
+    await page.getByText(/^Done \(\d+\)$/).click();
+    await rowFor(page, text).getByRole("button", { name: `Mark “${text}” as not done` }).click();
+    await deleteItem(page, text);
     await expectHealthy(page, problems);
   });
 });

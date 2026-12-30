@@ -18,14 +18,14 @@ async function ensureFakeSkill(page: Page): Promise<void> {
 
 test.describe("/dashboard", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e085");
+    await signIn(page, "qa146");
   });
 
   test("the page loads and shows its heading", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/dashboard?view=overview");
     await expect(page.getByRole("heading").first()).toBeVisible();
-    await expect(page.getByText("Welcome back, e2e085.")).toBeVisible();
+    await expect(page.getByText("Welcome back, qa146.")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

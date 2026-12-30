@@ -33,7 +33,7 @@ test.describe("/growth", () => {
     await expect(page.getByRole("link", { name: "Milestones" })).toBeVisible();
   });
 
-  test("a stat tile opens the page it belongs to", async ({ page }) => {
+  test("a Today row opens the page it belongs to", async ({ page }) => {
     await page.goto("/growth");
     await page.getByRole("link", { name: "Overdue tasks" }).click();
     await expect(page).toHaveURL(/\/tasks(\?|$|\/?$)/);

@@ -58,8 +58,8 @@ export interface AgentFeatures {
   keyConcepts: boolean;
 }
 
-function FeatureList({ features }: { features: AgentFeatures }) {
-  const items: { label: string; on: boolean; detail: string }[] = [
+function featureItems(features: AgentFeatures): { label: string; on: boolean; detail: string }[] {
+  return [
     { label: "Canvas", on: features.canvas, detail: features.canvas ? "Starts on in new chats" : "Starts off; switch on in a chat" },
     { label: "Memory", on: features.memory, detail: features.memory ? "Remembers you across chats" : "Forgets between chats" },
     { label: "Cards", on: features.cards.length > 0, detail: features.cards.length > 0 ? features.cards.join(", ") : "Text only" },
@@ -68,6 +68,10 @@ function FeatureList({ features }: { features: AgentFeatures }) {
     { label: "Follow-ups", on: features.followUps, detail: features.followUps ? "One-tap next steps" : "None" },
     { label: "Key concepts", on: features.keyConcepts, detail: features.keyConcepts ? "Extra model call per reply" : "None" },
   ];
+}
+
+function FeatureList({ features }: { features: AgentFeatures }) {
+  const items = featureItems(features);
   return (
     <dl className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-3" aria-label="Features">
       {items.map((item) => {
@@ -155,6 +159,10 @@ function Card({ agent }: { agent: PrebuiltCard }) {
   const [settings, setSettings] = useState<"on" | "edit" | null>(null);
   const subjectId = coachSubjectId(agent.id);
   const [enabled, setOptimistic] = useOptimistic(agent.enabled);
+  const featureCount = featureItems(agent.features).reduce(
+    (count, item) => ({ on: count.on + (item.on ? 1 : 0), total: count.total + 1 }),
+    { on: 0, total: 0 },
+  );
 
   function toggle() {
     // Turning on asks for the model and prompt first; turning off is immediate.
@@ -180,7 +188,17 @@ function Card({ agent }: { agent: PrebuiltCard }) {
           <Switch checked={enabled} onCheckedChange={toggle} disabled={pending || agent.alwaysOn} aria-label={agent.alwaysOn ? `${agent.name} is always on` : `Use ${agent.name}`} />
         </label>
       </div>
-      <FeatureList features={agent.features} />
+      <details className="group rounded-lg border">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <span>Features</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {featureCount.on} of {featureCount.total} on
+          </span>
+        </summary>
+        <div className="border-t p-2">
+          <FeatureList features={agent.features} />
+        </div>
+      </details>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="outline">{agent.writes ? "Can make changes, asks first" : "Changes nothing"}</Badge>
@@ -212,7 +230,7 @@ function Card({ agent }: { agent: PrebuiltCard }) {
   );
 }
 
-// Adopted design (design-lab, 2026-12-30). Differs on purpose: a search box and an All/On/Off filter sit above the categories, because there are 35+ prebuilt agents; each card keeps its switch, settings and details.
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a search box and an All/On/Off filter sit above the categories, because there are 35+ prebuilt agents; the seven feature chips per card fold into a "Features (n of 7 on)" disclosure so the grid scans at a glance; each card keeps its switch, settings and details.
 export function PrebuiltAgents({ agents }: { agents: PrebuiltCard[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<OnFilter>("all");
@@ -220,13 +238,10 @@ export function PrebuiltAgents({ agents }: { agents: PrebuiltCard[] }) {
   const visible = filterAgents(agents, query, filter, (agent) => agent.enabled);
 
   return (
-    <section aria-labelledby="prebuilt-heading" className="space-y-4">
-      <div className="space-y-1">
-        <h2 id="prebuilt-heading" className="text-lg font-semibold">Prebuilt agents</h2>
-        <p className="text-sm text-muted-foreground">
-          All start on in Chat. Switch off the ones you do not want. They use your own AI model, and what you type and the app data they read are sent to it.
-        </p>
-      </div>
+    <section aria-label="Prebuilt agents" className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        All start on in Chat. Switch off the ones you do not want. They use your own AI model, and what you type and the app data they read are sent to it.
+      </p>
       <AgentListToolbar
         searchLabel="Search prebuilt agents"
         query={query}
@@ -238,7 +253,7 @@ export function PrebuiltAgents({ agents }: { agents: PrebuiltCard[] }) {
       />
       {visible.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
-          <p>No prebuilt agent matches{query.trim() ? ` "${query.trim()}"` : ""} with this filter.</p>
+          <p>No prebuilt agent matches{query.trim() ? ` "${query.trim()}"` : ""}{filter === "all" ? "." : " with this filter."}</p>
           <Button type="button" variant="outline" className="h-11 md:h-8" onClick={() => { setQuery(""); setFilter("all"); }}>
             Show all agents
           </Button>

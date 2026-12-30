@@ -33,7 +33,12 @@ export function FeedItemCard({ item, selected, unread, onSelect }: FeedItemCardP
       )}
     >
       <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-        {unread && <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">Unread</Badge>}
+        {unread && (
+          // Foreground/background tokens: the secondary variant measured 3.0:1 (below the 4.5:1 AA minimum for small text).
+          <Badge variant="secondary" className="h-5 bg-foreground px-1.5 text-[11px] text-background">
+            Unread
+          </Badge>
+        )}
         <span className="font-medium text-foreground">{item.feedName || "Feed"}</span>
         {item.pubDate && (
           <span className="inline-flex items-center gap-1">

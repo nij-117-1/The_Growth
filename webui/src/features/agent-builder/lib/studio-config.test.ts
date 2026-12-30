@@ -6,8 +6,17 @@ import {
   PROMPT_FIELDS,
   SKILL_EXAMPLES,
   SKILL_FIELDS,
+  saveSummary,
   studioExportText,
 } from "./studio-config";
+
+test("saveSummary says why Save is off when nothing changed, and names the next version", () => {
+  assert.equal(saveSummary(false, 3), "No changes yet. Edit a field to save version 3.");
+});
+
+test("saveSummary says what a save adds when there are changes", () => {
+  assert.equal(saveSummary(true, 3), "Saving adds version 3. Earlier versions stay in the history.");
+});
 
 test("changedFields lists the labels of fields whose text differs, in field order", () => {
   const before = { name: "a-skill", description: "Use it", instructions: "Step 1" };

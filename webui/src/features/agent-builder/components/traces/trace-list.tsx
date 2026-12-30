@@ -142,7 +142,7 @@ export function TraceList({ result, filters, agents, page, limit }: TraceListPro
       )}
 
       {filtered && (
-        <Link href="/agent-builder/traces" className="!mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline md:hidden">
+        <Link href="/agent-builder/traces" className="!mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline md:min-h-8 md:justify-start">
           Clear search and filters
         </Link>
       )}
