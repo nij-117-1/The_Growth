@@ -5,7 +5,7 @@ Status: draft v0.1. This is a living document. Every change goes in the change l
 Related documents:
 
 - `AGENT_BUILDER_FEATURES.md`: the feature reference. What each Agent Builder feature is, where it lives, and which kinds of agent can use it.
-- `APP_DESIGN_STANDARD_FEATURES.md`: the app-wide standard (skill badge, time on app, scoring).
+- `DESIGN_STANDARD.md`: the design standard for all pages (layout, states, skill badge, time on app, scoring).
 - `APP_AGENT_CATALOGUE_REVIEW.md`: the review of which apps become agents.
 - `webui/src/features/agent-builder/README.md`: the developer source of truth for the code. If this document and that README disagree, the README and the code win, and this document should be fixed.
 
@@ -94,18 +94,17 @@ Optional, and only when needed: a start form (ask before the first message), set
 
 ## 10. UI standard for agent pages
 
-These rules come from the webui `AGENTS.md` and the agent pages. They apply to every agent page and every agent card. A page marked `Adopted design` is not failed or changed back for differing from house style; accessibility, keeping input and data, and not misleading the user still apply.
+Agent pages follow the same design rules as every other page. They are written once, so change them there:
 
-- **Title is the header.** The agent's name is the page header, directly under the top navbar.
-- **Skill badge.** The navbar shows the skill that activated the agent. A general agent shows "General". A coach shows its own skill.
-- **Purpose line.** One line under the title, the same as the description.
-- **Desktop first.** Lay out for a 1366 by 768 window and a 1920 wide monitor first. Use the desktop template of `screen-fix`, then the mobile template.
-- **One primary action** per view, in a predictable place.
-- **Every state.** Empty (with a real example), loading (name the step, keep the input visible), error (plain message, input kept), and success (next actions: copy, regenerate, save).
-- **Touch targets** of at least 44px on phones.
-- **Theme tokens** (`bg-card`, `text-muted-foreground`, `border-border`, `ring-ring`). No new hard-coded colours. Check light and dark mode.
-- **Destructive actions** need a confirm that names the object, or an undo. Use the two-tap pattern.
-- **Accessibility:** keyboard reachable, visible focus ring, `aria-label` on icon-only buttons, `role="alert"` for errors, `role="status"` for progress, and respect reduced motion.
+- **Layout:** section 3.1 of `DESIGN_STANDARD.md`. A chat with an agent is a **Workspace** page. The agent list is a **Collection**. The editor and setup forms are **Document** pages.
+- **States, touch targets, theme colours, destructive actions and accessibility:** "UI and UX rules" in `webui/AGENTS.md`.
+- **Adopted designs:** section 3.2 of `DESIGN_STANDARD.md`.
+
+Only these rules are particular to agents:
+
+- The agent's name is the page header, and its description is the one-line purpose under it.
+- The skill badge shows the skill that activated the agent. A general agent shows "General". A coach shows its own skill.
+- AI disclosure and output labels follow section 9.
 
 ## 11. Building an agent
 
@@ -159,3 +158,4 @@ An agent is ready when all of these are true:
 ## 15. Change log
 
 - 2026-12-27: first draft. Kinds, required fields, instruction rules, tools and approvals, memory and canvas and cards, skill scope, UI standard, build steps, and definition of done.
+- 2026-12-30: replaced the repeated page rules in section 10 with pointers to `DESIGN_STANDARD.md` and `webui/AGENTS.md`.

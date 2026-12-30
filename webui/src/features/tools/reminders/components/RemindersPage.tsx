@@ -123,7 +123,7 @@ export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
       {store.reminders.length === 0 ? (
         <div className="space-y-4 rounded-xl border border-dashed p-6 text-center">
           <p className="text-sm text-muted-foreground">No reminders yet. Start from an example, or make your own.</p>
-          <div className="flex flex-col justify-center gap-2 lg:flex-row">
+          <div className="flex flex-col justify-center gap-2 lg:flex-row lg:flex-wrap">
             {EXAMPLES.map((example) => (
               <Button
                 key={example.label}

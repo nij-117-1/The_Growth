@@ -1,6 +1,6 @@
-# App design standard and feature plan
+# Design standard and feature plan
 
-Status: draft v0.1. This is a living document. Each change is added to the change log at the end, with the date.
+Status: draft v0.2. This is a living document. Each change is added to the change log at the end, with the date.
 
 Scope: the apps of the Growth app (learning, practice, gym, notes, tools and the other areas), the skills (master subjects) they belong to, the activity log, time on the app, and scoring.
 
@@ -30,6 +30,20 @@ What does not exist yet (gaps):
 - Scoring exists only for completed items recorded in the activity log. Time spent is not scored.
 - No app-level UI/UX review or test-case step is part of the build process.
 
+Layout audit (2026-12-30):
+
+Measured on an empty account at 1920 by 1080 and 1366 by 768. 190 pages were measured. Pages that need a saved item, and addresses that redirect, were left out. "Width used" is the distance from the leftmost to the rightmost visible content, against the space beside the sidebar. It does not count gaps inside that span.
+
+- At 1920, 42 pages used less than 55% of the width, and 32 more used 55% to 74%.
+- At 1366, 34 pages used less than 75%.
+- `globals.css` sets `max-w-5xl`, `max-w-6xl` and `max-w-7xl` to no limit. `max-w-2xl` and `max-w-3xl` still apply. So a page is usually either full width or a thin column.
+- Some thin columns are not centred, which leaves one large empty side (My Path, Idea Gym, Agents by skill).
+- Some titles sit at the left edge while the content below is centred (Debate, Chat rooms).
+- Session pages show two headings and two descriptions, then a table with one empty "New session" row.
+- Two defects, both fixed on 2026-12-30: the Reminders example chips did not wrap, and Challenge Giver showed the "choose a skill" message twice.
+
+Not checked in that audit: filled results, pages that need a saved item, dark mode, keyboard use, and phone layout. It ran with no skill selected, so some pages showed only a "choose a skill" message.
+
 Not checked yet:
 
 - Whether app pages show the active skill in their header. This needs a look at the page headers before the badge rule in section 3.1 can be marked as a gap or as done.
@@ -44,6 +58,75 @@ Each app page must pass these checks before it is marked ready.
 - The **navbar shows the skill the page belongs to**, as a badge (for example "Skill: Python"). A page with no skill shows "General".
 - The header shows one line of purpose below the title.
 - Every page works on phone and desktop. Design for the desktop first, then adapt to the phone. Follow `screen-fix` for the layout and `mobile-fix` for phone checks.
+
+#### 3.1.1 Page types
+
+Every feature page is one of these five. Pick by what the person does on it. Picture of four of them: `docs/mockups/feature-layouts.html`.
+
+##### Run: fill in a form, read a result
+
+Examples: Resource suggestor, Vision, Ingredients, Visual feedback.
+
+- Two columns: inputs 380px, result takes the rest.
+- Use `ExplainerPageShell`, which already does this.
+- The result column shows an example while empty.
+
+##### Stage: do one focused activity
+
+Examples: drills, timers, games, Idea Gym, Mixer, Pause.
+
+- A centred block of at most 77.5rem: the activity (up to 56rem) and a 320px side panel.
+- The side panel holds history, settings, tips or progress. It drops below the activity when there is no room.
+- With nothing to put in the side panel, centre the activity alone, with its title inside the same column.
+
+##### Document: settings, long forms, long reading
+
+Examples: Account, AI settings, Calculators.
+
+- A block of at most 64rem, centred.
+- Group headings and help sit in a left column (16rem), fields on the right (up to 42rem).
+- Short independent cards may sit two across.
+
+##### Collection: browse or manage many things
+
+Examples: tool lists, saved sessions, Milestones, Chat rooms.
+
+- Full width.
+- Cards use `grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]`, so no page sets its own column count.
+- A table is used only when there are at least two columns worth comparing.
+
+##### Workspace: a canvas, editor or chat
+
+Examples: maps, Margin Reader, agent chat, Notes.
+
+- Full width and full height below the navbar. Panes scroll, not the page.
+
+`FeaturePage` in `webui/src/features/common/components/feature-page.tsx` builds the Stage type. The other types do not have a component yet.
+
+#### 3.1.2 Layout rules for every type
+
+1. One container per page. The header and the content share the same left and right edges.
+2. Do not use a narrow centred column for a Collection or Run page.
+3. Header: one `h1`, one line of purpose, actions on the right. Use `PageHeader` from `features/common`.
+4. One title per page. A component inside the page does not add a second title or description.
+5. Say a message once.
+6. The main action is visible at 1366 by 768 without scrolling.
+7. An empty state is at most 15rem tall and offers the next action.
+8. Do not show a list with only one item to pick. Open the item, and keep a way back to the list.
+9. Switch columns by the width of the container (`@container`), not the window, because the sidebar changes the space available.
+10. No sideways scrolling. Rows of chips and buttons use `flex-wrap`.
+11. Do not use `max-w-5xl`, `6xl` or `7xl`. They do nothing here.
+12. Sizes: 1.5rem between blocks, 1rem inside a card.
+
+Accessibility, touch sizes and states follow this document and `webui/AGENTS.md`.
+
+#### 3.1.3 Layout checks before a page is ready
+
+- The page names its type.
+- At 1920 by 1080: no empty side larger than the other by more than 10rem, unless the side holds a panel.
+- At 1366 by 768: title, main input and main action are visible.
+- At 390 wide: one column, no sideways scrolling.
+- Checked with no data and with a lot of data.
 
 ### 3.2 UI and UX validation (required)
 
@@ -135,6 +218,13 @@ These numbers are a starting point. Change them in `xp.ts` only, with tests.
 5. Show time per skill and per app in the activity log.
 6. Add scoring for the features marked "score" in section 5.2, one at a time, each with tests.
 
+Layout work (section 3.1), in order:
+
+1. Try `FeaturePage` on Idea Gym and Idea Mixer, and open the only session on Debate. Done on 2026-12-30, waiting for the owner's decision.
+2. If accepted, turn on `openOnlySession` for the other session pages and update their Playwright specs (about 30 files expect the list).
+3. Move the other Stage pages, then add the Document type and move those pages.
+4. Add an automated width and overflow check to the Playwright tests.
+
 ## 7. Questions for the owner
 
 1. Is "testcase skill" the `test-automation` skill? If you meant another skill, name it.
@@ -163,3 +253,5 @@ These numbers are a starting point. Change them in `xp.ts` only, with tests.
 - 2026-12-27: the Other category listed apps that were already in another category. Stored page rows kept their old addresses, and the folded tabs were not folded. Fixed in the catalogue code, not in the stored data: `MOVED_ADDRESSES` lists the old-to-new pairs (checked against `next.config.ts` by `catalog-stale.test.ts`), a stored row is hidden when its new address is already known, `/dashboard/*` and `/utilities` are not offered, folded-tab keys keep their old addresses, and folded tabs of the Projects app resolve to their parent. The Other category now has no apps. It stays as the fallback for pages added without a category. The stored rows still exist in `db.json` and show in the Page Manager; removing them there is a separate step.
 - 2026-12-27: moved the Learn apps under `/learn/<app>`: Study plan (`roadmap`), Learning tasks (`tasks`), Adaptive tutor, Key points, Course builder, Knowledge map, How to be 1 percent, Topic of the day, Resource suggestor, Trends, arXiv, Topic suggestions, Pareto topics, Milestones, and the Margin Reader (`/reader` → `/learn/reader`). Learning's other pages stay under `/learning`. Redirects are in `next.config.ts`. A new `learn/layout.tsx` gives the Learn sidebar, the subject-switch remount, and the phone touch sizes. Per-app checks ran as eight subagents. Open items: the Study plan and Knowledge map headings sit below shared tabs and the map name; Trends history is not scoped by skill (shared `useResultHistory`); the Margin Reader's shared document list and viewer; draft fallbacks in browser-wide keys (Course builder, Adaptive tutor); the Learning tasks effect that sets state synchronously (possible lint failure); and Milestones hides its purpose line on phones. Not yet checked in a browser.
 - 2026-12-28: added two catalogue categories, Personal and General. Personal (`/personal/<app>`): Feeling Exercises (`feel`, with its sub-pages), Body Basics (`body`), Motivation, Food Diary, Nutrition, Ingredients, Recipes (`recipe-finder`), Notes, Weekly Review (`review`), Activity log (`log`), Trip checklist, Promises, Budget, Money Calculators, Money First Step (`money-first-step`, the old `/money` page; `/money/practice` stays), Decisions, and Brain Check-in. General (`/general/<app>`, was Utilities): Web Search, Diagram, Vision, Charts, Markdown Viewer, Live Transcription, Text to Speech, AI Detector, and RSS (`rss`). Both have their own sidebar layouts. Old addresses redirect permanently in `next.config.ts`, and `MOVED_ADDRESSES` lists them. The By skill board and its app manager no longer offer Personal or General apps (`forSkillBoard`). Boards that already hold one still show it, and the Dashboard lists them. Starter packs no longer offer them. Kept where they were, because they have their own workspace sidebar or depend on a skill: Tasks (`/tasks`, with its reminders, counters and promise land), Path map and Coach (`/path`), Body and recovery (`/path/recovery`), and Practice log (`/organise/practice-log`). The category test, catalogue tests and `tsc` on `src/` pass. Not yet checked in a browser.
+- 2026-12-30: merged the feature layout standard into this document (page types, layout rules, checks, and the width audit). Added `FeaturePage` (Stage type) and tried it on Idea Gym and Idea Mixer. Debate opens its only session. Fixed the Reminders chips and the doubled Challenge Giver message.
+- 2026-12-30: renamed from `APP_DESIGN_STANDARD_FEATURES.md`. Agents stay in `AGENT_DESIGN_STANDARD.md`, which now points here for page design.

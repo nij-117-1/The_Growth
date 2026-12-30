@@ -56,7 +56,8 @@ export function ChallengesPage() {
       <AlertDescription>{giver.error}</AlertDescription>
     </Alert>
   ) : null;
-  const storageError = giver.loadError ?? giver.saveError;
+  // With no skill active, the notice in the form already says why nothing can be loaded or saved.
+  const storageError = giver.noSkill ? null : giver.loadError ?? giver.saveError;
   const saveAlert = storageError ? (
     <Alert variant="destructive">
       <AlertDescription>{storageError}</AlertDescription>

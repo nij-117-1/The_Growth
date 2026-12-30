@@ -5,6 +5,7 @@ import { RefreshCw, Shuffle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FeaturePage } from "@/features/common/components/feature-page";
 import { LIMITS } from "../../types";
 import { useStoredText } from "../../components/useStoredText";
 import { addTryAction, newPairAction } from "../actions";
@@ -93,8 +94,25 @@ export function Mixer() {
   const busy = saver.pending || askingAi;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4">
-      <ScreenHeader title="Idea Mixer" blurb="Put two unrelated things together and see what comes out." />
+    <FeaturePage
+      header={<ScreenHeader title="Idea Mixer" blurb="Put two unrelated things together and see what comes out." />}
+      asideLabel="Feedback and saving"
+      aside={
+        <>
+          <SavePanel saver={saver} exerciseId={ID} disabled={!ready} onSave={(useAi) => saver.save(mixerTask(pair), response, useAi)} />
+          <div className="space-y-2">
+            <Button variant="outline" className="h-11" disabled={!ideaText || addingTry || tried === ideaText} onClick={addTry}>
+              {tried && tried === ideaText ? "Added to Try it this week" : "Add to Try it this week"}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Puts this idea on your Create page, so you can test a small version this week.{" "}
+              {response.trim().length > MAX_TRY && `Only the first ${MAX_TRY} characters are added.`}
+            </p>
+            {tryError && <p role="alert" className="text-sm text-destructive">{tryError}</p>}
+          </div>
+        </>
+      }
+    >
       <section aria-label="Your two things" className="space-y-3 rounded-xl border bg-card p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           {pair.map((word, index) => (
@@ -149,17 +167,6 @@ export function Mixer() {
           className="min-h-40 text-base"
         />
       </label>
-      <SavePanel saver={saver} exerciseId={ID} disabled={!ready} onSave={(useAi) => saver.save(mixerTask(pair), response, useAi)} />
-      <div className="space-y-2">
-        <Button variant="outline" className="h-11" disabled={!ideaText || addingTry || tried === ideaText} onClick={addTry}>
-          {tried && tried === ideaText ? "Added to Try it this week" : "Add to Try it this week"}
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          Puts this idea on your Create page, so you can test a small version this week.{" "}
-          {response.trim().length > MAX_TRY && `Only the first ${MAX_TRY} characters are added.`}
-        </p>
-        {tryError && <p role="alert" className="text-sm text-destructive">{tryError}</p>}
-      </div>
-    </div>
+    </FeaturePage>
   );
 }

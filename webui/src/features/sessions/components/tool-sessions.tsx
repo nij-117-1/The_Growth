@@ -133,6 +133,8 @@ interface ToolSessionsProps {
    * on that session instead of the session list. An unknown id falls back to the newest session.
    */
   initialSessionId?: string;
+  /** Picker mode: with only one session there is nothing to pick, so open it. "All sessions" still shows the list. */
+  openOnlySession?: boolean;
   children: ReactNode;
 }
 
@@ -191,7 +193,7 @@ function toMeta(id: string): SessionMeta {
   return { id, name: DEFAULT_SESSION_NAME, createdAt: now, updatedAt: now };
 }
 
-export function ToolSessions({ toolId, label = "session", picker = false, title, description, initialSessionId, children }: ToolSessionsProps) {
+export function ToolSessions({ toolId, label = "session", picker = false, title, description, initialSessionId, openOnlySession = false, children }: ToolSessionsProps) {
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeId, setActiveId] = useState("main");
   const [view, setView] = useState<"list" | "work">(picker && !initialSessionId ? "list" : "work");
@@ -271,6 +273,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
       initialRef.current = undefined;
       setSessions(result.sessions);
       buildStorage(result.activeId, result.data, result.updatedAt);
+      if (openOnlySession && result.sessions.length === 1) setView("work");
       setStatus("ready");
       if (staleRef.current) {
         staleRef.current = false;
@@ -282,7 +285,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
       setActiveId("main");
       setStatus("offline");
     }
-  }, [toolId, device, buildStorage, refresh]);
+  }, [toolId, device, buildStorage, refresh, openOnlySession]);
 
   useEffect(() => {
     mountedTools.set(toolId, (mountedTools.get(toolId) ?? 0) + 1);
@@ -475,7 +478,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
         {showList ? (
           <>
             {title && (
-              <h1 className="mx-auto w-full max-w-7xl pb-2 text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+              <h1 className="mx-auto w-full max-w-4xl pb-2 text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
             )}
             <SessionList
               label={label}
@@ -501,7 +504,7 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
                     <ArrowLeft className="h-4 w-4" aria-hidden />
                     All sessions
                   </Button>
-                  <span className="hidden min-w-0 max-w-48 truncate text-sm text-muted-foreground sm:block">
+                  <span className="hidden min-w-0 max-w-48 truncate text-sm text-muted-foreground sm:block xl:max-2xl:sr-only">
                     Working in <strong className="font-medium text-foreground">{active.name}</strong>
                   </span>
                 </div>

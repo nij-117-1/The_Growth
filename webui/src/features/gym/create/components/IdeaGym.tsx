@@ -5,6 +5,7 @@ import { RefreshCw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FeaturePage } from "@/features/common/components/feature-page";
 import { LIMITS } from "../../types";
 import { useStoredText } from "../../components/useStoredText";
 import { createExercises } from "../exercises";
@@ -107,11 +108,24 @@ export function IdeaGym() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
-      <ScreenHeader title="Idea Gym" blurb="List lots of ideas first. Judge them later." />
-
+    <FeaturePage
+      header={<ScreenHeader title="Idea Gym" blurb="List lots of ideas first. Judge them later." />}
+      asideLabel="If you run dry"
+      aside={
+        step === "pick" ? undefined : (
+          <div className="space-y-2 rounded-xl border bg-card p-4">
+            <h2 className="font-semibold">If you run dry</h2>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {NUDGES.map((nudge) => (
+                <li key={nudge}>{nudge}</li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    >
       {step === "setup" && (
-        <div className="max-w-2xl space-y-4">
+        <div className="space-y-4">
           <label className="block space-y-1 text-sm font-medium">
             Your question (change it to anything you like)
             {/* The starter shows as a placeholder, so clearing the box leaves it empty instead of refilling it. */}
@@ -169,8 +183,7 @@ export function IdeaGym() {
       )}
 
       {step === "list" && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-4">
+        <div className="space-y-4">
             <p className="whitespace-pre-wrap rounded-xl border bg-card p-4 font-medium">{topic}</p>
             <div className="flex items-center justify-between gap-2">
               <p className="text-lg font-semibold tabular-nums">
@@ -241,20 +254,11 @@ export function IdeaGym() {
                 ))}
               </ul>
             )}
-          </div>
-          <aside aria-label="If you run dry" className="space-y-2">
-            <h2 className="font-semibold">If you run dry</h2>
-            <ul className="space-y-1 text-sm text-muted-foreground">
-              {NUDGES.map((nudge) => (
-                <li key={nudge}>{nudge}</li>
-              ))}
-            </ul>
-          </aside>
         </div>
       )}
 
       {step === "pick" && (
-        <div className="max-w-2xl space-y-4">
+        <div className="space-y-4">
           <p className="whitespace-pre-wrap text-sm text-muted-foreground">{topic}</p>
           <fieldset className="space-y-2" disabled={saver.pending}>
             <legend ref={focusOnMount} tabIndex={-1} className="text-lg font-semibold outline-none">
@@ -312,6 +316,6 @@ export function IdeaGym() {
           </div>
         </div>
       )}
-    </div>
+    </FeaturePage>
   );
 }

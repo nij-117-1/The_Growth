@@ -3,13 +3,16 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 /**
- * Opens the page and starts a new session, so the debate setup form is shown.
+ * Opens a new session, so the setup form starts empty of earlier input. With one session the page
+ * opens it directly, so the list is reached through "All sessions" first.
  * "Start debate" and the model-backed buttons (Suggest topics, Sharpen) are never clicked here.
  */
 async function openSetup(page: Page): Promise<void> {
   await page.goto("/communicate/debate");
   const newSession = page.getByRole("button", { name: "New session" }).first();
-  await expect(newSession).toBeVisible({ timeout: 20_000 });
+  const allSessions = page.getByRole("button", { name: "All sessions" });
+  await expect(newSession.or(allSessions)).toBeVisible({ timeout: 20_000 });
+  if (await allSessions.isVisible()) await allSessions.click();
   await newSession.click();
   await expect(page.getByLabel("What do you want to argue about?")).toBeVisible({ timeout: 20_000 });
 }
@@ -26,9 +29,10 @@ test.describe("/communicate/debate", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the page opens on the session list with New session enabled", async ({ page }) => {
+  test("All sessions returns to the session list", async ({ page }) => {
     const problems = watchPage(page);
-    await page.goto("/communicate/debate");
+    await openSetup(page);
+    await page.getByRole("button", { name: "All sessions" }).click();
     await expect(page.getByRole("heading", { name: "Your debate sessions" })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: "New session" }).first()).toBeEnabled();
     await expectHealthy(page, problems);
