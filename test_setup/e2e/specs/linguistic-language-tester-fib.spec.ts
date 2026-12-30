@@ -83,8 +83,11 @@ test.describe("/linguistic/language-tester/fib", () => {
   test("a saved practice set shows its sentences and hints without calling a model", async ({ page }) => {
     const problems = watchPage(page);
     await openWithSeededSet(page);
-    await expect(page.getByText("Fake sentence one has a ___ in it.")).toBeVisible();
-    await expect(page.getByText("Fake sentence two has a second ___ in it.")).toBeVisible();
+    // The gap is an answer field inside the sentence, so the text is split around it.
+    await expect(page.getByText("Fake sentence one has a", { exact: false })).toBeVisible();
+    await expect(page.getByLabel("Missing word in sentence 1")).toBeVisible();
+    await expect(page.getByText("Fake sentence two has a second", { exact: false })).toBeVisible();
+    await expect(page.getByLabel("Missing word in sentence 2")).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "0 of 2 correct" })).toBeVisible();
 
     await page.getByRole("button", { name: "Show hint" }).first().click();
@@ -109,6 +112,33 @@ test.describe("/linguistic/language-tester/fib", () => {
     await input.press("Enter");
     await expect(page.getByText("Correct", { exact: true })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "1 of 2 correct" })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("First letter shows the first letter and the number of letters, without a model call", async ({ page }) => {
+    const problems = watchPage(page);
+    await openWithSeededSet(page);
+    await page.getByRole("button", { name: "First letter" }).first().click();
+    // "blue" has four letters.
+    await expect(page.getByText(/First letter:\s*b___\s*\(4 letters\)/)).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("a finished set shows the summary with the missed sentence, and Retry keeps the right answers", async ({ page }) => {
+    const problems = watchPage(page);
+    await openWithSeededSet(page);
+    await page.getByRole("button", { name: "Show answer" }).first().click();
+    const input = page.getByLabel("Missing word in sentence 2");
+    await input.fill("green");
+    await input.press("Enter");
+
+    await expect(page.getByText("Set finished: 1 of 2 right.")).toBeVisible();
+    await expect(page.getByText("Not right yet, with the word filled in:")).toBeVisible();
+    await page.getByRole("button", { name: "Retry missed (1)" }).click();
+
+    await expect(page.getByLabel("Missing word in sentence 1")).toBeVisible();
+    await expect(page.getByText("Set finished", { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "1 of 2 correct, 1 to go" })).toBeVisible();
     await expectHealthy(page, problems);
   });
 });

@@ -15,6 +15,8 @@ function formatDate(iso: string | null): string {
 }
 
 const WIDER: Record<TimeWindow, TimeWindow | null> = { d: "w", w: "m", m: "y", y: null };
+/** Below this many stories, the result offers the next wider window. */
+const THIN_RESULT = 3;
 
 function toBrief(result: TrendsResponse): string {
   const stories = result.items
@@ -58,19 +60,21 @@ export function TrendsResult({ result, onRefresh, onSearchWindow, busy }: Trends
         </p>
       )}
 
-      {result.items.length > 0 ? (
+      {result.items.length > 0 && (
         <ResultActions
           getText={() => toBrief(result)}
           filename={`news-${result.topic}`}
           onRegenerate={onRefresh}
           regenerateDisabled={busy}
         />
-      ) : (
-        wider && (
-          <Button type="button" className="min-h-11" disabled={busy} onClick={() => onSearchWindow(wider)}>
-            Search the {widerLabel}
+      )}
+
+      {wider && result.items.length < THIN_RESULT && (
+        <div className="space-y-1">
+          <Button type="button" variant="outline" className="h-11 w-full sm:h-9 sm:w-auto" disabled={busy} onClick={() => onSearchWindow(wider)}>
+            {result.items.length === 0 ? `Search the ${widerLabel}` : `Too few stories? Search the ${widerLabel}`}
           </Button>
-        )
+        </div>
       )}
 
       {result.summary && (
@@ -81,7 +85,9 @@ export function TrendsResult({ result, onRefresh, onSearchWindow, busy }: Trends
           <p className="text-xs text-muted-foreground">
             AI-written from the headlines and snippets below. Open the links to check any claim.
           </p>
-          <MarkdownContent content={result.summary} layout="cards" listen={false} />
+          <div className="rounded-lg border border-border bg-card p-4">
+            <MarkdownContent content={result.summary} layout="prose" size="compact" listen={false} />
+          </div>
         </section>
       )}
 
@@ -109,7 +115,7 @@ export function TrendsResult({ result, onRefresh, onSearchWindow, busy }: Trends
                 {item.why_it_matters && (
                   <div className="mt-1 text-sm">
                     <span className="font-medium">Why it matters: </span>
-                    <MarkdownContent content={item.why_it_matters} listen={false} />
+                    <MarkdownContent content={item.why_it_matters} listen={false} layout="prose" size="compact" />
                   </div>
                 )}
               </li>

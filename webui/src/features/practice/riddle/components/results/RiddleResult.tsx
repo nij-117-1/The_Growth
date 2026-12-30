@@ -5,7 +5,7 @@
  */
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import { useRevealOnPhone } from "../../../hooks/useRevealOnPhone";
 import { difficultyLevels, type DifficultyLevel, type RiddleAttempt, type RiddleResponse } from "../../types";
+
+const CONFIRM_WINDOW_MS = 4000;
 
 interface RiddleResultProps {
   riddle: RiddleResponse;
@@ -40,6 +42,8 @@ interface RiddleResultProps {
   gaveUp: boolean;
   /** Generates the next riddle, optionally at another level. */
   onNextRiddle: (level?: DifficultyLevel) => void;
+  /** Why the next riddle could not be made. Shown beside the Next button. */
+  generateError: string | null;
 }
 
 export function RiddleResult({
@@ -59,7 +63,16 @@ export function RiddleResult({
   onToggleSolution,
   gaveUp,
   onNextRiddle,
+  generateError,
 }: RiddleResultProps) {
+  // Giving up cannot be undone, so it takes two taps.
+  const [confirmingGiveUp, setConfirmingGiveUp] = useState(false);
+  useEffect(() => {
+    if (!confirmingGiveUp) return;
+    const timer = setTimeout(() => setConfirmingGiveUp(false), CONFIRM_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingGiveUp]);
+
   const latest = attempts.length > 0 ? attempts[attempts.length - 1] : null;
   const solved = latest?.evaluation.is_correct ?? false;
   const busy = isPending || isGenerating;
@@ -80,9 +93,9 @@ export function RiddleResult({
   const hintsRef = useRevealOnPhone<HTMLOListElement>(hints.length);
   const solutionRef = useRevealOnPhone<HTMLDivElement>(solutionVisible || gaveUp ? 1 : 0);
 
-  // Ctrl+Enter (Cmd+Enter on Mac) submits the answer.
+  // Answers are short, so Enter checks; Shift+Enter starts a new line.
   const handleAnswerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       if (userAnswer.trim() && !busy) onEvaluate(userAnswer);
     }
@@ -93,8 +106,8 @@ export function RiddleResult({
   );
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4 sm:p-5">
+    <Card className="py-0">
+      <CardContent className="space-y-4 p-4 sm:p-6">
         {/* Always mounted so screen readers hear the verdict and each new hint. */}
         <p role="status" className="sr-only">
           {latest ? (solved ? `Attempt ${attempts.length}: correct.` : `Attempt ${attempts.length}: not quite.`) : ""}
@@ -114,8 +127,9 @@ export function RiddleResult({
           ))}
         </div>
 
-        <div className="max-w-[75ch] space-y-2">
-          <MarkdownContent content={riddle.riddle_text} />
+        <div className="max-w-[65ch] space-y-2 border-l-4 border-primary py-1 pl-4">
+          <h2 className="sr-only">The riddle</h2>
+          <MarkdownContent content={riddle.riddle_text} className="text-lg leading-relaxed sm:text-xl" />
         </div>
 
         {latest && (
@@ -127,7 +141,7 @@ export function RiddleResult({
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               )}
               <span className="min-w-0 break-words">
-                {solved ? "Correct!" : "Not quite"}: “{latest.answer}”
+                {solved ? "Correct" : "Not quite"}: “{latest.answer}”
               </span>
             </p>
             <MarkdownContent content={latest.evaluation.feedback} className="text-sm" />
@@ -177,10 +191,16 @@ export function RiddleResult({
                   See the explanation
                 </Button>
               )}
+            {generateError && (
+              <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+                {generateError}
+              </p>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button type="button" size="lg" disabled={isGenerating} onClick={() => onNextRiddle()} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-9">
                 {isGenerating ? (
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
                 ) : (
                   <RefreshCw className="h-4 w-4" aria-hidden />
                 )}
@@ -206,9 +226,12 @@ export function RiddleResult({
                 onKeyDown={handleAnswerKeyDown}
                 placeholder={attempts.length > 0 ? "Try a different answer…" : "Type your answer…"}
                 disabled={isPending}
-                className="min-h-20 resize-y bg-transparent md:max-lg:text-base"
+                className="min-h-16 resize-y bg-transparent text-base"
               />
-              <p className="hidden text-xs text-muted-foreground lg:block">Ctrl+Enter (Cmd+Enter on Mac) to check.</p>
+              <p className="text-xs text-muted-foreground">
+                Your answer and this riddle are sent to your AI model to be checked.
+                <span className="hidden lg:inline"> Press Enter to check.</span>
+              </p>
             </div>
             {(error || hintError) && (
               <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
@@ -216,28 +239,40 @@ export function RiddleResult({
                 {error || hintError}
               </p>
             )}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2 sm:h-11 lg:h-9">
-                {isHintPending ? (
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
-                ) : (
-                  <Lightbulb className="h-4 w-4" aria-hidden />
-                )}
-                {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
-              </Button>
-              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-9">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-10">
                 {isPending ? (
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
                 ) : (
                   <CheckCircle2 className="h-4 w-4" aria-hidden />
                 )}
                 {isPending ? "Checking answer…" : "Check answer"}
               </Button>
-            </div>
-              <Button type="button" variant="ghost" disabled={busy} className="h-11 gap-2 text-muted-foreground sm:h-11 lg:h-8" onClick={onToggleSolution}>
-                <Eye className="h-4 w-4" aria-hidden />
-                Give up and show the answer
+              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2 sm:h-11 lg:h-10">
+                {isHintPending ? (
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
+                ) : (
+                  <Lightbulb className="h-4 w-4" aria-hidden />
+                )}
+                {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
               </Button>
+              <Button
+                type="button"
+                variant={confirmingGiveUp ? "destructive" : "ghost"}
+                size="lg"
+                disabled={busy}
+                className={cn("h-11 gap-2 sm:h-11 lg:h-10", !confirmingGiveUp && "text-muted-foreground")}
+                onClick={() => (confirmingGiveUp ? onToggleSolution() : setConfirmingGiveUp(true))}
+              >
+                <Eye className="h-4 w-4" aria-hidden />
+                {confirmingGiveUp ? "Tap again to reveal" : "Give up"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {attempts.length} {attempts.length === 1 ? "guess" : "guesses"} · {hints.length}{" "}
+              {hints.length === 1 ? "hint" : "hints"} used
+              {confirmingGiveUp && ". Giving up shows the answer and ends this riddle."}
+            </p>
           </div>
         )}
 

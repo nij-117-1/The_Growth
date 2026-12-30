@@ -19,7 +19,7 @@ test.describe("/think", () => {
     const problems = watchPage(page);
     await page.goto("/think");
     await expect(page.getByRole("heading", { name: "Daily Mix", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start today's mix" })).toHaveAttribute("href", "/think/daily");
+    await expect(page.getByRole("link", { name: /^(Start today's mix|Do another mix)$/ })).toHaveAttribute("href", "/think/daily");
     for (const title of ["Pattern and Logic", "Spatial Trainer", "Number Sense", "Focus and Memory"]) {
       await expect(page.getByRole("link", { name: new RegExp(`^${title}`) })).toHaveAttribute("href", /^\/think\//);
     }

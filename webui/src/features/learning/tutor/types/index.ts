@@ -43,6 +43,8 @@ export const TutorResponseSchema = z.object({
   source_query: z.string().optional(),
   source_last_topic: z.string().optional(),
   source_follow_up: TutorFollowUpSchema.optional(),
+  // Set when the student taps "I get it". Local only; no model call. Older versions do not have it.
+  understood_at: z.string().optional(),
 });
 export type TutorResponse = z.infer<typeof TutorResponseSchema>;
 

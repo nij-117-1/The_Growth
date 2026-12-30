@@ -21,6 +21,7 @@ test.describe("/linguistic/words", () => {
   test("asks for a language pair before saved words are shown", async ({ page }) => {
     await page.goto("/linguistic/words");
     await expect(page.getByText("Choose a language pair before using this tool.")).toBeVisible();
+    await expect(page.getByText("Your saved words will appear here")).toBeVisible();
     await expect(page.getByRole("link", { name: "Choose a pair" })).toHaveAttribute("href", "/linguistic");
     await expect(page.getByRole("button", { name: /^Review \d+$/ })).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Search my words" })).toHaveCount(0);

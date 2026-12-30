@@ -16,19 +16,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
 import { MapPinned, Search } from "lucide-react";
 import { VoiceInput } from "@/features/voice";
 import type { Roadmap } from "../types";
 import { deleteRoadmapAction, listRoadmapsAction } from "../actions/crud";
+import { pickNextUp } from "../lib/progress";
 import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-subjects";
 import { RoadmapCard } from "./RoadmapCard";
 import { CreateRoadmapForm } from "./CreateRoadmapForm";
+import { NextUpCard } from "./NextUpCard";
 
 interface RoadmapListPageProps {
   initialRoadmaps: Roadmap[];
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the list leads with one "Up next" step across all roadmaps, cards drop the decorative icon tile to show more progress, and empty states give a real example instead of a bare line.
 export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>(initialRoadmaps);
   const [pendingDelete, setPendingDelete] = useState<Roadmap | null>(null);
@@ -62,6 +65,9 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
     return needle ? roadmaps.filter((roadmap) => roadmap.subject.toLowerCase().includes(needle)) : roadmaps;
   }, [roadmaps, query]);
 
+  const nextUp = useMemo(() => pickNextUp(roadmaps), [roadmaps]);
+  const noSubject = loaded && activeId === null;
+
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
     setDeleteError(null);
@@ -91,8 +97,16 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
             to be, and always know the next step.
           </p>
         </div>
-        {loaded && activeId === null ? null : <CreateRoadmapForm />}
+        {noSubject ? null : <CreateRoadmapForm />}
       </header>
+
+      {nextUp && !noSubject && (
+        <NextUpCard
+          next={nextUp.next}
+          roadmapSubject={nextUp.roadmap.subject}
+          href={`/learn/roadmap/${nextUp.roadmap.id}`}
+        />
+      )}
 
       {(loadError ?? deleteError) && (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -114,14 +128,15 @@ export function RoadmapListPage({ initialRoadmaps }: RoadmapListPageProps) {
         </div>
       )}
 
-      {loaded && activeId === null ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Choose a master subject on the Learn page.</p>
+      {noSubject ? (
+        <EmptyState icon={MapPinned} title="Choose a master subject on the Learn page.">
+          Roadmaps belong to one master subject. Once one is active, your roadmaps show here.
+        </EmptyState>
       ) : roadmaps.length === 0 ? (
-        <EmptyResult
-          icon={MapPinned}
-          title="No roadmaps yet"
-          description='Create your first learning roadmap, for example "UI/UX Design" from Beginner to Professional.'
-        />
+        <EmptyState icon={MapPinned} title="No roadmaps yet">
+          Turn a goal into an ordered path, for example <span className="font-medium text-foreground">“UI/UX Design”</span>{" "}
+          from Beginner to Professional. Each main point gets a “done when”, so you always know the next step.
+        </EmptyState>
       ) : visible.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No roadmaps match “{query}”.</p>
       ) : (

@@ -24,9 +24,10 @@ import {
 
 const TEMPERATURE = 0.7;
 
-/** Same instruction text as the Python DSPy docstring. */
+/** The Python DSPy docstring, plus one rule: the person answers before the bias is revealed. */
 const INSTRUCTIONS = `Simulates a 'System 1 vs System 2' training session.
-Triggers a bias in the user, waits for their response, and then explains the logic.`;
+Triggers a bias in the user, waits for their response, and then explains the logic.
+The person reads only scenario_setup before answering, so it must not name the bias or hint at the answer.`;
 
 function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
   const parsed = schema.safeParse(value);

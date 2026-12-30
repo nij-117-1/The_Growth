@@ -7,28 +7,50 @@ import { Input } from "@/components/ui/input";
 import { recordMistakeAction, recordPracticeAction } from "@/features/linguistic/memory/actions";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
-import { buildRound, isRightReading, optionLabel, type DrillMode, type Question, type SoundSet } from "../lib/drill";
+import { buildRound, isRightReading, optionLabel, type DrillMode, type Question, type SoundItem, type SoundSet } from "../lib/drill";
+import type { Answer } from "../lib/progress";
 
-export function Drill({ set, language }: { set: SoundSet; language: string }) {
+interface DrillProps {
+  set: SoundSet;
+  language: string;
+  /** Groups ticked when the drill opens, for example from "Check these letters". */
+  startGroups?: number[];
+  /** The first group not learned yet. Offered after a round on a different group. */
+  nextGroup?: number | null;
+  /** Called with the answers of a full round (not a retry of missed letters). */
+  onFinish?: (answers: Answer[]) => void;
+}
+
+export function Drill({ set, language, startGroups = [0], nextGroup = null, onFinish }: DrillProps) {
   const lang = speechLang(language);
-  const [groups, setGroups] = useState<number[]>([0]);
+  const [groups, setGroups] = useState<number[]>(startGroups);
   const [mode, setMode] = useState<DrillMode>("see");
   const [typing, setTyping] = useState(false);
   const [round, setRound] = useState<Question[] | null>(null);
+  const [retry, setRetry] = useState(false);
   const [index, setIndex] = useState(0);
-  const [right, setRight] = useState(0);
+  const [answers, setAnswers] = useState<Answer[]>([]);
   const [typed, setTyped] = useState("");
   const [answer, setAnswer] = useState<{ text: string; ok: boolean } | null>(null);
   const askTyping = typing && set.typable && mode === "see";
+  const pool = set.groups.flatMap((group) => group.items);
+  const right = answers.filter((item) => item.ok).length;
 
-  function start() {
-    const pool = set.groups.flatMap((group) => group.items);
-    const asked = set.groups.filter((_, i) => groups.includes(i)).flatMap((group) => group.items);
+  function begin(asked: SoundItem[], isRetry: boolean) {
     setRound(buildRound(asked, pool, mode, set.latin, Math.random));
+    setRetry(isRetry);
     setIndex(0);
-    setRight(0);
+    setAnswers([]);
     setAnswer(null);
     setTyped("");
+  }
+
+  function start() {
+    begin(set.groups.filter((_, i) => groups.includes(i)).flatMap((group) => group.items), false);
+  }
+
+  function practiseMissed(missed: SoundItem[]) {
+    begin(missed, true);
   }
 
   if (!round) {
@@ -62,13 +84,35 @@ export function Drill({ set, language }: { set: SoundSet; language: string }) {
   }
 
   if (index >= round.length) {
+    const missedChars = new Set(answers.filter((item) => !item.ok).map((item) => item.char));
+    const missed = pool.filter((item) => missedChars.has(item.char));
+    const offerNext = nextGroup !== null && !groups.includes(nextGroup) && !retry;
     return (
-      <div role="status" className="space-y-3 rounded-lg border border-border bg-card p-4">
+      <div role="status" className="space-y-4 rounded-lg border border-border bg-card p-4">
         <p className="text-sm font-medium">
           {round.length === 0 ? "Nothing in these groups can be asked this way. Pick other groups." : `${right} of ${round.length} right.`}
         </p>
+        {missed.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Letters to go over again</p>
+            <ul className="flex flex-wrap gap-2">
+              {missed.map((item) => (
+                <li key={item.char} className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm">
+                  <span lang={lang} dir="auto" className="text-xl font-semibold">{item.char}</span>
+                  <span>{item.reading}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          {round.length > 0 && <Button type="button" className="h-11 md:h-9" onClick={start}>Again</Button>}
+          {missed.length > 0 && <Button type="button" className="h-11 md:h-9" onClick={() => practiseMissed(missed)}>Practise the {missed.length} I missed</Button>}
+          {offerNext && nextGroup !== null && (
+            <Button type="button" className="h-11 md:h-9" variant={missed.length > 0 ? "outline" : "default"} onClick={() => { setGroups([nextGroup]); setRound(null); }}>
+              Check next: <span dir="auto" className="ms-1">{set.groups[nextGroup].title}</span>
+            </Button>
+          )}
+          {round.length > 0 && <Button type="button" className="h-11 md:h-9" variant="outline" onClick={start}>Again</Button>}
           <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => setRound(null)}>Change groups or drill</Button>
         </div>
       </div>
@@ -80,14 +124,14 @@ export function Drill({ set, language }: { set: SoundSet; language: string }) {
   function submit(text: string, ok: boolean) {
     if (answer || !text.trim()) return;
     setAnswer({ text, ok });
-    if (ok) setRight((n) => n + 1);
-    else
-      void recordMistakeAction({ wrong: text, right: item.char, note: `Reads "${item.reading}"`, activity: "sounds" }).catch(() => {});
+    setAnswers((all) => [...all, { char: item.char, ok }]);
+    if (!ok) void recordMistakeAction({ wrong: text, right: item.char, note: `Reads "${item.reading}"`, activity: "sounds" }).catch(() => {});
   }
 
   function next() {
     if (round && index + 1 === round.length) {
       void recordPracticeAction({ activity: "sounds", topic: `${set.title} (${mode})`.slice(0, 200) }).catch(() => {});
+      if (!retry) onFinish?.(answers);
     }
     setIndex(index + 1);
     setAnswer(null);
@@ -96,7 +140,7 @@ export function Drill({ set, language }: { set: SoundSet; language: string }) {
 
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-4">
-      <p className="text-sm text-muted-foreground">Question {index + 1} of {round.length}</p>
+      <p className="text-sm text-muted-foreground">Question {index + 1} of {round.length}{retry ? " (letters to go over)" : ""}</p>
       <div className="flex justify-center">
         {mode === "hear" ? (
           <ListenButton key={index} text={item.say} language={language} rate={0.8} label="the sound" caption="Play sound" className="border border-border" />

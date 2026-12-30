@@ -15,6 +15,10 @@ async function openSetup(page: Page): Promise<void> {
 }
 
 test.describe("/communicate/debate", () => {
+  // Every test signs in as the same account, and "New debate" changes that account's session list.
+  // Running them one after another keeps the switcher steady; the file's own tests never share a worker.
+  test.describe.configure({ mode: "serial" });
+
   test.beforeEach(async ({ page }) => {
     await signIn(page, "e2e050");
   });

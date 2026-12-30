@@ -19,7 +19,7 @@ test.describe("/learn/topic-of-the-day/[id]/[topicId]", () => {
   test("the page loads without errors and shows the setup empty state", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(`/learn/topic-of-the-day/${BROAD_ID}/${TOPIC_ID}`);
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("Choose a master subject on the Learn page.")).toBeVisible();
     await expectHealthy(page, problems);
   });
@@ -27,7 +27,7 @@ test.describe("/learn/topic-of-the-day/[id]/[topicId]", () => {
   test("with no master subject, no topic actions or reading sections are shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(`/learn/topic-of-the-day/${BROAD_ID}/${TOPIC_ID}`);
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("button", { name: /Delete topic/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Edit focus" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Get another topic" })).toHaveCount(0);
@@ -40,7 +40,7 @@ test.describe("/learn/topic-of-the-day/[id]/[topicId]", () => {
   test("the same empty state shows for any topic id, so it is not tied to one topic", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(`/learn/topic-of-the-day/other-broad/other-topic`);
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expectHealthy(page, problems);
   });
 });

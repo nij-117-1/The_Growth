@@ -66,12 +66,44 @@ test.describe("/learn/sessions", () => {
     await expect(page.getByText("No session title matches.")).toHaveCount(0);
   });
 
+  test("the Pick up card continues to the most recent saved session", async ({ page }) => {
+    await page.goto(ROUTE);
+    const resume = page.getByRole("region", { name: "Pick up where you left off" });
+    if ((await resume.count()) === 0) {
+      test.info().annotations.push({ type: "note", description: "No saved sessions for this account; Pick up card not shown." });
+      return;
+    }
+    const href = await resume.getByRole("link", { name: "Continue" }).getAttribute("href");
+    expect(href).toBeTruthy();
+    // The first saved row is the most recent one, and the Continue link points at it.
+    const firstRow = page.getByRole("region", { name: "Saved sessions" }).getByRole("list").getByRole("link").first();
+    await expect(firstRow).toHaveAttribute("href", href!);
+  });
+
+  test("on a phone, filter chips wrap and the page does not scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(ROUTE);
+    const group = page.getByRole("group", { name: "Filter by feature" });
+    if ((await group.count()) === 0) {
+      test.info().annotations.push({ type: "note", description: "No saved sessions for this account; filter chips not shown." });
+      return;
+    }
+    const sizes = await group.evaluate((el) => ({ box: el.scrollWidth - el.clientWidth }));
+    expect(sizes.box).toBeLessThanOrEqual(0);
+    const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(pageOverflow).toBeLessThanOrEqual(0);
+  });
+
   test("on a phone, the sticky Start something new button opens a sheet of features", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(ROUTE);
-    await page.getByRole("button", { name: "Start something new" }).last().click();
     const sheet = page.getByRole("dialog", { name: "Start something new" });
-    await expect(sheet).toBeVisible();
+    // Retry the click until the sheet opens: the first click can land before React has hydrated.
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await expect(async () => {
+      await page.getByRole("button", { name: "Start something new" }).last().click();
+      await expect(sheet).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30000 });
     await expect(sheet.getByRole("link", { name: /Skill Architect/ })).toBeVisible();
     await expect(sheet.getByRole("link", { name: /Course Builder/ })).toBeVisible();
     await expect(sheet.getByRole("link", { name: /Conceptual Bridge/ })).toBeVisible();

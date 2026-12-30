@@ -2,12 +2,13 @@
 /**
  * Sentence of the Day tool page: two options and one button, then the sentence as a small
  * lesson. The day's sentence is stored per user on the server, and earlier ones can be reopened.
+ * A "last 7 days" strip under the options shows the days the learner said a sentence from memory.
  */
 "use client";
 
 import { useFollowLevel } from "@/features/linguistic/language-profiles/hooks/useFollowLevel";
 import { sentenceLevel } from "@/features/linguistic/language-profiles/lib/levels";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Quote } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -27,8 +28,10 @@ import {
   type SentenceResponse,
 } from "../../types";
 import { sentenceOfTheDayAction } from "../../actions/generate";
+import { markSentencePractisedAction } from "../../actions/practise";
 import { SentenceOfTheDayResult } from "../results/SentenceOfTheDayResult";
 import { SentenceHistory } from "../results/SentenceHistory";
+import { PracticeWeek } from "../results/PracticeWeek";
 import { complexityLevelOptions, contextSettingOptions } from "../../lib/options";
 import { localDateString } from "../../lib/format";
 
@@ -47,6 +50,8 @@ const DEFAULTS: SentenceFormValues = {
 const subscribeNothing = () => () => {};
 const readToday = () => localDateString(new Date());
 const readServerToday = () => "";
+const sameSentence = (a: SentenceResponse, b: SentenceResponse) =>
+  a.date === b.date && a.target_sentence === b.target_sentence;
 
 async function requestSentence(values: SentenceFormValues): Promise<SentenceResponse> {
   const response = await sentenceOfTheDayAction({ ...values, today: readToday() });
@@ -84,6 +89,10 @@ interface SentenceOfTheDayPageProps {
   history: SentenceResponse[];
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the recall step ends with a
+// "Mark as practised" action that feeds a "last 7 days" strip under the options (a check for a
+// day said from memory, a dot for a day with a sentence), and practised sentences are labelled in
+// the earlier list. The layout, options and AI wording otherwise follow the shared tool shell.
 export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
   // Bumped when a saved entry is reopened, so phones move to the result page.
   const [openedKey, setOpenedKey] = useState(0);
@@ -130,8 +139,37 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
 
   const errors = persisted.form.formState.errors;
 
+  // Marks the sentence on screen as said from memory. The copy on screen is updated in place, so
+  // the lesson stays where it is; the earlier list is refreshed from the server.
+  const [practising, startPractising] = useTransition();
+  const [practiseError, setPractiseError] = useState<string | null>(null);
+  // The last sentence marked here. Applied to the list at once, so the strip does not wait for the refresh.
+  const [marked, setMarked] = useState<SentenceResponse | null>(null);
+  function practise(current: SentenceResponse) {
+    setPractiseError(null);
+    startPractising(async () => {
+      const response = await markSentencePractisedAction({
+        date: current.date,
+        target_sentence: current.target_sentence,
+        today,
+      });
+      if (!response.ok) {
+        setPractiseError(response.error);
+        return;
+      }
+      if (!opened && draft && sameSentence(draft, current)) setResult(response.data);
+      else setOpened(response.data);
+      setMarked(response.data);
+      router.refresh();
+    });
+  }
+  const shownHistory = marked
+    ? history.map((entry) => (sameSentence(entry, marked) ? marked : entry))
+    : history;
+
   function openEarlier(entry: SentenceResponse) {
     tool.reset();
+    setPractiseError(null);
     setOpened(entry);
     setOpenedKey((key) => key + 1);
     resultRef.current?.scrollIntoView({ block: "start" });
@@ -140,6 +178,7 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
 
   function forget(action: () => void) {
     tool.reset();
+    setPractiseError(null);
     setOpened(null);
     action();
   }
@@ -199,12 +238,15 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
         </form>
       }
       history={
-        // Below lg the empty result page cannot be opened on a first visit, so show the example here.
-        !result && history.length === 0 ? (
-          <div className="lg:hidden">
-            <ExampleSentence />
-          </div>
-        ) : null
+        <>
+          {/* Below lg the empty result page cannot be opened on a first visit, so show the example here. */}
+          {!result && history.length === 0 && (
+            <div className="lg:hidden">
+              <ExampleSentence />
+            </div>
+          )}
+          {today && shownHistory.length > 0 && <PracticeWeek history={shownHistory} today={today} />}
+        </>
       }
       result={
         <div className="space-y-4">
@@ -219,12 +261,15 @@ export function SentenceOfTheDayPage({ history }: SentenceOfTheDayPageProps) {
                 key={`${result.date}|${result.target_sentence}`}
                 result={result}
                 today={today}
+                practising={practising}
+                practiseError={practiseError}
+                onPractise={today ? () => practise(result) : undefined}
               />
             ) : (
               <EmptyState />
             )}
           </div>
-          <SentenceHistory entries={history} current={result} onOpen={openEarlier} disabled={tool.isPending} />
+          <SentenceHistory entries={shownHistory} current={result} onOpen={openEarlier} disabled={tool.isPending} />
         </div>
       }
     />

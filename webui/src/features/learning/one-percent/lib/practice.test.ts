@@ -2,7 +2,19 @@
 // Run from webui/: node -e "require('jiti')(process.cwd(), { alias: { '@': process.cwd() + '/src' } })('./src/features/learning/one-percent/lib/practice.test.ts')"
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { daysInLastWeek, isPlausibleToday, setPracticeDay, shiftDay } from "./practice";
+import { daysInLastWeek, isPlausibleToday, lastSevenDays, setPracticeDay, shiftDay } from "./practice";
+
+test("the last seven days run oldest first, ending today, with the practised ones marked", () => {
+  const week = lastSevenDays(["2026-12-24", "2026-12-30", "2026-11-01"], "2026-12-30");
+  assert.equal(week.length, 7);
+  assert.equal(week[0].day, "2026-12-24");
+  assert.equal(week[6].day, "2026-12-30");
+  assert.deepEqual(
+    week.filter((d) => d.done).map((d) => d.day),
+    ["2026-12-24", "2026-12-30"],
+    "a day outside the window is not counted",
+  );
+});
 
 test("ticking a practice day adds it once and unticking removes it", () => {
   const once = setPracticeDay(["2026-12-20"], "2026-12-27", true);

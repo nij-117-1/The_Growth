@@ -143,30 +143,40 @@ export function TopicStep({ topic, onTopic, stories, avoid, minutes, onMinutes, 
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium">Time to speak</legend>
-          <div className="flex flex-wrap gap-2">
-            {TIME_MINUTES.map((n) => (
-              <label key={n} className={chip}>
-                <input type="radio" name={`${uid}-time`} className="sr-only" checked={minutes === n} onChange={() => onMinutes(n)} />
-                {n} min
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium">Thinking time</legend>
-          <div className="flex flex-wrap gap-2">
-            {PREP_SECONDS.map((seconds) => (
-              <label key={seconds} className={chip}>
-                <input type="radio" name={`${uid}-prep`} className="sr-only" checked={prep === seconds} onChange={() => onPrep(seconds)} />
-                {seconds === 0 ? "None" : `${seconds} s`}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+      {/* Progressive disclosure: the usual settings stay out of the way; the summary shows what is set. */}
+      <details className="group rounded-lg border bg-background p-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <span className="font-medium">
+            {minutes} min to speak · {prep === 0 ? "no thinking time" : `${prep} s to think`}
+          </span>
+          <span className="text-foreground underline underline-offset-2 group-open:hidden">Change</span>
+          <span className="hidden text-foreground underline underline-offset-2 group-open:inline">Done</span>
+        </summary>
+        <div className="grid gap-4 pt-3 sm:grid-cols-2">
+          <fieldset>
+            <legend className="mb-1 text-sm font-medium">Time to speak</legend>
+            <div className="flex flex-wrap gap-2">
+              {TIME_MINUTES.map((n) => (
+                <label key={n} className={chip}>
+                  <input type="radio" name={`${uid}-time`} className="sr-only" checked={minutes === n} onChange={() => onMinutes(n)} />
+                  {n} min
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1 text-sm font-medium">Thinking time</legend>
+            <div className="flex flex-wrap gap-2">
+              {PREP_SECONDS.map((seconds) => (
+                <label key={seconds} className={chip}>
+                  <input type="radio" name={`${uid}-prep`} className="sr-only" checked={prep === seconds} onChange={() => onPrep(seconds)} />
+                  {seconds === 0 ? "None" : `${seconds} s`}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </details>
 
       <div className="flex flex-wrap items-center gap-3">
         <Button className="h-11" disabled={!topic || busy || Boolean(blocked)} onClick={onStart}>Start: I am ready to speak</Button>

@@ -71,6 +71,9 @@ export const HiddenDetailsSummarySchema = z.object({
 });
 export type HiddenDetailsSummary = z.infer<typeof HiddenDetailsSummarySchema>;
 
+export const SecondLookMarkSchema = z.enum(["seen", "not_seen"]);
+export type SecondLookMark = z.infer<typeof SecondLookMarkSchema>;
+
 export const TrainResponseSchema = z.object({
   image_analysis: ImageAnalysisSchema,
   evaluation: EvaluationSummarySchema,
@@ -79,6 +82,10 @@ export const TrainResponseSchema = z.object({
   status: z.string().default("success"),
   /** Recent scores in this session, oldest first, including this one. Added on the client. */
   history: z.array(z.number()).optional(),
+  /** Kinds of detail missed in each recent round, aligned with history. Added on the client. */
+  missed_rounds: z.array(z.array(z.string())).optional(),
+  /** The learner's second-look marks, keyed by the index in missed_items. Added on the client. */
+  second_look: z.record(z.string(), SecondLookMarkSchema).optional(),
 });
 export type TrainResponse = z.infer<typeof TrainResponseSchema>;
 

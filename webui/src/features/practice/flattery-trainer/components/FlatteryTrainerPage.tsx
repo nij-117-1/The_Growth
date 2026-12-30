@@ -5,17 +5,21 @@
  */
 "use client";
 
-import { Loader2, RotateCcw, Send } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { ErrorState, LoadingState } from "@/features/common/components/states";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
 import { unwrapAction } from "@/lib/action-result";
+import { cn } from "@/lib/utils";
 import { replyAction, reportAction, startScenarioAction } from "../actions";
 import { MAX_MESSAGE, MAX_TURNS, type Message, type Reply, type ReplyRequest, type Report, type ReportRequest, type Scenario, type Setup } from "../lib/schemas";
 import { FEELING_LABELS } from "../lib/score";
+import { suggestedLine } from "../lib/retry";
 import { ReportCard } from "./ReportCard";
 import { SetupCard } from "./SetupCard";
 
@@ -52,9 +56,14 @@ function Line({ name, message }: { name: string; message: Pick<Message, "role" |
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: on phones the praise hooks sit above the chat and the coaching follows the last line (one column, no side panel); coaching starts a retry with its stronger line already in the box; the flow is stated on setup; loading and errors use the shared blocks, with retry, and keep the line typed.
 export function FlatteryTrainerPage() {
   const session = usePersistedState<Session | null>({ key: SESSION_KEY, initialValue: null });
   const current = session.value;
+  const reportRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLTextAreaElement>(null);
+  /** Where focus should go after the next render: the coaching that just arrived, or the box for a retry with a line. */
+  const focusNext = useRef<"report" | "line" | null>(null);
 
   /** Applies a change only if the conversation it was made for is still on screen. */
   const update = (attemptId: string, change: (value: Session) => Session) =>
@@ -80,8 +89,21 @@ export function FlatteryTrainerPage() {
   });
   const coach = useToolRequest<Finish, Report>({
     run: runReport,
-    onSuccess: (report, input) => update(input.attemptId, (value) => ({ ...value, report })),
+    onSuccess: (report, input) => {
+      focusNext.current = "report";
+      update(input.attemptId, (value) => ({ ...value, report }));
+    },
   });
+
+  const reportId = current?.report ? current.attemptId : null;
+  const lineFocusId = current?.attemptId ?? null;
+  // Move focus once the new screen is on it. Only for a change made here, never on a page reload.
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === "report") reportRef.current?.focus();
+    if (target === "line") lineRef.current?.focus();
+  }, [reportId, lineFocusId]);
 
   const header = (
     <header className="space-y-1">
@@ -127,15 +149,18 @@ export function FlatteryTrainerPage() {
     if (!line || busy || !open) return;
     reply.execute({ attemptId, scenario, history: messages, message: line });
   };
+  const finish = () => coach.execute({ attemptId, scenario, history: messages });
   const clearRequests = () => {
     reply.cancel();
     reply.reset();
     coach.cancel();
     coach.reset();
   };
-  const retry = () => {
+  /** A fresh conversation on the same moment. A line, when given, starts in the box to edit or send. */
+  const retry = (startLine = "") => {
     clearRequests();
-    session.setValue({ attemptId: crypto.randomUUID(), scenario, messages: [], draft: "", report: null, previous: report ?? previous });
+    if (startLine) focusNext.current = "line";
+    session.setValue({ attemptId: crypto.randomUUID(), scenario, messages: [], draft: startLine, report: null, previous: report ?? previous });
   };
   const leave = () => {
     clearRequests();
@@ -146,8 +171,41 @@ export function FlatteryTrainerPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
       {header}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <Card className="min-w-0">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <aside
+          className={cn("min-w-0 space-y-4 lg:col-start-2 lg:row-start-1 lg:order-none", report ? "order-last" : "order-first")}
+        >
+          {report ? (
+            <div ref={reportRef} tabIndex={-1} className="outline-none">
+              <ReportCard
+                report={report}
+                previous={previous}
+                messages={messages}
+                name={scenario.person_name}
+                onTryLine={() => retry(suggestedLine(report))}
+                onRetry={() => retry()}
+              />
+            </div>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>What you noticed</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  {scenario.person_name}, {scenario.person_role}
+                </p>
+              </CardHeader>
+              <CardContent className="text-sm">
+                <ul className="list-disc space-y-1 pl-5">
+                  {scenario.details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </aside>
+
+        <Card className="min-w-0 lg:col-start-1 lg:row-start-1">
           <CardHeader>
             <CardTitle>{scenario.title}</CardTitle>
             <p className="text-sm text-muted-foreground">{scenario.situation}</p>
@@ -164,16 +222,10 @@ export function FlatteryTrainerPage() {
               {reply.isPending && <Line name={scenario.person_name} message={{ role: "you", text: line }} />}
             </ul>
             {busy && (
-              <p role="status" className="flex items-center gap-2 text-muted-foreground">
-                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-                {coach.isPending ? "Your coach is reading the conversation…" : `${scenario.person_name} is replying…`}
-              </p>
+              <LoadingState label={coach.isPending ? "Your coach is reading the conversation…" : `${scenario.person_name} is replying…`} />
             )}
-            {(reply.error || coach.error) && (
-              <p role="alert" className="text-destructive">
-                {reply.error ?? coach.error}
-              </p>
-            )}
+            {reply.error && <ErrorState message={`${reply.error} Your line is still in the box.`} onRetry={send} />}
+            {coach.error && <ErrorState message={`${coach.error} Your conversation is kept.`} onRetry={finish} />}
             {open && (
               <form
                 className="flex items-end gap-2"
@@ -183,6 +235,7 @@ export function FlatteryTrainerPage() {
                 }}
               >
                 <Textarea
+                  ref={lineRef}
                   aria-label="Your line"
                   value={draft}
                   maxLength={MAX_MESSAGE}
@@ -208,44 +261,21 @@ export function FlatteryTrainerPage() {
                   variant={open ? "outline" : "default"}
                   className="h-11 lg:h-8"
                   disabled={turns === 0 || busy}
-                  onClick={() => coach.execute({ attemptId, scenario, history: messages })}
+                  onClick={finish}
                 >
                   Finish and get coaching
                 </Button>
               )}
-              {report && (
-                <Button type="button" className="h-11 lg:h-8" onClick={retry}>
-                  <RotateCcw className="size-4" />
-                  Try this moment again
-                </Button>
-              )}
               <TwoTapButton label="New moment" armedLabel="Tap again to discard this one" onConfirm={leave} />
-              {!report && <span className="text-xs text-muted-foreground">{MAX_TURNS - turns} lines left</span>}
+              {!report &&
+                (turns === 0 ? (
+                  <span className="text-xs text-muted-foreground">Send a line first, then finish for coaching.</span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">{MAX_TURNS - turns} lines left</span>
+                ))}
             </div>
           </CardContent>
         </Card>
-
-        <aside className="min-w-0 space-y-4">
-          {report ? (
-            <ReportCard report={report} previous={previous} messages={messages} name={scenario.person_name} />
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>What you noticed</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {scenario.person_name}, {scenario.person_role}
-                </p>
-              </CardHeader>
-              <CardContent className="text-sm">
-                <ul className="list-disc space-y-1 pl-5">
-                  {scenario.details.map((detail) => (
-                    <li key={detail}>{detail}</li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-        </aside>
       </div>
     </div>
   );

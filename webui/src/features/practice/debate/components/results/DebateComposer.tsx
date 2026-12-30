@@ -94,6 +94,8 @@ export function DebateComposer({
   );
 
   const sendLabel = mode === "ai" ? `Generate ${SIDE_NAME[side]} statement` : solo ? `Add ${SIDE_NAME[side]} statement` : "Send argument";
+  // The visible text is part of the accessible name (WCAG 2.5.3), so it is the start of the label.
+  const sendText = mode === "ai" ? "Generate" : solo ? "Add" : "Send";
   const small = "min-h-11 px-2 text-xs font-medium text-muted-foreground lg:min-h-7";
 
   return (
@@ -224,7 +226,7 @@ export function DebateComposer({
             title={`${sendLabel} (Ctrl or ⌘ + Enter)`}
           >
             {mode === "ai" ? <Wand2 className="h-4 w-4" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
-            {mode === "ai" ? "Generate" : "Send"}
+            {sendText}
           </Button>
         </div>
       </div>

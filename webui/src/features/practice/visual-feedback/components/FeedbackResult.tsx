@@ -57,10 +57,17 @@ export function FeedbackResult({ entry, saved, onRegenerate, disabled, previous 
       )}
       <MarkdownContent content={entryToMarkdown(entry)} layout="cards" />
       {saved && (
-        <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-          <span className="font-medium">Next:</span> practise the drill, then add a new photo and name it &ldquo;{entry.skill}
-          &rdquo; again. The critique will check whether these fixes show.
-        </p>
+        <section aria-labelledby="vf-next-title" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+          <h2 id="vf-next-title" className="font-medium">
+            Your next step
+          </h2>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-5">
+            <li>Do the drill: {entry.drill}</li>
+            <li>
+              Take a new photo and name it &ldquo;{entry.skill}&rdquo;. The critique will check whether these fixes show.
+            </li>
+          </ol>
+        </section>
       )}
       <p className="text-xs text-muted-foreground">
         This is an AI opinion from one photo, not an expert verdict. Ratings are for your stated level

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,7 @@ export function PersonaCard({
   onRegenerate,
 }: PersonaCardProps) {
   const [open, setOpen] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState(persona.persona_name);
   const [stance, setStance] = useState<RhetoricalStance>(persona.overall_stance);
   const [priorities, setPriorities] = useState(persona.strategic_priorities.join("\n"));
@@ -96,8 +97,8 @@ export function PersonaCard({
               <Badge
                 className={cn(
                   isPro
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-destructive/30 bg-destructive/10 text-destructive"
+                    ? "border-success/30 bg-success/10 text-foreground"
+                    : "border-destructive/30 bg-destructive/10 text-foreground"
                 )}
               >
                 {SIDE_NAME[side]}
@@ -106,6 +107,7 @@ export function PersonaCard({
             </div>
             <div className="flex items-center gap-1.5">
               <Button
+                ref={editButton}
                 type="button"
                 variant="outline"
                 size="sm"
@@ -178,7 +180,14 @@ export function PersonaCard({
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto max-sm:max-h-[calc(100dvh-1rem)] sm:max-w-lg">
+        <DialogContent
+          className="max-h-[calc(100%-2rem)] overflow-y-auto max-sm:max-h-[calc(100dvh-1rem)] sm:max-w-lg"
+          // Closing the editor (Escape, Cancel or Save) returns focus to the Edit button, not to the page top.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            editButton.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               Edit {SIDE_NAME[side]} persona

@@ -41,7 +41,8 @@ test.describe("/create/studio/metronome", () => {
     await page.goto("/create/studio/metronome");
     const panel = page.getByRole("region", { name: "Metronome" });
 
-    await panel.getByText("3", { exact: true }).click();
+    // The beat row also shows "3", so pick the option inside its own group.
+    await panel.getByRole("group", { name: "Beats in a bar" }).getByText("3", { exact: true }).click();
     await expect(panel.getByRole("radio", { name: "3", exact: true })).toBeChecked();
     await expect(panel.getByRole("radio", { name: "4", exact: true })).not.toBeChecked();
 
@@ -58,6 +59,7 @@ test.describe("/create/studio/metronome", () => {
     await panel.getByRole("button", { name: "Start", exact: true }).click();
     const stop = panel.getByRole("button", { name: "Stop", exact: true });
     await expect(stop).toBeVisible();
+    await expect(panel.getByRole("status")).toHaveText("Keep with the click.");
     // Ignore the empty route announcer alert; fail only if a message is shown.
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
     await expect(page.getByText("This browser cannot play sound.")).toHaveCount(0);

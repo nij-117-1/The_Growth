@@ -27,6 +27,7 @@ import { CandidateRow } from "./CandidateRow";
 
 const MAX_TASKS = 10;
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the review of generated tasks is labelled AI-generated under its heading, with a line asking the person to check them before keeping any (the page's existing setup-form layout is unchanged).
 export function GenerateTasksPage() {
   const router = useRouter();
   const state = useGenerateTasks((message) => {
@@ -264,17 +265,21 @@ function ReviewSection({ state }: { state: State }) {
         </Card>
       ) : null}
 
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <ListChecks className="size-4" />
-          New tasks
-        </h2>
-        <div className="flex items-center gap-1">
-          <ListenButton text={batch.tasks.map((task) => task.title).join("\n")} label="tasks" />
-          <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" onClick={() => state.setAllSelected(!allSelected)}>
-            {allSelected ? "Clear all" : "Select all"}
-          </Button>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <ListChecks className="size-4" />
+            New tasks
+            <span className="text-xs font-normal text-muted-foreground">AI-generated</span>
+          </h2>
+          <div className="flex items-center gap-1">
+            <ListenButton text={batch.tasks.map((task) => task.title).join("\n")} label="tasks" />
+            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" onClick={() => state.setAllSelected(!allSelected)}>
+              {allSelected ? "Clear all" : "Select all"}
+            </Button>
+          </div>
         </div>
+        <p className="text-xs text-muted-foreground">Check each one before you keep it. Only the kept tasks reach your list.</p>
       </div>
 
       <div className="space-y-2">

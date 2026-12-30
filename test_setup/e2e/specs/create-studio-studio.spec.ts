@@ -16,6 +16,16 @@ test.describe("/create/studio/[studio]", () => {
     await expectHealthy(page, problems);
   });
 
+  test("today's drill is the main action and opens that studio's drill", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/create/studio/art");
+    await expect(page.getByRole("heading", { level: 2, name: /^Today's drill/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Start today's drill" })).toHaveAttribute("href", "/gym/x/studio-art-drill");
+    await page.getByRole("link", { name: "Start today's drill" }).click();
+    await expect(page).toHaveURL(/\/gym\/x\/studio-art-drill$/, { timeout: 20_000 });
+    await expectHealthy(page, problems);
+  });
+
   test("the studio's own tools are listed and a browser tool opens", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/create/studio/art");

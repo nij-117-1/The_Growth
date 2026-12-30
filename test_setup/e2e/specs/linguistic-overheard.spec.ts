@@ -15,25 +15,27 @@ test.describe("/linguistic/overheard", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the form shows the place picker with Any place chosen first", async ({ page }) => {
+  test("the place chips offer every place, with Any place chosen first", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/linguistic/overheard");
-    const setting = page.getByLabel("Where are you?");
-    await expect(setting).toBeVisible({ timeout: 20_000 });
-    await expect(setting).toContainText("Any place");
-    await setting.click();
+    const group = page.getByRole("group", { name: "Where are you?" });
+    await expect(group).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("radio", { name: "Any place", exact: true })).toBeChecked();
     for (const label of ["Meeting people", "Bus and train", "Café and restaurant", "Shop and market", "Doctor and pharmacy", "Emergencies"]) {
-      await expect(page.getByRole("option", { name: label, exact: true })).toBeVisible();
+      await expect(page.getByRole("radio", { name: label, exact: true })).toBeVisible();
     }
-    await page.keyboard.press("Escape");
+    await page.getByRole("radio", { name: "Bus and train", exact: true }).check({ force: true });
+    await expect(page.getByRole("radio", { name: "Bus and train", exact: true })).toBeChecked();
     await expectHealthy(page, problems);
   });
 
-  test("the empty state explains what the listening exercise is", async ({ page }) => {
+  test("the empty state gives a real example of what is overheard", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/linguistic/overheard");
-    await expect(page.getByText("Nothing to hear yet", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("For example, a platform announcement", { exact: false })).toBeVisible();
+    // Rendered twice (under the form on phones, in the result column on desktop): check the one on screen.
+    await expect(page.locator("p:visible", { hasText: "Nothing to hear yet" })).toBeVisible({ timeout: 20_000 });
+    // The example is in the result column on desktop and under the form on phones: check the one on screen.
+    await expect(page.locator("blockquote:visible", { hasText: "platform 6, not platform 4" })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

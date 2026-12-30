@@ -47,6 +47,8 @@ test.describe("/create/visual-feedback", () => {
 
   test("asking for feedback with no photo or description shows the form errors", async ({ page }) => {
     await page.goto("/create/visual-feedback");
+    // Wait for hydration first: a click before it is a native form submit and shows nothing.
+    await page.waitForLoadState("networkidle");
     // Validation stops before any request is made, so no model is called.
     await page.getByRole("button", { name: "Get feedback" }).click();
     await expect(page.getByText("Add a photo first.")).toBeVisible();
@@ -55,6 +57,7 @@ test.describe("/create/visual-feedback", () => {
 
   test("more options opens with level, question and thumbnail controls", async ({ page }) => {
     await page.goto("/create/visual-feedback");
+    await page.waitForLoadState("networkidle");
     await page.getByText("More options").click();
 
     const level = page.getByLabel("Your level");
@@ -77,5 +80,9 @@ test.describe("/create/visual-feedback", () => {
     await expect(page.getByText("Your fixes will appear here", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Past critiques", exact: true })).toBeVisible();
     await expect(page.getByText("Nothing saved yet. Each critique is kept here", { exact: false })).toBeVisible();
+    // The example is labelled, so it is not mistaken for the learner's own result.
+    await expect(page.getByText("Sample text, not your data.")).toBeVisible();
+    // No saved critiques means no practice cards yet.
+    await expect(page.getByRole("heading", { name: "Practise again", exact: true })).toHaveCount(0);
   });
 });

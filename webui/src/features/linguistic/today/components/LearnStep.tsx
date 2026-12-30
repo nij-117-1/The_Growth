@@ -3,6 +3,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { ErrorState, LoadingState } from "@/features/common/components/states";
 import { PhraseRow } from "../../assistant/components/PhraseRow";
 import { SayItBack } from "./SayItBack";
 import { todayLessonAction } from "../actions/today";
@@ -10,13 +11,14 @@ import type { Lesson } from "../lib/schemas";
 
 interface LearnStepProps {
   placeId: string;
+  placeTitle: string;
   language: string;
   lesson: Lesson | null;
   onLesson: (lesson: Lesson) => void;
   onNext: () => void;
 }
 
-export function LearnStep({ placeId, language, lesson, onLesson, onNext }: LearnStepProps) {
+export function LearnStep({ placeId, placeTitle, language, lesson, onLesson, onNext }: LearnStepProps) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -37,15 +39,16 @@ export function LearnStep({ placeId, language, lesson, onLesson, onNext }: Learn
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          The AI model gets your language pair, level, goal and recent mistakes to choose the phrases.
+          The AI model gets your language pair, level, goal and recent mistakes to choose phrases for {placeTitle}.
         </p>
-        <Button type="button" className="h-11 md:h-9" disabled={isPending} onClick={load}>
-          {isPending ? "Preparing your phrases…" : "Show me the phrases"}
-        </Button>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
+        {isPending ? (
+          <LoadingState label={`Choosing phrases for ${placeTitle}…`} />
+        ) : error ? (
+          <ErrorState message={error} onRetry={load} />
+        ) : (
+          <Button type="button" className="h-11 md:h-9" onClick={load}>
+            Show me the phrases
+          </Button>
         )}
       </div>
     );

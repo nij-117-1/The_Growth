@@ -38,7 +38,7 @@ const feedbackSchema = z.object({
   betterLine: z.string().describe("A better line the learner could say, written as they would say it."),
 });
 
-const NO_ANSWER = "The AI could not answer. Your text is kept. Try again.";
+const NO_ANSWER = "The AI could not answer. Your text is kept.";
 
 async function ask<S extends z.ZodType>(input: TalkInput, task: string, schema: S, toolName: string) {
   const identity = await validateIdentity();

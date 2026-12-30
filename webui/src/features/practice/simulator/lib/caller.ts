@@ -7,6 +7,7 @@ import type { ModelTier } from "@/features/ai/types";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import type { MasterSubjectScope } from "@/features/master-subject/lib/scope";
+import { NO_SUBJECT_MESSAGE } from "../types";
 
 export type EngineResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -20,7 +21,7 @@ export interface Caller {
 export async function caller(): Promise<Caller | { error: string }> {
   const identity = await validateIdentity();
   const scoped = await getMasterSubjectScope(identity.username);
-  if (!scoped.subject || !scoped.activeId) return { error: "Choose a master subject before you use the simulator." };
+  if (!scoped.subject || !scoped.activeId) return { error: NO_SUBJECT_MESSAGE };
   return {
     owner: identity.username,
     activeId: scoped.activeId,

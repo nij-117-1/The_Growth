@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { EverydayPage } from "@/features/linguistic/everyday/components/EverydayPage";
 import { getMemoryForCurrentUser } from "@/features/linguistic/memory/store";
+import { ProfileError } from "@/features/linguistic/language-profiles/lib/profiles";
 
 export const metadata: Metadata = {
   title: "Everyday Life | Linguistic",
@@ -16,7 +17,8 @@ async function practisedPlaces(): Promise<string[]> {
     return practice.filter((entry) => entry.activity === "situation").map((entry) => entry.topic);
   } catch (error) {
     unstable_rethrow(error);
-    console.error("[linguistic:everyday]", error);
+    // No pair yet is a normal first visit, not a fault.
+    if (!(error instanceof ProfileError)) console.error("[linguistic:everyday]", error);
     return [];
   }
 }

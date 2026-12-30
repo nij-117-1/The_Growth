@@ -16,3 +16,10 @@ const TITLE_CASE = (value: string) =>
 export const learningStyleOptions: FieldOption[] = withRandom(
   learningStyles.map((value) => ({ value, label: TITLE_CASE(value) })),
 );
+
+/** Starter questions for the empty state. Tapping one only fills the question box; nothing is sent. */
+export const EXAMPLE_QUESTIONS = [
+  "Why does water boil at 100°C?",
+  "Why does ice float on water?",
+  "What is inflation?",
+] as const;

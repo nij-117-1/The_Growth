@@ -49,7 +49,7 @@ test.describe("/linguistic/sounds", () => {
   test("the Letters tab shows the Hiragana chart with the sound of each letter", async ({ page }) => {
     const problems = watchPage(page);
     await ensurePair(page);
-    await expect(page.getByRole("button", { name: "Letters" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "View" }).getByRole("button", { name: "Letters", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("group", { name: "Script" }).getByRole("button", { name: "Hiragana" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("あ", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("a", { exact: true }).first()).toBeVisible();
@@ -87,8 +87,22 @@ test.describe("/linguistic/sounds", () => {
     await page.getByRole("button", { name: /^(a|i|u|e|o|ka|ki|ku|ke|ko|sa|shi|su|se|so|ta|chi|tsu|te|to|na|ni|nu|ne|no|ha|hi|fu|he|ho|ma|mi|mu|me|mo|ya|yu|yo|ra|ri|ru|re|ro|wa|wo|n)$/ }).first().click();
     const status = page.getByRole("status").filter({ hasText: /Right\.|Not quite\./ });
     await expect(status).toBeVisible();
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText(/^Question 2 of \d+$/)).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the next group card opens a check of that group and starts a round", async ({ page }) => {
+    const problems = watchPage(page);
+    await ensurePair(page);
+    const next = page.getByRole("region", { name: "Your next group" });
+    await expect(next).toBeVisible();
+    await expect(next.getByText(/^Next · \d+ of \d+ groups learned$/)).toBeVisible();
+    await next.getByRole("button", { name: /^Check these \d+ letters$/ }).click();
+    await expect(page.getByRole("group", { name: "View" }).getByRole("button", { name: "Practise" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "Groups to practise" }).getByRole("button", { name: "あ い う え お" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page.getByText(/^Question 1 of \d+$/)).toBeVisible();
     await expectHealthy(page, problems);
   });
 

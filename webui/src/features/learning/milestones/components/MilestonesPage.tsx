@@ -1,3 +1,4 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: with no subject, the empty state is actionable (Add a subject opens the subject form inline, then selects it) and shows a fixed example ladder that is never saved; a "Next up" panel leads the ladder with the one next step (start it, or jump to its card to add evidence and mark it achieved).
 // src/features/learning/milestones/components/MilestonesPage.tsx
 /**
  * Milestones & Portfolio. Desktop: the ladder of milestones on the left, the suggest and add panel
@@ -15,9 +16,12 @@ import { Loader2, Plus, Sparkles, Target, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmptyState } from "@/features/common/components/states";
+import { selectMasterSubject } from "@/features/master-subject/actions/master-subjects";
+import { MasterSubjectFormDialog } from "@/features/master-subject/components/master-subject-form-dialog";
 import { RiskSafetyCard } from "@/features/master-subject/components/safety-card";
 import { skillRisk } from "@/features/master-subject/lib/risk";
-import { MASTER_SUBJECT_CHANGED_EVENT } from "@/features/master-subject/types";
+import { MASTER_SUBJECT_CHANGED_EVENT, notifyMasterSubjectChanged, type MasterSubjectView } from "@/features/master-subject/types";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import {
   addEvidenceAction,
@@ -34,6 +38,7 @@ import { nextMilestone, progressPercent, sortMilestones } from "../lib/milestone
 import { describeLink } from "../lib/tree-link";
 import type { PathLink } from "@/features/growth/lib/links";
 import { EMPTY_DRAFT } from "./DraftFields";
+import { ExampleLadder } from "./ExampleLadder";
 import { MilestoneCard } from "./MilestoneCard";
 import { MilestoneFormDialog } from "./MilestoneFormDialog";
 import { PathSteps } from "./PathSteps";
@@ -70,6 +75,10 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
   const [addDraft, setAddDraft] = useState<MilestoneDraft | null>(null);
   // Phones only: once a ladder exists, the suggest panel stays closed until asked for, so it is not buried under the list.
   const [suggestOpen, setSuggestOpen] = useState(false);
+  // The "Add a subject" action in the empty state (the same form as the navbar's).
+  const [addingSubject, setAddingSubject] = useState(false);
+  /** The name of a subject being made active, so the gap before the ladder appears has a status. */
+  const [selecting, setSelecting] = useState<string | null>(null);
 
   const subject = data?.subject ?? null;
   const trees = data?.trees ?? [];
@@ -118,6 +127,19 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
     },
     [subject],
   );
+
+  /** A new subject is made the active one, then the page reloads its milestones for it. */
+  async function chooseNewSubject(saved: MasterSubjectView) {
+    setAddingSubject(false);
+    setSelecting(saved.name);
+    const result = await selectMasterSubject(saved.id).catch(() => ({ ok: false as const, error: OFFLINE }));
+    if (!result.ok) {
+      setSelecting(null);
+      setError(result.error);
+      return;
+    }
+    notifyMasterSubjectChanged();
+  }
 
   async function setStatus(m: Milestone, status: MilestoneStatus, reflection?: string) {
     const failed = await apply((id) => setMilestoneStatusAction(id, m.id, status, reflection));
@@ -201,11 +223,35 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
       ) : null}
 
       {!subject ? (
-        <EmptyResult
-          icon={Target}
-          title="Choose a master subject first"
-          description="Milestones belong to the subject you are learning. Pick or create one on the Learn page, then come back."
-        />
+        <div className="space-y-4">
+          {selecting ? (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Setting “{selecting}” as your subject…
+            </p>
+          ) : null}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+            <EmptyState
+              icon={Target}
+              title="Choose a subject to start your ladder"
+              action={
+                <>
+                  <Button type="button" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => setAddingSubject(true)}>
+                    <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+                    Add a subject
+                  </Button>
+                  <Link href="/learn" className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8">
+                    Go to Learning
+                  </Link>
+                </>
+              }
+            >
+              A milestone belongs to one subject, such as “Figure drawing”. Add one here, or pick one from the subject switcher at the top of the page. Then suggest a ladder with AI, or write your own steps.
+            </EmptyState>
+            <ExampleLadder />
+            <MasterSubjectFormDialog open={addingSubject} onOpenChange={setAddingSubject} subject={null} onSaved={(saved) => void chooseNewSubject(saved)} />
+          </div>
+        </div>
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="print:hidden max-md:h-12! max-md:w-full">
@@ -216,6 +262,27 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
           <TabsContent value="ladder" className="mt-4">
             <div className="grid gap-6 max-md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
               <div className="space-y-3 max-md:min-w-0">
+                {next ? (
+                  <section aria-labelledby="next-up-heading" className="space-y-2 rounded-xl border border-primary/50 bg-card p-4 max-md:p-3">
+                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <Target className="h-3.5 w-3.5" aria-hidden />
+                      Next up
+                    </p>
+                    <h2 id="next-up-heading" className="text-base font-semibold leading-snug max-md:[overflow-wrap:anywhere]">
+                      {next.title}
+                    </h2>
+                    <p className="text-sm">{next.criterion}</p>
+                    {next.status === "not_started" ? (
+                      <Button type="button" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => void setStatus(next, "working")}>
+                        Start working on it
+                      </Button>
+                    ) : (
+                      <Button asChild variant="outline" className="min-h-11 md:min-h-8">
+                        <a href={`#milestone-${next.id}`}>Go to it: add evidence, then mark it achieved</a>
+                      </Button>
+                    )}
+                  </section>
+                ) : null}
                 <div className="flex items-center justify-between gap-2 max-md:flex-wrap">
                   <h2 className="text-base font-semibold">Your ladder</h2>
                   <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={busy} onClick={() => setForm({ mode: "add", key: milestones.length })}>
@@ -238,7 +305,7 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
                 ) : (
                   <ol className="space-y-3">
                     {milestones.map((m, index) => (
-                      <li key={m.id}>
+                      <li key={m.id} id={`milestone-${m.id}`} className="scroll-mt-24">
                         <MilestoneCard
                           milestone={m}
                           index={index}
@@ -315,13 +382,6 @@ export function MilestonesPage({ initial, path = null }: MilestonesPageProps) {
         />
       ) : null}
 
-      {!subject ? (
-        <p className="text-sm">
-          <Link href="/learn" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Go to Learning
-          </Link>
-        </p>
-      ) : null}
     </div>
   );
 }

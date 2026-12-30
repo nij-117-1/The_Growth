@@ -117,4 +117,33 @@ test.describe("/think/observation-trainer", () => {
     await expect(page.getByLabel("What did you notice?")).toHaveCount(0);
     await expectHealthy(page, problems);
   });
+
+  test("a scan lens starts a note line and ticks once something is written", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/think/observation-trainer");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    await page.getByLabel("Image to observe").setInputFiles(FAKE_IMAGE);
+
+    const lenses = page.getByRole("group", { name: "Scan lenses" });
+    await lenses.getByRole("button", { name: "People" }).click();
+    const notes = page.getByLabel("What did you notice?");
+    await expect(notes).toHaveValue("People: ");
+    await expect(notes).toBeFocused();
+    await page.keyboard.type("one person");
+    await expect(lenses.getByRole("button", { name: "People (noted)" })).toBeVisible();
+    await expect(page.getByText("1 note · 1 of 6 lenses used")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the round settings are folded into one row that opens", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/think/observation-trainer");
+    await page.getByRole("button", { name: "New session" }).first().click();
+
+    await page.getByText("Training for: Everyday awareness").click();
+    await page.getByRole("button", { name: "Safety inspection" }).click();
+    await expect(page.getByText("Training for: Safety inspection")).toBeVisible();
+    await expect(page.getByLabel("Focus on (optional)")).toBeEditable();
+    await expectHealthy(page, problems);
+  });
 });

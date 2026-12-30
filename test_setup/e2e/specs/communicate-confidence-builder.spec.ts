@@ -12,7 +12,7 @@ test.describe("/communicate/confidence-builder", () => {
     await page.goto("/communicate/confidence-builder");
     await expect(page.getByRole("heading", { name: "Confidence Builder", exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("tab", { name: "Task sets" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /^Progress/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^History/ })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
@@ -25,10 +25,10 @@ test.describe("/communicate/confidence-builder", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the Progress tab shows the empty state for a new account", async ({ page }) => {
+  test("the History tab shows the empty state for a new account", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/communicate/confidence-builder");
-    await page.getByRole("tab", { name: /^Progress/ }).click();
+    await page.getByRole("tab", { name: /^History/ }).click();
     await expect(page.getByText("No tasks finished yet", { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("Finish a task and it appears here with your before and after ratings.")).toBeVisible();
     await expectHealthy(page, problems);

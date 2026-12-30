@@ -4,7 +4,8 @@ import { signIn } from "../support/session";
 
 /** The roleplay page opens on its session list; the chat form appears after a session is opened. */
 async function openNewSession(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Your roleplay sessions" })).toBeVisible();
+  // Generous timeout: this account keeps every "New session" row from earlier runs, so the list can be slow to load.
+  await expect(page.getByRole("heading", { name: "Your roleplay sessions" })).toBeVisible({ timeout: 30_000 });
   // The first match is the "New session" create button; later matches are existing session rows.
   await page.getByRole("button", { name: "New session", exact: true }).first().click();
   await expect(page.getByLabel("Scene", { exact: true })).toBeVisible({ timeout: 20_000 });
@@ -48,8 +49,9 @@ test.describe("/linguistic/language-tester/roleplay", () => {
     await page.goto("/linguistic/roleplay");
     await openNewSession(page);
     await page.getByLabel("Scene", { exact: true }).click();
-    await page.getByRole("option", { name: "Ordering at a busy café" }).click();
-    await expect(page.getByText("Loaded “Ordering at a busy café”.")).toBeVisible();
+    // "Ordering at a busy café" is the default scene, so picking it would not change anything.
+    await page.getByRole("option", { name: "Asking for directions" }).click();
+    await expect(page.getByText("Loaded “Asking for directions”.")).toBeVisible();
     await expect(page.getByLabel("Who you are talking to")).not.toHaveValue("");
     await expectHealthy(page, problems);
   });
@@ -58,7 +60,8 @@ test.describe("/linguistic/language-tester/roleplay", () => {
     const problems = watchPage(page);
     await page.goto("/linguistic/roleplay");
     await openNewSession(page);
-    // Not clicked: "Create scene with AI" calls the AI model.
+    // The AI describe box sits behind a disclosure; open it first. Not clicked: "Create scene with AI" calls the AI model.
+    await page.getByText("Describe your own with AI").click();
     await expect(page.getByRole("button", { name: "Create scene with AI" })).toBeEnabled();
     await expect(page.getByLabel("Or describe your own (optional)")).toBeVisible();
     await expect(page.getByLabel("Your level", { exact: true })).toBeVisible();

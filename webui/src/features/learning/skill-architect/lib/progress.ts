@@ -70,6 +70,25 @@ export function currentLevelIndex(levels: StoredSkillTreeLevel[], completed: str
   });
 }
 
+/**
+ * The first unfinished root skill in the current level, plus how many are left there.
+ * Null when every root skill is done.
+ */
+export function nextRootSkill(
+  levels: StoredSkillTreeLevel[],
+  completed: string[],
+): { skillId: string; name: string; left: number } | null {
+  const index = currentLevelIndex(levels, completed);
+  if (index < 0) return null;
+  const level = levels[index];
+  const ids = level.root_skill_ids ?? [];
+  const open = level.root_skills
+    .map((name, position) => ({ name, skillId: ids[position] ?? "" }))
+    .filter((skill) => skill.skillId !== "" && !completed.includes(skill.skillId));
+  if (open.length === 0) return null;
+  return { skillId: open[0].skillId, name: open[0].name, left: open.length };
+}
+
 /** Applies an AI progress update. Matched skills keep their ids, so their done marks carry over. */
 export function applyProgressUpdate(
   tree: SkillArchitectTree,

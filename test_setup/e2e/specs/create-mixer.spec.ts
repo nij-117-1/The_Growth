@@ -21,7 +21,19 @@ test.describe("/create/mixer", () => {
     await expect(page.getByRole("region", { name: "Your two things" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "First thing" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Second thing" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "New pair" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Mix two new things" })).toBeEnabled();
+    await expect(page.getByText(/For example, a bus stop and an aquarium/)).toBeVisible();
+    await expect(page.getByText("Write your idea to save it or get feedback.")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("saved mixes are collapsed and open to an empty or filled list", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/create/mixer");
+    const summary = page.locator("summary").filter({ hasText: "Your saved mixes" });
+    await expect(summary).toBeVisible();
+    await summary.click();
+    await expect(page.getByText(/Save an idea and it appears here|shown$|None yet/).first()).toBeVisible();
     await expectHealthy(page, problems);
   });
 
@@ -54,14 +66,14 @@ test.describe("/create/mixer", () => {
     await expectHealthy(page, problems);
   });
 
-  test("New pair changes the words, and Put my last pair back restores them", async ({ page }) => {
+  test("Mix two new things changes the words, and Put my last pair back restores them", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/create/mixer");
     const first = page.getByRole("textbox", { name: "First thing" });
     const second = page.getByRole("textbox", { name: "Second thing" });
     await first.fill(FIRST);
     await second.fill(SECOND);
-    await page.getByRole("button", { name: /New pair/ }).click();
+    await page.getByRole("button", { name: /Mix (two new things|new)/ }).click();
     await expect(page.getByRole("status").filter({ hasText: "New pair:" })).toBeAttached();
     await expect(page.getByRole("button", { name: "Put my last pair back" })).toBeVisible();
     await page.getByRole("button", { name: "Put my last pair back" }).click();

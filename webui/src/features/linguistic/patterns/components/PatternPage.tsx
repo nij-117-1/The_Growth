@@ -1,5 +1,7 @@
 "use client";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one-tap starter topics run a drill at once (the blank box is no longer the first hurdle); the drill comes before the examples on the result, so the main action is near the top on phones; a finished drill offers the next pattern; the loading text names the language.
+
 import { useMemo, useState } from "react";
 import { Blocks } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
 import { getPatternAction } from "../actions/pattern";
 import { PatternFormSchema, PatternResultSchema, TOPIC_MAX, type PatternForm, type PatternResult } from "../lib/schema";
+import { PATTERN_STARTERS } from "../lib/starters";
 import { DrillRound } from "./DrillRound";
 
 const DEFAULTS: PatternForm = { topic: "" };
@@ -50,12 +53,18 @@ export function PatternPage() {
 
   const generate = (fresh: boolean) => persisted.form.handleSubmit((values) => tool.execute({ values, fresh }));
 
+  // A starter fills the box, so the user sees what was asked, and runs straight away.
+  function startWith(topic: string) {
+    persisted.form.setValue("topic", topic, { shouldDirty: true });
+    tool.execute({ values: { topic }, fresh: false });
+  }
+
   return (
     <ExplainerPageShell
       title="Pattern Drill"
       description="Take one sentence pattern and swap words until it comes easily."
       busy={tool.isPending}
-      busyLabel="Preparing your pattern…"
+      busyLabel={`Preparing a pattern in ${pair.targetLanguage}…`}
       onStop={tool.cancel}
       hasResult={Boolean(current)}
       backLabel="Another pattern"
@@ -71,6 +80,25 @@ export function PatternPage() {
             disabled={tool.isPending}
             {...persisted.form.register("topic")}
           />
+          {!current && (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Or start with a common one</legend>
+              <div className="flex flex-wrap gap-2">
+                {PATTERN_STARTERS.map((starter) => (
+                  <Button
+                    key={starter.topic}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={tool.isPending || !pair.chosen}
+                    onClick={() => startWith(starter.topic)}
+                  >
+                    {starter.label}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <FormActions
             isPending={tool.isPending}
             disabled={!pair.chosen}
@@ -90,13 +118,24 @@ export function PatternPage() {
         current ? (
           <div className="space-y-4">
             <Card>
-              <CardContent className="space-y-3 pt-6">
+              <CardContent className="space-y-3 pt-0">
                 <div className="space-y-0.5">
                   <p className="text-2xl font-semibold" dir="auto" lang={lang}>{current.pattern}</p>
                   {current.pattern_reading && <p className="text-sm text-muted-foreground">{current.pattern_reading}</p>}
                   <p className="text-base" dir="auto">{current.meaning}</p>
                   <p className="text-sm text-muted-foreground" dir="auto">{current.explanation}</p>
                 </div>
+              </CardContent>
+            </Card>
+            <DrillRound
+              key={`${round}:${current.pattern}`}
+              result={current}
+              onNewPattern={() => void generate(true)()}
+              newPatternBusy={tool.isPending}
+              newPatternDisabled={!pair.chosen}
+            />
+            <Card>
+              <CardContent className="space-y-3 pt-0">
                 <h2 className="text-sm font-semibold">Examples</h2>
                 <ul className="space-y-3">
                   {current.examples.map((example, index) => (
@@ -110,7 +149,6 @@ export function PatternPage() {
                 </ul>
               </CardContent>
             </Card>
-            <DrillRound key={`${round}:${current.pattern}`} result={current} />
             <p className="text-xs text-muted-foreground">AI-generated. Check anything important with a teacher or dictionary.</p>
           </div>
         ) : (

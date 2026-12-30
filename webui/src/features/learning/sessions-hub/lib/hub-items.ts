@@ -4,6 +4,7 @@
  * No I/O here, so it can be tested without the server.
  */
 import type { HubItem, HubToolId } from "../types";
+import { countLabel } from "./count-label";
 
 export interface SkillTreeSummaryLike {
   id: string;
@@ -33,7 +34,7 @@ export function skillTreeItems(trees: SkillTreeSummaryLike[]): HubItem[] {
     id: tree.id,
     title: tree.topic,
     updatedAt: tree.updated_at,
-    detail: `${tree.level_count} levels · ${tree.root_skill_count} root skills`,
+    detail: `${countLabel(tree.level_count, "level")} · ${countLabel(tree.root_skill_count, "root skill")}`,
     href: `/learn/skill-architect/${encodeURIComponent(tree.id)}`,
   }));
 }

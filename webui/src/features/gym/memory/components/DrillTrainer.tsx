@@ -1,4 +1,6 @@
 "use client";
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a start screen with a worked example and the
+// recent rounds, a "Next" drill after each result, and a visible score history, so the next step is always one tap.
 /** Words, numbers, names and ordered list: tip, study, type it back, see what was missed, again. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -6,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createRng } from "../../think/lib/rng";
-import { EXERCISES, type DrillActivity } from "../lib/exercises";
+import { EXERCISES, type Activity, type DrillActivity } from "../lib/exercises";
 import { GROCERIES, makeDigits, makePeople, pickWords, type Person } from "../lib/generate";
 import { sizeFor } from "../lib/levels";
+import type { RecentRound } from "../lib/next";
 import { scoreAnyOrder, scoreDigits, scoreInOrder } from "../lib/score";
 import { Face } from "./Face";
 import { UseOnYourOwn } from "./UseOnYourOwn";
-import { BackLink, focusOnMount, newSeed, Result, StudyClock, useRounds } from "./shared";
+import { BackLink, focusOnMount, newSeed, RecentRounds, Result, StudyClock, useRounds } from "./shared";
 
 interface Material {
   words: string[];
@@ -32,7 +35,19 @@ function makeMaterial(activity: DrillActivity, level: number, seed: number): Mat
 
 const UNIT: Record<DrillActivity, string> = { words: "words", numbers: "digits", names: "people", list: "items" };
 
-export function DrillTrainer({ activity, initialLevel }: { activity: DrillActivity; initialLevel: number }) {
+export function DrillTrainer({
+  activity,
+  initialLevel,
+  history,
+  next,
+}: {
+  activity: DrillActivity;
+  initialLevel: number;
+  /** Earlier rounds of this drill, newest first, from the server. */
+  history: RecentRound[];
+  /** The drill to suggest after a result. */
+  next: Activity;
+}) {
   const info = EXERCISES[activity];
   const { level, outcome, save, finish, clear, retry } = useRounds(activity, initialLevel);
   const [material, setMaterial] = useState<Material | null>(null);
@@ -88,6 +103,16 @@ export function DrillTrainer({ activity, initialLevel }: { activity: DrillActivi
             <p>
               Level {level}: {sizeFor(activity, level)} {UNIT[activity]}.
             </p>
+            <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+              <li>Study the {UNIT[activity]} for as long as you like.</li>
+              <li>Hide them and type them back.</li>
+              <li>Check, and see what you missed.</li>
+            </ol>
+            <p className="rounded-lg border p-3 text-sm">
+              <span className="font-semibold">Example, not your drill: </span>
+              {info.example}
+            </p>
+            <RecentRounds rounds={history} />
             <Button className="h-11 w-full sm:w-auto" onClick={start}>
               Start
             </Button>
@@ -105,6 +130,8 @@ export function DrillTrainer({ activity, initialLevel }: { activity: DrillActivi
                   ? undefined
                   : outcome.score.marks.map((_, i) => `Position ${i + 1}`)
             }
+            history={history}
+            next={next}
             onRetry={retry}
             onAgain={start}
           />

@@ -96,6 +96,7 @@ export async function sentenceOfTheDayAction(
       target_language: pair.targetLanguage,
       context_setting,
       complexity_level,
+      practised_on: "",
     };
     try {
       return { ok: true, data: await storeSentence(keyParts, response) };

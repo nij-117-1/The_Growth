@@ -79,6 +79,31 @@ export async function storeSentence(
   return kept;
 }
 
+/**
+ * Marks the stored sentence with this date and text as said from memory on `today`. The first
+ * mark is kept, so a second press does not move the day. Returns null if no such sentence is
+ * stored for the current user.
+ */
+export async function markSentencePractisedForCurrentUser(
+  target: { date: string; targetSentence: string },
+  today: string
+): Promise<SentenceResponse | null> {
+  const identity = await getCurrentIdentity();
+  let marked: SentenceResponse | null = null;
+  await updateUserData<unknown>(identity.username, NAMESPACE, [], (raw) => {
+    const entries = parseEntries(raw);
+    const index = entries.findIndex(
+      (entry) => entry.result.date === target.date && entry.result.target_sentence === target.targetSentence
+    );
+    if (index === -1) return entries;
+    const current = entries[index].result;
+    const next: SentenceResponse = { ...current, practised_on: current.practised_on || today };
+    marked = next;
+    return entries.map((entry, position) => (position === index ? { ...entry, result: next } : entry));
+  });
+  return marked;
+}
+
 /** Every stored sentence for the current user, newest first. */
 export async function getSentenceHistoryForCurrentUser(): Promise<SentenceResponse[]> {
   const identity = await getCurrentIdentity();

@@ -1,6 +1,10 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: on desktop the conversation is the
+// main column and the scene settings sit in a side panel (not a form before the chat); the
+// character and AI-writer fields are behind disclosures; a progress line is worked out from the
+// coach notes, so the learner can see how the conversation is going.
 /**
  * Roleplay Chat: practise a conversation with a character in the target language. Each learner
- * line gets coach feedback. The scene is chosen in the left column; the conversation is saved in
+ * line gets coach feedback. The scene is chosen in the settings panel; the conversation is saved in
  * the active session and sent to the model each turn. Phones get a full-height chat with the
  * scene settings in a sheet (RoleplayPhoneView).
  */
@@ -12,7 +16,8 @@ import { Check, Copy, Theater, Undo2 } from "lucide-react";
 import { newSeed } from "@/lib/seed";
 import { Button } from "@/components/ui/button";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { FeaturePage } from "@/features/common/components/feature-page";
+import { PageHeader } from "@/features/common/components/page-header";
 import { useIsPhone } from "@/hooks/usePhoneViewport";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import { ChatHeaderActions } from "@/features/linguistic/components/ChatHeaderActions";
@@ -23,6 +28,7 @@ import { roleplayChatAction } from "../../actions/chat";
 import { listRoleplayRolesAction } from "../../actions/roles";
 import { roleplayScenarioAction } from "../../actions/scenario";
 import { pickRandomScenario, placeScene, RANDOM_SCENARIOS, type ScenarioPreset } from "../../lib/scenarios";
+import { conversationProgress, progressLine } from "../../lib/progress";
 import { chatToMarkdown, MESSAGE_MAX, roleKey, roleLabel } from "../../lib/scene";
 import type { RoleplayUiMessage, RoleRecord } from "../../types";
 import { RoleplayPhoneView } from "../chat/RoleplayPhoneView";
@@ -307,6 +313,7 @@ export function RoleplayPage() {
     />
   );
 
+  const progress = progressLine(conversationProgress(messages));
   const sceneCard = (
     <SceneCard
       title={title}
@@ -314,6 +321,7 @@ export function RoleplayPage() {
       level={level}
       language={pair.targetLanguage}
       reached={reached}
+      progress={progress}
       showExamples={messages.length === 0}
       disabled={busy}
       onPick={(scenario) => applyScene(scenario.title, scenario.systemPrompt)}
@@ -403,6 +411,7 @@ export function RoleplayPage() {
         level={level}
         language={pair.targetLanguage}
         reached={reached}
+        progress={progress}
         started={messages.length > 0}
         sheetOpen={sheetOpen}
         onSheetOpenChange={setSheetOpen}
@@ -426,22 +435,29 @@ export function RoleplayPage() {
     );
   }
 
+  // Desktop: the chat is the main column and holds the window height, so the composer stays in
+  // view. The scene settings sit beside it (below it on narrow screens).
   return (
-    <ExplainerPageShell
-      title="Roleplay Chat"
-      description="Practise a real conversation in your target language. The character stays in role, and a coach corrects each of your lines."
-      hasResult
-      backLabel="Change scene"
-      resultLabel="Open chat"
-      headerAction={headerActions}
-      form={sceneForm}
-      result={
-        <div className="space-y-3">
-          {sceneCard}
-          {notices}
-          {renderChat(false)}
-        </div>
+    <FeaturePage
+      header={
+        <PageHeader
+          icon={Theater}
+          title="Roleplay Chat"
+          description="Practise a conversation in your target language. The character stays in role, and a coach corrects each of your lines."
+          actions={headerActions}
+        />
       }
-    />
+      aside={sceneForm}
+      asideLabel="Scene settings"
+    >
+      <div className="flex h-[clamp(28rem,calc(100dvh_-_15rem),50rem)] min-h-0 flex-col gap-3">
+        {messages.length > 0 && sceneCard}
+        {notices}
+        <div className="min-h-0 flex-1">
+          {/* The language pair is chosen in the settings panel beside the chat, so it is not repeated here. */}
+          {renderChat(true, messages.length === 0 ? sceneCard : undefined)}
+        </div>
+      </div>
+    </FeaturePage>
   );
 }

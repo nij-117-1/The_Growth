@@ -2,7 +2,7 @@
 // skill), so these tests cover the logic only, not the storage.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HISTORY_LIMIT, archiveRound, isRoundSolved, riddleTitle, roundStatus } from "./history";
+import { HISTORY_LIMIT, archiveRound, isRoundSolved, riddleStats, riddleTitle, roundStatus } from "./history";
 import type { RiddleHistoryEntry, RiddleRound } from "../types";
 
 type Attempt = { evaluation: { is_correct: boolean } };
@@ -63,4 +63,16 @@ test("riddleTitle: long lines are cut to maxLength with an ellipsis", () => {
   const title = riddleTitle("a".repeat(120));
   assert.equal(title.length, 90);
   assert.ok(title.endsWith("…"));
+});
+
+test("riddleStats: counts played, solved and first-try rounds, skipping untouched ones", () => {
+  const entry = (value: RiddleRound, id: string): RiddleHistoryEntry => ({ id, savedAt: "2026-12-30T00:00:00Z", round: value });
+  const history = [
+    entry(round([wrong, right]), "a"),
+    entry({ ...round([right]), hints: ["look again"] }, "b"),
+    entry(round([], true), "c"),
+    entry(round([]), "d"),
+  ];
+  assert.deepEqual(riddleStats(history, round([right])), { played: 4, solved: 3, firstTry: 1 });
+  assert.deepEqual(riddleStats([], null), { played: 0, solved: 0, firstTry: 0 });
 });

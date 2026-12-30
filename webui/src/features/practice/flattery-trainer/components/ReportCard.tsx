@@ -1,5 +1,7 @@
 // src/features/practice/flattery-trainer/components/ReportCard.tsx
 /** Coaching after a conversation: how it landed, the scores, and a stronger line. */
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import type { Message, Report } from "../lib/schemas";
@@ -19,7 +21,23 @@ function Points({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function ReportCard({ report, previous, messages, name }: { report: Report; previous: Report | null; messages: Message[]; name: string }) {
+export function ReportCard({
+  report,
+  previous,
+  messages,
+  name,
+  onTryLine,
+  onRetry,
+}: {
+  report: Report;
+  previous: Report | null;
+  messages: Message[];
+  name: string;
+  /** Starts a retry with the stronger line already in the box, to edit or send as it is. */
+  onTryLine: () => void;
+  /** Starts a retry with an empty box. */
+  onRetry: () => void;
+}) {
   const overall = overallScore(report);
   const thoughts = messages.filter((message) => message.thought);
 
@@ -38,6 +56,15 @@ export function ReportCard({ report, previous, messages, name }: { report: Repor
             </span>
           )}
         </p>
+        <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
+          <Button type="button" className="h-11 w-full sm:w-fit lg:h-8" onClick={onTryLine}>
+            <RotateCcw className="size-4" aria-hidden />
+            Try again with this line
+          </Button>
+          <Button type="button" variant="outline" className="h-11 w-full sm:w-fit lg:h-8" onClick={onRetry}>
+            Start the moment fresh
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4 text-sm break-words">
         <dl className="grid grid-cols-2 gap-2">

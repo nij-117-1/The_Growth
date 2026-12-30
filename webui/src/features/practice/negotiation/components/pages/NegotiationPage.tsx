@@ -6,12 +6,10 @@
  */
 "use client";
 
-import { Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -43,6 +41,7 @@ import {
 } from "../../types";
 import { difficultyOptions, domainOptions, opponentStyleOptions, stakesOptions } from "../../lib/options";
 import { NegotiationBoard } from "../results/NegotiationBoard";
+import { NegotiationPreview } from "../results/NegotiationPreview";
 import { NegotiationProgress } from "../NegotiationProgress";
 
 // v2: the form defaults are now Random, and the session holds coach reviews. Older saves are ignored.
@@ -94,6 +93,7 @@ function hasWork(session: NegotiationSession | null): boolean {
   return session.history.some((item) => item.role === "user") || session.reviews.length > 0 || session.draft.trim() !== "";
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the empty result is a worked example of the three steps (brief, talk, debrief) with no model call, and the board names the next step under the composer. Layout, settings and the house Send and coach controls are otherwise as before.
 export function NegotiationPage() {
   const persisted = usePersistedForm<ScenarioFormValues, ScenarioResponse>({
     schema: ScenarioFormSchema,
@@ -452,11 +452,7 @@ export function NegotiationPage() {
             onRetry={handleRetry}
           />
         ) : (
-          <EmptyResult
-            icon={Handshake}
-            title="No negotiation yet"
-            description="Describe the conversation you are dreading, or just press Start. For example: “I want to ask my manager for a raise, but budgets are tight.” You get a brief with your goal and walk-away point, then the other side makes the first move."
-          />
+          <NegotiationPreview />
         )
       }
     />

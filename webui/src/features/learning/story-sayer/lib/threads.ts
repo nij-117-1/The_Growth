@@ -10,6 +10,22 @@ export function visibleThreads(threads: readonly StoryThread[], scope: MasterSub
   return threads.filter((t) => inMasterSubjectScope(t, scope)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/** Stories whose review date has come, most overdue first. */
+export function dueThreads(threads: readonly StoryThread[], asOf: number): StoryThread[] {
+  return threads
+    .filter((t) => Date.parse(t.dueAt) <= asOf)
+    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+}
+
+export const THREAD_TABS = ["story", "crux", "dots", "recall"] as const;
+export type ThreadTab = (typeof THREAD_TABS)[number];
+
+/** Reads `?tab=` from a link. Anything unknown opens the story itself. */
+export function parseThreadTab(value: string | string[] | undefined): ThreadTab {
+  const first = Array.isArray(value) ? value[0] : value;
+  return (THREAD_TABS as readonly string[]).includes(first ?? "") ? (first as ThreadTab) : "story";
+}
+
 /**
  * Applies `change` to one story that is under the active skill. Returning null from `change`
  * deletes it. A story from another skill cannot be changed, even with its id.

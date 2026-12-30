@@ -19,6 +19,7 @@ test.describe("/create/studio", () => {
     await expect(page.getByRole("heading", { name: "Studios", level: 2 })).toBeVisible();
     const cards = page.getByRole("list").filter({ has: page.getByRole("link", { name: /^Music/ }) });
     await expect(cards.getByRole("link")).toHaveCount(9);
+    await expect(cards.getByText("Try today")).toHaveCount(9);
     await expectHealthy(page, problems);
   });
 

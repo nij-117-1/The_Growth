@@ -36,6 +36,7 @@ interface SkillTreeDetailPageProps {
   initialTree: SkillArchitectTree;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the next skill can be marked done in one tap from "Next up", and the progress note sits right under it, above the level lists, so the main actions come first on a phone.
 export function SkillTreeDetailPage({ initialTree }: SkillTreeDetailPageProps) {
   const router = useRouter();
   const [tree, setTree] = useState(initialTree);

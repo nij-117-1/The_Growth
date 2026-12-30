@@ -39,6 +39,68 @@ export function nextOpenPath(roadmap: Roadmap): string[] | null {
   return visit(roadmap.main_topics, []);
 }
 
+/** The next open point with the context a person needs to act on it. */
+export interface NextOpenNode {
+  /** Ids from the main point down to this point (same as nextOpenPath). */
+  path: string[];
+  title: string;
+  /** Title of the main point this point sits under; null when it is a main point itself. */
+  mainTitle: string | null;
+  /** The main point's milestone ("done when"), when the AI or the person set one. */
+  milestone: string | null;
+}
+
+/** First open point in reading order, with its main point and milestone. Null when nothing is left. */
+export function nextOpenNode(roadmap: Roadmap): NextOpenNode | null {
+  for (const main of roadmap.main_topics) {
+    const path = nextOpenPathUnder(main, [main.id]);
+    if (!path) continue;
+    const node = findByPath(roadmap.main_topics, path);
+    if (!node) continue;
+    const milestone = main.milestone?.trim() || null;
+    return {
+      path,
+      title: node.title,
+      mainTitle: path.length > 1 ? main.title : null,
+      milestone,
+    };
+  }
+  return null;
+}
+
+function nextOpenPathUnder(node: RoadmapSubtopic, prefix: string[]): string[] | null {
+  if (!node.done) return prefix;
+  for (const child of node.subtopics) {
+    const found = nextOpenPathUnder(child, [...prefix, child.id]);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findByPath(nodes: RoadmapSubtopic[], path: string[]): RoadmapSubtopic | null {
+  let level = nodes;
+  let found: RoadmapSubtopic | null = null;
+  for (const id of path) {
+    found = level.find((node) => node.id === id) ?? null;
+    if (!found) return null;
+    level = found.subtopics;
+  }
+  return found;
+}
+
+/**
+ * The one next step across all roadmaps: the most recently updated roadmap that still has an open point.
+ * Used at the top of the list so the person sees what to do next without opening each roadmap.
+ */
+export function pickNextUp(roadmaps: Roadmap[]): { roadmap: Roadmap; next: NextOpenNode } | null {
+  const ordered = [...roadmaps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const roadmap of ordered) {
+    const next = nextOpenNode(roadmap);
+    if (next) return { roadmap, next };
+  }
+  return null;
+}
+
 export interface RoadmapProgress {
   done: number;
   total: number;

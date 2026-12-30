@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, MapPinned, Trash2 } from "lucide-react";
+import { ArrowRight, Trash2 } from "lucide-react";
 import type { Roadmap } from "../types";
 import { computeProgress, nextOpenTitle } from "../lib/progress";
 import { ProgressBar } from "./ProgressBar";
@@ -25,25 +25,20 @@ export function RoadmapCard({ roadmap, onDelete }: RoadmapCardProps) {
   const nextTitle = nextOpenTitle(roadmap);
 
   return (
-    <Card className="transition-all motion-safe:hover:-translate-y-0.5 hover:ring-primary/40 max-md:relative">
+    <Card className="relative transition-all motion-safe:hover:-translate-y-0.5 hover:ring-primary/40">
       <CardContent className="flex h-full flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2 max-md:absolute max-md:right-2 max-md:top-2 max-md:z-10">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary max-md:hidden">
-            <MapPinned className="h-5 w-5" />
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="size-11 md:size-7"
-            aria-label={`Delete roadmap ${roadmap.subject}`}
-            onClick={() => onDelete(roadmap)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="absolute right-2 top-2 z-10 size-11 md:size-8"
+          aria-label={`Delete roadmap ${roadmap.subject}`}
+          onClick={() => onDelete(roadmap)}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
 
-        <div className="space-y-1">
-          <h3 className="font-semibold leading-snug max-md:break-words max-md:pr-10">{roadmap.subject}</h3>
+        <div className="space-y-1 pr-12">
+          <h3 className="font-semibold leading-snug break-words">{roadmap.subject}</h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="secondary">{roadmap.start_level}</Badge>
             <span className="text-xs text-muted-foreground">→</span>

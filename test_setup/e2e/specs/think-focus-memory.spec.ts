@@ -65,7 +65,7 @@ test.describe("/think/focus-memory", () => {
     await page.goto(ROUTE);
     await expect(page.getByRole("heading", { level: 1, name: "Focus and Memory" })).toBeVisible();
     await expect(page.getByText("Attention and short-term recall.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "← Think" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Think Drills" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Start 6 questions" })).toBeEnabled();
     await expect(page.getByText("Focus and memory", { exact: true })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /No time limit on memory questions/ })).not.toBeChecked();

@@ -1,3 +1,4 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the lesson form and result are the TutorPage design (see its header); the session list stays shared and is not changed here.
 "use client";
 
 /**

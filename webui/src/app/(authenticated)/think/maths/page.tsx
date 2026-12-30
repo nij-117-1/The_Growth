@@ -14,7 +14,7 @@ export default async function MathsPage() {
   return (
     <>
       <SetPageTitle title="" />
-      <MathsTrack initial={progress} due={dueKinds(progress, new Date())} />
+      <MathsTrack initial={progress} due={dueKinds(progress, new Date())} owner={username} />
     </>
   );
 }

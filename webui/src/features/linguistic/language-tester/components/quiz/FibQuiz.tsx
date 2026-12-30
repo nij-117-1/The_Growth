@@ -1,24 +1,27 @@
 /**
- * Fill-in-the-blank practice. Enter checks an answer: an exact match is marked right at once, any
- * other answer is graded by the AI. The learner can show a hint or the answer, hear the finished
- * sentence, and retry what was missed. Progress is saved with the result.
+ * Fill-in-the-blank practice. The gap sits inside the sentence, so the answer goes where the word
+ * goes. Enter checks an answer: an exact match is marked right at once, any other answer is graded
+ * by the AI. A learner can ask for a hint, then the first letter, or show the answer. Correct
+ * sentences shrink to one line, and a summary lists what was missed once every sentence is done.
+ * Progress is saved with the result.
  */
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { VoiceInput } from "@/features/voice";
+import { ListenButton } from "@/features/voice/components/ListenButton";
 import { cn } from "@/lib/utils";
 import { fibEvaluateAction } from "../../actions/fib";
 import { fillBlank, isExactAnswer } from "../../lib/text";
 import { fibMistake } from "../../lib/mistakes";
 import { remember } from "../../lib/remember";
+import { isDoneEntry, letterCount, letterHint, splitAtBlank, summarise, type FibSummary } from "../../lib/fib-progress";
 import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { ANSWER_MAX, type FibAnswer, type FibQuestion, type FibResult } from "../../types";
-import { ListenButton } from "@/features/voice/components/ListenButton";
 import { PHONE_SCROLL_MARGIN, QuizNav, showOnPhone, type QuestionState } from "./QuizNav";
 
 type Change = (current: FibAnswer) => FibAnswer;
@@ -29,19 +32,17 @@ interface FibQuizProps {
   onRestart: (progress: Record<string, FibAnswer>) => void;
 }
 
-const isDone = (entry: FibAnswer | undefined) => Boolean(entry?.revealed || entry?.evaluation?.is_correct);
-
 export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
   const progress = result.progress ?? {};
   const total = result.questions.length;
+  const summary = summarise(result.questions, progress);
+  const { done, correct } = summary;
   const entries = result.questions.map((_, index) => progress[index]);
-  const correct = entries.filter((entry) => entry?.evaluation?.is_correct && !entry.revealed).length;
-  const done = entries.filter(isDone).length;
   // Remounts the cards on restart, so pending and error state is dropped too.
   const [round, setRound] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   // Phones show one sentence at a time; a finished set can also be listed for review.
-  const [current, setCurrent] = useState(() => Math.max(0, entries.findIndex((entry) => !isDone(entry))));
+  const [current, setCurrent] = useState(() => Math.max(0, entries.findIndex((entry) => !isDoneEntry(entry))));
   const [reviewing, setReviewing] = useState(false);
   const showAll = reviewing && done === total;
 
@@ -73,6 +74,8 @@ export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
     <div ref={rootRef} className={cn("space-y-4", PHONE_SCROLL_MARGIN)}>
       <QuizNav states={states} current={showAll ? null : current} onSelect={goTo} />
 
+      {done === total && <FibSummaryCard summary={summary} onRetry={() => restart(true)} onRestart={() => restart(false)} />}
+
       <div className={cn("space-y-4", !showAll && "max-md:min-h-[45dvh]")}>
         {result.questions.map((question, index) => (
           <div
@@ -95,17 +98,10 @@ export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
         <p role="status" className="text-sm font-medium">
           {correct} of {total} correct{done < total ? `, ${total - done} to go` : ""}
         </p>
-        {done > 0 && (
-          <div className="flex flex-wrap gap-2 max-md:*:flex-1">
-            {done === total && correct < total && (
-              <Button type="button" className="h-11 sm:h-9" onClick={() => restart(true)}>
-                Retry missed ({total - correct})
-              </Button>
-            )}
-            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => restart(false)}>
-              Start over
-            </Button>
-          </div>
+        {done > 0 && done < total && (
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => restart(false)}>
+            Start over
+          </Button>
         )}
         {!showAll && (
           <div className="flex w-full gap-2 md:hidden">
@@ -134,7 +130,7 @@ export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
             ) : (
               <Button
                 type="button"
-                variant={isDone(entries[current]) ? "default" : "outline"}
+                variant={isDoneEntry(entries[current]) ? "default" : "outline"}
                 className="h-11 flex-1 gap-1.5"
                 onClick={() => goTo((current + 1) % total)}
               >
@@ -161,6 +157,58 @@ export function FibQuiz({ result, onAnswer, onRestart }: FibQuizProps) {
   );
 }
 
+interface FibSummaryCardProps {
+  summary: FibSummary;
+  onRetry: () => void;
+  onRestart: () => void;
+}
+
+/** Shown once every sentence is done: the score, what was missed with the word filled in, and the next step. */
+function FibSummaryCard({ summary, onRetry, onRestart }: FibSummaryCardProps) {
+  const { total, correct, missed } = summary;
+  return (
+    <Card className="gap-0 py-0">
+      <CardContent className="space-y-3 p-4 sm:p-6">
+        <p className="text-base font-semibold">{correct === total ? "Every sentence right." : `Set finished: ${correct} of ${total} right.`}</p>
+        {missed.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Not right yet, with the word filled in:</p>
+            <ul className="space-y-2">
+              {missed.map(({ index, question }) => {
+                const gap = splitAtBlank(question.sentence);
+                return (
+                  <li key={index} dir="auto" className="text-sm">
+                    <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>
+                    {gap ? (
+                      <>
+                        {gap.before}
+                        <strong className="font-semibold">{question.correct_word}</strong>
+                        {gap.after}
+                      </>
+                    ) : (
+                      question.sentence
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2 max-md:*:flex-1">
+          {missed.length > 0 && (
+            <Button type="button" className="h-11 sm:h-9" onClick={onRetry}>
+              Retry missed ({missed.length})
+            </Button>
+          )}
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onRestart}>
+            Start over
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 interface FibCardProps {
   question: FibQuestion;
   index: number;
@@ -173,13 +221,19 @@ function FibCard({ question, index, entry, language, onChange }: FibCardProps) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const [showLetter, setShowLetter] = useState(false);
   const { targetLanguage } = useToolLanguagePair();
   const answer = entry?.answer ?? "";
   const evaluation = entry?.evaluation;
   const revealed = entry?.revealed === true;
   const isCorrect = evaluation?.is_correct === true;
   const isTypo = !isCorrect && evaluation?.status === "typo";
-  const done = isDone(entry);
+  const done = isDoneEntry(entry);
+  const gap = splitAtBlank(question.sentence);
+  // The field sits in the gap. A sentence without a gap (rare) keeps the field below it.
+  const inline = gap !== null && !done;
+  const filled = fillBlank(question.sentence, question.correct_word);
+  const listenLabel = `sentence ${index + 1}`;
 
   const check = async () => {
     const userAnswer = answer.trim();
@@ -224,62 +278,120 @@ function FibCard({ question, index, entry, language, onChange }: FibCardProps) {
     void check();
   };
 
+  const field = (
+    <VoiceInput
+      wrapperClassName={inline ? "mx-1 inline-block w-56 max-w-full align-middle" : "min-w-0 flex-1"}
+      className="h-11 w-full bg-transparent max-md:scroll-mb-40 md:h-9"
+      aria-label={`Missing word in sentence ${index + 1}`}
+      placeholder="Missing word…"
+      dir="auto"
+      autoCapitalize="off"
+      autoCorrect="off"
+      spellCheck={false}
+      enterKeyHint="done"
+      maxLength={ANSWER_MAX}
+      value={answer}
+      // A new answer makes the old grade out of date.
+      onChange={(event) => onChange(() => ({ answer: event.target.value }))}
+      onKeyDown={handleKeyDown}
+      readOnly={checking || done}
+    />
+  );
+
+  // A correct sentence is finished: one line, so a long set is easy to scan.
+  if (done && isCorrect && !revealed) {
+    return (
+      <Card className="gap-0 py-0">
+        <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4">
+          <div className="flex min-w-0 items-start gap-2">
+            <Check className="mt-1 size-4 shrink-0 text-success" aria-hidden />
+            <p dir="auto" className="min-w-0 text-sm sm:text-base">
+              <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>
+              {filled}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-success">Correct</span>
+            <ListenButton className="h-11 sm:h-8" text={filled} language={language} label={listenLabel} />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base leading-relaxed">
-          <span className="mr-2 text-muted-foreground">{index + 1}.</span>
-          <span dir="auto">{done ? fillBlank(question.sentence, question.correct_word) : question.sentence}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <Card className="gap-0 py-0">
+      <CardContent className="space-y-3 p-4 sm:p-6">
+        <div dir="auto" className="text-base leading-loose">
+          <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>
+          {done ? (
+            <span>{filled}</span>
+          ) : gap && inline ? (
+            <>
+              <span>{gap.before}</span>
+              {field}
+              <span>{gap.after}</span>
+            </>
+          ) : (
+            <span>{question.sentence}</span>
+          )}
+        </div>
         {question.context_clue && (
           <p dir="auto" className="text-sm text-muted-foreground">
             {question.context_clue}
           </p>
         )}
+        {!inline && !done && field}
         {showHint && !done && (
           <p dir="auto" className="text-sm text-muted-foreground">
             Hint: {question.hint}
           </p>
         )}
-        <div className="flex items-center gap-2">
-          <VoiceInput
-            wrapperClassName="flex-1 min-w-0"
-            className="h-11 w-full bg-transparent max-md:scroll-mb-40 md:h-9"
-            aria-label={`Missing word in sentence ${index + 1}`}
-            placeholder="Missing word…"
-            dir="auto"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            maxLength={ANSWER_MAX}
-            value={answer}
-            // A new answer makes the old grade out of date.
-            onChange={(event) => onChange(() => ({ answer: event.target.value }))}
-            onKeyDown={handleKeyDown}
-            readOnly={checking || done}
-          />
-          <Button type="button" variant="outline" onClick={() => void check()} disabled={checking || done || !answer.trim()} className="h-11 gap-1.5 md:h-9">
-            {checking && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
-            {checking ? "Checking…" : "Check"}
-          </Button>
-        </div>
+        {showLetter && !done && (
+          <p dir="auto" className="text-sm text-muted-foreground">
+            First letter: <span className="font-mono tracking-wide text-foreground">{letterHint(question.correct_word)}</span> (
+            {letterCount(question.correct_word)} letters)
+          </p>
+        )}
 
-        <div className="flex flex-wrap items-center gap-1">
-          {!done && question.hint && !showHint && (
-            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => setShowHint(true)}>
-              Show hint
+        {done ? (
+          <div className="flex flex-wrap items-center gap-1">
+            <ListenButton className="h-11 sm:h-8" text={filled} language={language} label={listenLabel} />
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={answer.trim() ? "default" : "outline"}
+              onClick={() => void check()}
+              disabled={checking || !answer.trim()}
+              className="h-11 gap-1.5 md:h-9"
+            >
+              {checking && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
+              {checking ? "Checking…" : "Check"}
             </Button>
-          )}
-          {!done && (
-            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" disabled={checking} onClick={() => onChange((current) => ({ ...current, revealed: true }))}>
+            {question.hint && !showHint && (
+              <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => setShowHint(true)}>
+                Show hint
+              </Button>
+            )}
+            {!showLetter && (
+              <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => setShowLetter(true)}>
+                First letter
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-11 sm:h-8"
+              disabled={checking}
+              onClick={() => onChange((current) => ({ ...current, revealed: true }))}
+            >
               Show answer
             </Button>
-          )}
-          {done && <ListenButton className="h-11 sm:h-8" text={fillBlank(question.sentence, question.correct_word)} language={language} label={`sentence ${index + 1}`} />}
-        </div>
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">

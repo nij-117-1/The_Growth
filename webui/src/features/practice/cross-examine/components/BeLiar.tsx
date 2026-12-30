@@ -10,10 +10,10 @@ import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
 import type { ActionResult } from "@/lib/action-result";
 import { interrogateAction, judgeAction, newCoverAction } from "../actions/liar";
 import {
-  ANSWER_SECONDS, LEVELS, MAX_QUESTIONS, MAX_REPLY_CHARS, MAX_STORY_CHARS, SETTINGS,
+  ANSWER_SECONDS, MAX_QUESTIONS, MAX_REPLY_CHARS, MAX_STORY_CHARS,
   type CaseRequest, type CoverCase, type Reply, type Verdict,
 } from "../types";
-import { Choice, CONFIRM_MS } from "./shared";
+import { CaseSetup, CONFIRM_MS } from "./shared";
 
 interface Game {
   sealed: string;
@@ -50,7 +50,7 @@ function Countdown({ running, onEnd }: { running: boolean; onEnd: () => void }) 
   }, [running, left]);
   return (
     <p className="text-sm text-muted-foreground" role="timer">
-      {left > 0 ? `${left} seconds` : "Time is up."}
+      {left > 0 ? `${left} seconds left` : "Time is up. Your answer is sent as it is."}
     </p>
   );
 }
@@ -132,13 +132,15 @@ export function BeLiar({ active }: { active: boolean }) {
         the model, so invent your details.
       </p>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card p-4">
-        <Choice label="Setting" options={SETTINGS} value={request.setting} disabled={busy} onChange={(setting) => setRequest({ ...request, setting })} />
-        <Choice label="Level" options={LEVELS} value={request.level} disabled={busy} onChange={(level) => setRequest({ ...request, level })} />
-        <Button type="button" className="min-h-11" disabled={busy || !hydrated} onClick={newCase}>
-          {armed ? "Tap again to drop this case" : "New case"}
-        </Button>
-      </div>
+      <CaseSetup
+        request={request}
+        onChange={setRequest}
+        busy={busy}
+        hydrated={hydrated}
+        armed={armed}
+        unfinished={!!game && !done}
+        onNew={newCase}
+      />
 
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground empty:hidden">
         {busy && (
@@ -149,6 +151,23 @@ export function BeLiar({ active }: { active: boolean }) {
         )}
       </p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+      {!game && (
+        <section aria-labelledby="liar-how-heading" className="space-y-3 rounded-xl border bg-card p-4 text-sm">
+          <h2 id="liar-how-heading" className="font-semibold">How a round goes</h2>
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>Press New case. The AI gives you a secret and a few pieces of evidence that only you and the interrogator see.</li>
+            <li>Write your cover story. Invent your details, because every detail can be checked.</li>
+            <li>Answer {MAX_QUESTIONS} questions, with {ANSWER_SECONDS} seconds for each. Keep your answers consistent with your story.</li>
+            <li>The judge shows where your words clash with the evidence, or with each other.</li>
+          </ol>
+          <p className="rounded-lg bg-muted/50 p-3">
+            <strong>Example story, made up for this page:</strong> “I left the office at six and went straight home. I never
+            opened the folder, and I did not see the receipt until Monday.” A clash appears if the approval log shows you
+            opened the folder on Friday.
+          </p>
+        </section>
+      )}
 
       {game && (
         <>
@@ -183,8 +202,17 @@ export function BeLiar({ active }: { active: boolean }) {
           {!game.story && (
             <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); if (draft.trim() && !busy) advance(draft.trim(), []); }}>
               <label htmlFor="cover-story" className="font-semibold">Your cover story</label>
-              <Textarea id="cover-story" rows={4} maxLength={MAX_STORY_CHARS} value={draft} onChange={(event) => setDraft(event.target.value)} />
-              <p className="text-sm text-muted-foreground">Every detail you add can be checked.</p>
+              <Textarea
+                id="cover-story"
+                rows={4}
+                maxLength={MAX_STORY_CHARS}
+                value={draft}
+                aria-describedby="cover-story-help"
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              <p id="cover-story-help" className="text-sm text-muted-foreground">
+                Every detail you add can be checked. {draft.length} of {MAX_STORY_CHARS} characters.
+              </p>
               <Button type="submit" className="min-h-11" disabled={busy || !draft.trim()}>Start questioning</Button>
             </form>
           )}
@@ -221,6 +249,7 @@ export function BeLiar({ active }: { active: boolean }) {
                   <li key={i}>{item.source}: {item.text}</li>
                 ))}
               </ul>
+              <Button type="button" className="min-h-11" disabled={busy} onClick={newCase}>Next case</Button>
             </section>
           )}
         </>

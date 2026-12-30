@@ -42,7 +42,7 @@ test.describe("/think/[drill]", () => {
       await page.goto(`/think/${drill.id}`);
       await expect(page.getByRole("heading", { level: 1, name: drill.title })).toBeVisible();
       await expect(page.getByRole("button", { name: /^Start \d+ questions$/ })).toBeVisible();
-      await expect(page.getByRole("link", { name: "← Think" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Think Drills" })).toBeVisible();
     }
     await expectHealthy(page, problems);
   });
@@ -107,5 +107,29 @@ test.describe("/think/[drill]", () => {
     await expect(page.getByText(/^Done: \d+ of 6 right\.$/)).toBeVisible();
     await expect(page.getByText("could not be saved", { exact: false })).toHaveCount(0);
     await expectHealthy(page, problems);
+  });
+
+  test("number keys answer, missed questions can be looked back at, and the hub shows today as done", async ({ page }) => {
+    await page.goto("/think/numbers");
+    const region = page.getByRole("region", { name: "Question" });
+    let missed = 0;
+    // Six picks of the first option are all right about once in 4000 runs; go again if so.
+    for (let attempt = 0; attempt < 2 && !missed; attempt++) {
+      await page.getByRole("button", { name: attempt ? "Go again" : "Start 6 questions" }).click();
+      for (let i = 1; i <= 6; i++) {
+        await expect(region.getByText(`Question ${i} of 6`)).toBeVisible();
+        await page.keyboard.press("1");
+        const status = region.getByRole("status");
+        await expect(status).toContainText(/Right\.|Not quite\./);
+        if ((await status.innerText()).startsWith("Not quite.")) missed++;
+        // Focus is on the next button, so Enter moves on.
+        await page.keyboard.press("Enter");
+      }
+      await expect(page.getByText(/^Done: \d+ of 6 right\.$/)).toBeVisible();
+    }
+    await page.getByText(/^Look back at the/).click();
+    await expect(page.getByText("Right answer", { exact: true })).toHaveCount(missed);
+    await page.goto("/think");
+    await expect(page.getByText("You have finished a set today.")).toBeVisible();
   });
 });

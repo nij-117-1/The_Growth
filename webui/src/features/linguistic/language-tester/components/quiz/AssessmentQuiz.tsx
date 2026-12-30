@@ -13,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
-import type { AssessmentResult, McqQuestion } from "../../types";
+import type { AssessmentResult, CefrLevel, McqQuestion } from "../../types";
 import { mcqMistakes } from "../../lib/mistakes";
 import { remember } from "../../lib/remember";
+import { nextStep, scoreOf } from "../../lib/scores";
 import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { PHONE_SCROLL_MARGIN, QuizNav, showOnPhone, type QuestionState } from "./QuizNav";
 
@@ -24,9 +25,14 @@ const OPTION_KEYS = ["A", "B", "C", "D"] as const;
 interface AssessmentQuizProps {
   result: AssessmentResult;
   onProgress: (progress: NonNullable<AssessmentResult["progress"]>) => void;
+  /** Called once when the answers are checked, with the score. */
+  onChecked: (score: number, total: number) => void;
+  /** Starts a new test one level up. Disabled while a run is in flight. */
+  onNextLevel: (level: CefrLevel) => void;
+  busy: boolean;
 }
 
-export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
+export function AssessmentQuiz({ result, onProgress, onChecked, onNextLevel, busy }: AssessmentQuizProps) {
   // Answers are keyed by question position so duplicate AI-written ids cannot clash.
   const [answers, setAnswers] = useState<Record<string, string>>(result.progress?.answers ?? {});
   const [checked, setChecked] = useState(result.progress?.checked ?? false);
@@ -63,6 +69,7 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
     save(answers, true);
     // Memory is filed under the current language, so skip a quiz written for another one.
     if (!result.pair || result.pair.target === targetLanguage) void remember(mcqMistakes(result.questions, answers));
+    onChecked(scoreOf(result.questions, answers).score, total);
     showOnPhone(() => rootRef.current);
   };
 
@@ -106,6 +113,9 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
   else if (unanswered > 0) summary = `${unanswered} of ${total} left to answer.`;
   else summary = `All ${total} answered. Check when you are ready.`;
 
+  const next = checked ? nextStep(score, total, result.level) : null;
+  const missed = total - score;
+
   return (
     <div ref={rootRef} className={cn("space-y-4", PHONE_SCROLL_MARGIN)}>
       {result.assessment_title && (
@@ -118,6 +128,28 @@ export function AssessmentQuiz({ result, onProgress }: AssessmentQuizProps) {
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium sm:min-h-9">Why these fit your level</summary>
           <MarkdownContent content={result.level_rationale} listen={false} size="compact" dir="auto" className="pb-3 text-muted-foreground" />
         </details>
+      )}
+
+      {next && (
+        <section aria-label="Next step" className="space-y-2 rounded-lg border border-border bg-card p-3 text-sm sm:p-4">
+          {next.kind === "up" ? (
+            <>
+              <p className="font-medium">
+                You got {score} of {total}. {next.level} might be a good next step.
+              </p>
+              <p className="text-muted-foreground">This is a suggestion from one short test, not a grade.</p>
+              <Button type="button" className="h-11 sm:h-9" onClick={() => onNextLevel(next.level)} disabled={busy}>
+                Try {next.level} next
+              </Button>
+            </>
+          ) : next.kind === "ready" ? (
+            <p className="font-medium">You got {score} of {total}. Keep going at this level, or try a new situation.</p>
+          ) : (
+            <p className="font-medium">
+              You got {score} of {total}. Read the explanations for the {missed} {missed === 1 ? "question" : "questions"} you missed, then retry them.
+            </p>
+          )}
+        </section>
       )}
 
       <QuizNav states={states} current={checked ? null : current} onSelect={goTo} />

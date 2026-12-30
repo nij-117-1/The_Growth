@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { Brain } from "lucide-react";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { EmptyState } from "@/features/common/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,18 +53,17 @@ export default async function MemorySavedSetsPage() {
       </p>
 
       {sets.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
-            <p className="text-sm font-medium">No saved sets yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Create mnemonics, then choose “Save for revision” to keep them here.
-            </p>
-            <Button asChild variant="outline" className="mt-2 h-11 max-md:w-full max-md:border-transparent max-md:bg-primary max-md:text-primary-foreground sm:h-11 md:h-9">
+        <EmptyState
+          icon={Brain}
+          title="No saved sets yet"
+          action={
+            <Button asChild className="h-11 sm:h-11 md:h-9 max-sm:w-full">
               <Link href="/remember/memory-helper">Create mnemonics</Link>
             </Button>
-          </CardContent>
-        </Card>
+          }
+        >
+          Try “The 8 planets in order”. Create the mnemonic, then choose “Save for revision” to keep it here for review.
+        </EmptyState>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {ordered.map((set) => {

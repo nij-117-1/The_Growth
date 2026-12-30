@@ -44,16 +44,18 @@ export function TodayMusic({ history }: { history: History }) {
                 </span>
                 <span className="block text-sm text-muted-foreground">{step.detail}</span>
               </span>
-              <Button asChild variant={step === next ? "default" : "outline"} className="h-11 sm:h-11">
-                <Link href={step.href} aria-label={`Open ${step.title}`}>
-                  Open
-                </Link>
-              </Button>
-              {step.title === "Sing or play" && !step.done && (
-                <Button variant="ghost" className="h-11 sm:h-11" onClick={() => results.save({ activity: "record", correct: 0, total: 0 })}>
-                  I did it
+              <span className="flex shrink-0 gap-2">
+                <Button asChild variant={step === next ? "default" : "outline"} className="h-11 sm:h-11">
+                  <Link href={step.href} aria-label={`Open ${step.title}`}>
+                    Open
+                  </Link>
                 </Button>
-              )}
+                {step.title === "Sing or play" && !step.done && (
+                  <Button variant="ghost" className="h-11 sm:h-11" onClick={() => results.save({ activity: "record", correct: 0, total: 0 })}>
+                    I did it
+                  </Button>
+                )}
+              </span>
             </li>
           ))}
         </ul>

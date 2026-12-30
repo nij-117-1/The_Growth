@@ -1,4 +1,6 @@
 // src/features/practice/foresight-trainer/components/pages/ForesightTrainerPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a scene rail shows progress, "forecast against
+// reality" leads each turn, the story sits beside the decision on desktop, fewer nested cards.
 /**
  * Foresight Trainer page. Two views: setup (one optional field and a button, plus progress), and play
  * (the scene, your decision, and the coach). Draft a choice and check it as often as you like, then
@@ -18,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { decideAction, reportAction, reviewDraftAction, startForesightAction } from "../../actions";
 import { unwrapAction } from "@/lib/action-result";
 import { recordScenario } from "../../lib/progress";
+import { causedByScene, effectsOf, markSeen, tallyOf } from "../../lib/forecast";
 import { CUSTOM_OPTION_ID, decisionMessage, isReadyToCommit, sceneMessage, transcriptMarkdown } from "../../lib/session";
 import {
   CUSTOM_INSTRUCTIONS_MAX,
@@ -54,7 +57,7 @@ const DEFAULTS: ScenarioFormValues = {
   max_scenes: RANDOM_CHOICE,
 };
 
-const EMPTY_DRAFT: ForesightSession["draft"] = { optionId: null, customChoice: "", reasoning: "" };
+const EMPTY_DRAFT: ForesightSession["draft"] = { optionId: null, customChoice: "", reasoning: "", forecast: "" };
 
 function hasWork(session: ForesightSession | null): boolean {
   if (!session) return false;
@@ -62,6 +65,7 @@ function hasWork(session: ForesightSession | null): boolean {
     session.history.length > 0 ||
     session.log.some((message) => message.role === "user") ||
     session.draft.reasoning.trim() !== "" ||
+    (session.draft.forecast ?? "").trim() !== "" ||
     session.draft.customChoice.trim() !== ""
   );
 }
@@ -93,6 +97,7 @@ function requestFor(session: ForesightSession): DecisionRequest {
     custom_choice: custom ? session.draft.customChoice.trim() : "",
     reasoning: session.draft.reasoning.trim(),
     history: session.history,
+    forecast: (session.draft.forecast ?? "").trim(),
   };
 }
 
@@ -127,8 +132,8 @@ export function ForesightTrainerPage() {
     onSuccess: ({ scenarioId, sceneNumber, response }) => {
       session.setValue((cur) => {
         if (!cur || cur.scenario.id !== scenarioId || cur.sceneNumber !== sceneNumber || cur.complete) return cur;
-        // The review replaces the last one. The consequences belong to a commit, so they are cleared.
-        return { ...cur, review: response.review, consequences: null, reviewRating: null };
+        // The review replaces the last one. What the last commit caused stays on screen.
+        return { ...cur, review: response.review, reviewRating: null };
       });
       scrollToSection("foresight-feedback");
     },
@@ -163,6 +168,7 @@ export function ForesightTrainerPage() {
           decisions: snapshot.history.length,
           endedAt: new Date().toISOString(),
           transcript: transcriptMarkdown(finished),
+          foresaw: tallyOf(finished.seen) ?? undefined,
           focus: response.report.recommended_focus,
         }),
       );
@@ -174,15 +180,20 @@ export function ForesightTrainerPage() {
   // passed in as it was at commit time. Nothing else can change it while a request is in flight.
   const decide = useToolRequest<
     { session: ForesightSession; request: DecisionRequest },
-    { session: ForesightSession; response: DecisionResponse }
+    { session: ForesightSession; request: DecisionRequest; response: DecisionResponse }
   >({
     run: async ({ session: snapshot, request }) => ({
       session: snapshot,
+      request,
       response: unwrapAction(await decideAction(request)),
     }),
-    onSuccess: ({ session: snapshot, response }) => {
+    onSuccess: ({ session: snapshot, request, response }) => {
       const { immediate_effects, delayed_effects, hidden_reveal, new_complication, ...coach } = response.feedback;
-      const decisionLine = { role: "user" as const, content: decisionMessage(coach.choice, coach.reasoning) };
+      const forecast = request.forecast ?? "";
+      const decisionLine = {
+        role: "user" as const,
+        content: decisionMessage(coach.choice, forecast ? `${coach.reasoning}\n\n**I expected:** ${forecast}` : coach.reasoning),
+      };
       const consequences = { immediate_effects, delayed_effects, hidden_reveal, new_complication };
 
       if (response.complete || !response.scene) {
@@ -194,6 +205,7 @@ export function ForesightTrainerPage() {
           reviewRating: null,
           consequences,
           report: null,
+          lastForecast: forecast,
           draft: EMPTY_DRAFT,
           log: [...snapshot.log, decisionLine],
         };
@@ -215,6 +227,7 @@ export function ForesightTrainerPage() {
         review: coach,
         reviewRating: null,
         consequences,
+        lastForecast: forecast,
         draft: EMPTY_DRAFT,
         log: [
           ...snapshot.log,
@@ -321,6 +334,20 @@ export function ForesightTrainerPage() {
     session.setValue((cur) => (cur ? { ...cur, reviewRating: rating } : cur));
   };
 
+  // The user's own tick of what they saw coming. A finished scenario's history entry follows it.
+  const handleMarkSeen = (index: number | null) => {
+    if (!current?.consequences) return;
+    const total = effectsOf(current.consequences).length;
+    const scene = causedByScene(current);
+    const seen = markSeen(current.seen, scene, index, total);
+    session.setValue((cur) => (cur ? { ...cur, seen } : cur));
+    progress.setValue((previous) =>
+      previous.map((entry) =>
+        entry.scenarioId === current.scenario.id ? { ...entry, foresaw: tallyOf(seen) ?? undefined } : entry,
+      ),
+    );
+  };
+
   const handleClearProgress = () => {
     const count = progress.value.length;
     const noun = count === 1 ? "finished scenario" : "finished scenarios";
@@ -329,20 +356,20 @@ export function ForesightTrainerPage() {
   };
 
   return (
-    <div className={cn("mx-auto w-full space-y-4", current ? "max-w-6xl" : "max-w-2xl")}>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+    <div className={cn("mx-auto w-full space-y-4", current || progress.value.length > 0 ? "max-w-6xl" : "max-w-2xl")}>
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-64 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Foresight Trainer</h1>
           <p className="text-sm text-muted-foreground">
             {current ? (
-              <span className="first-letter:uppercase">
+              <span>
                 <span className="font-medium capitalize text-foreground">{current.scenario.theme}</span>
                 {" · "}
                 {current.scenario.role} · {current.scenario.setting} · {current.scenario.difficulty},{" "}
                 {current.scenario.stakes} stakes
               </span>
             ) : (
-              "Practise seeing consequences before they happen. Read a situation, decide and say why, then see what follows and what you missed."
+              "Practise seeing consequences before they happen: decide, say what you expect, then check it against what follows."
             )}
           </p>
         </div>
@@ -352,7 +379,7 @@ export function ForesightTrainerPage() {
             variant="outline"
             onClick={handleNewScenario}
             disabled={busy}
-            className="h-11 sm:h-11 gap-1.5 lg:h-9"
+            className="h-11 gap-1.5 sm:h-11 lg:h-9"
           >
             <Plus className="h-4 w-4" />
             New scenario
@@ -389,22 +416,35 @@ export function ForesightTrainerPage() {
           onStopReview={review.cancel}
           onCommit={handleCommit}
           onRate={handleRate}
+          onMarkSeen={handleMarkSeen}
           onRetryReport={handleRetryReport}
           onPractiseFocus={handlePractiseFocus}
         />
       ) : (
-        <>
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <SetupForm form={persisted.form} isPending={start.isPending} error={start.error} onStart={start.execute} />
-            </CardContent>
-          </Card>
+        <div className={cn("grid items-start gap-4", progress.value.length > 0 && "lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]")}>
+          <div className="min-w-0 space-y-4">
+            <ol aria-label="How a scene works" className="grid gap-2 text-sm sm:grid-cols-3">
+              {["Read a tense situation", "Decide, and forecast what follows", "Tick what you saw coming"].map((step, index) => (
+                <li key={step} className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
+                  <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold">
+                    {index + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            <Card>
+              <CardContent className="p-4 sm:p-5">
+                <SetupForm form={persisted.form} isPending={start.isPending} error={start.error} onStart={start.execute} />
+              </CardContent>
+            </Card>
+          </div>
           <ForesightProgress
             history={progress.value}
             onClear={handleClearProgress}
             onPractiseFocus={handlePractiseFocus}
           />
-        </>
+        </div>
       )}
     </div>
   );

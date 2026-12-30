@@ -37,7 +37,7 @@ export function CoachCard({ statement, disabled, pending, error, onCoach }: Coac
               <MarkdownContent content={notes.weakness} size="compact" listen={false} className="mt-0.5" />
             </div>
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
-              <p className="text-xs font-medium text-primary">Try adding</p>
+              <p className="text-xs font-medium text-foreground">Try adding</p>
               <MarkdownContent content={notes.suggestion} size="compact" listen={false} className="mt-0.5" />
             </div>
           </div>

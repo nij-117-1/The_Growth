@@ -18,7 +18,8 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
+import { ListOrdered } from "lucide-react";
 import { InputField, CustomSelectField } from "@/features/learning/explainer/components/fields";
 import { CourseResult } from "./CourseResult";
 import { expertiseLevelOptions, explanationStyleOptions } from "@/features/learning/explainer/lib/options";
@@ -59,6 +60,7 @@ function isCourseState(value: unknown): value is CourseState {
   return Array.isArray(state.outline) && Array.isArray(state.chapters) && typeof state.topic === "string";
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the "Up next" card (write, skip, optional note) sits at the top of the result and stays in view on desktop (sticky) and as a bottom bar on phones, instead of at the end of the chapters; the note is folded away until wanted; the empty state shows a sample outline; the AI data disclosure sits next to the write button. Session list and form are unchanged.
 export function CourseBuilderPage() {
   const persisted = usePersistedForm<CourseFormValues, CourseState>({
     schema: TutorialRequestSchema,
@@ -256,10 +258,15 @@ export function CourseBuilderPage() {
             onRemove={(index) => editOutline((current) => removeEntry(current, index))}
           />
         ) : (
-          <EmptyResult
-            title="No course yet"
-            description="Fill in the form to get the outline and the first chapter. Try a topic such as Git rebasing, Bayesian statistics, or FastAPI Architecture."
-          />
+          <EmptyState icon={ListOrdered} title="No course yet">
+            <p>Fill in the form to get the outline and the first chapter. You can then edit the outline and ask for each chapter in turn.</p>
+            <p className="mt-2 text-xs">Example outline for “Git rebasing”, shown only as a sample:</p>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-left text-xs">
+              <li>What a commit history is</li>
+              <li>Why rebase instead of merge</li>
+              <li>Interactive rebase in practice</li>
+            </ol>
+          </EmptyState>
         )
       }
     />

@@ -342,9 +342,9 @@ export function ExplainerPageShell({
   const classicHeader = hideHeading ? (
     <div className="flex justify-end empty:hidden">{headerAction}</div>
   ) : (
-    <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <header className="flex flex-col gap-3 border-border lg:flex-row lg:items-start lg:justify-between lg:border-b lg:pb-4">
       <div className="min-w-0 space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p
           ref={descriptionRef}
           className={cn(

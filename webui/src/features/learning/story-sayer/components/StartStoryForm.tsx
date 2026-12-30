@@ -12,6 +12,9 @@ import { startThreadAction } from "../actions/threads";
 import { MAX_NOTES, MAX_TOPIC, STORY_STYLES } from "../types";
 import { AiNote } from "./AiNote";
 
+/** Real starting points, shown as chips. The same examples appear in the empty state. */
+const EXAMPLE_TOPICS = ["FastAPI", "Dependency Injection", "Pydantic validation", "Async database sessions"] as const;
+
 export function StartStoryForm() {
   const router = useRouter();
   const [topic, setTopic] = useState("FastAPI");
@@ -57,6 +60,14 @@ export function StartStoryForm() {
             </SelectContent>
           </Select>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Example topics">
+        <span className="text-xs text-muted-foreground">Try:</span>
+        {EXAMPLE_TOPICS.map((example) => (
+          <Button key={example} type="button" variant="outline" size="sm" aria-pressed={topic === example} onClick={() => setTopic(example)} disabled={pending} className="max-w-full whitespace-normal">
+            {example}
+          </Button>
+        ))}
       </div>
       <details>
         <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">Add your own notes (optional)</summary>

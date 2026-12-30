@@ -33,7 +33,7 @@ test.describe("/think/focus-session", () => {
     await start.click();
 
     await expect(page.getByRole("region", { name: "Focus session" })).toBeVisible();
-    await expect(page.getByText(task, { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Focus session" }).getByText(task, { exact: true })).toBeVisible();
     await expect(page.getByRole("timer", { name: "Time left" })).toHaveText(/^(9:59|10:00)$/);
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
     await expectHealthy(page, problems);
@@ -60,7 +60,8 @@ test.describe("/think/focus-session", () => {
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.getByRole("button", { name: "Finish" }).click();
 
-    await expect(page.getByText(/distraction/)).toBeVisible();
+    const region = page.getByRole("region", { name: "Focus session" });
+    await expect(region.getByText(/distraction/)).toBeVisible();
     await page.getByLabel("Went well").check();
     await page.getByRole("button", { name: "Save session", exact: true }).click();
 
@@ -89,7 +90,27 @@ test.describe("/think/focus-session", () => {
     await expect(page.getByRole("listitem").filter({ hasText: task })).toHaveCount(0);
   });
 
-  test("Discard returns to the setup form without saving", async ({ page }) => {
+  test("Start again starts the same task in one tap, and the 7-day summary is shown", async ({ page }) => {
+    const task = taskName("again");
+    await page.goto("/think/focus-session");
+    await expect(page.getByRole("heading", { name: "Last 7 days" })).toBeVisible();
+    await page.getByLabel("The one thing you will work on").fill(task);
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("button", { name: "Finish" }).click();
+    await page.getByLabel("Okay").check();
+    await page.getByRole("button", { name: "Save session", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved. Take a short break." })).toBeVisible();
+
+    await page.getByRole("button", { name: `Start again: ${task}, 25 min` }).click();
+    await expect(page.getByRole("region", { name: "Focus session" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Focus session" }).getByText(task, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Finish" }).click();
+    await page.getByRole("button", { name: "Discard this session" }).click();
+    await page.getByRole("button", { name: "Tap again to discard this session" }).click();
+    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  });
+
+  test("Discard needs a second tap and returns to the setup form without saving", async ({ page }) => {
     const task = taskName("discard");
     await page.goto("/think/focus-session");
     await page.getByLabel("The one thing you will work on").fill(task);
@@ -97,7 +118,10 @@ test.describe("/think/focus-session", () => {
     await expect(page.getByRole("timer", { name: "Time left" })).toBeVisible();
 
     await page.getByRole("button", { name: "Discard this session" }).click();
-    await expect(page.getByLabel("The one thing you will work on")).toHaveValue("");
+    await expect(page.getByRole("timer", { name: "Time left" })).toBeVisible();
+    await page.getByRole("button", { name: "Tap again to discard this session" }).click();
+    // The typed task is kept on purpose, so a discarded plan is easy to start again.
+    await expect(page.getByLabel("The one thing you will work on")).toHaveValue(task);
     await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: task })).toHaveCount(0);
   });
@@ -107,7 +131,7 @@ test.describe("/think/focus-session", () => {
     await expect(page.getByRole("heading", { name: "Recent sessions" })).toBeVisible();
     // The shared fake account may already have sessions from earlier runs, so accept either state
     // but never a missing section.
-    const empty = page.getByText("Your sessions appear here", { exact: false });
+    const empty = page.getByText("Your saved sessions will be listed here", { exact: false });
     const list = page.getByRole("heading", { name: "Recent sessions" }).locator("xpath=following-sibling::ul");
     await expect(empty.or(list)).toBeVisible();
   });

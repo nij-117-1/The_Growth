@@ -9,6 +9,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeParse } from "@/lib/validate";
 import { deleteChats } from "../lib/chat-store";
 import { createMap, deleteMap, getMap, listMaps, saveMap } from "../lib/db";
+import { coverage } from "../lib/node-ops";
 import { writeGuideLater } from "../lib/guide";
 import { KnowledgeMapSchema, MAX_MAP_NODES, SUBJECT_MAX, type ActionResult, type KnowledgeMap, type KnowledgeMapSummary, type SaveMapResult } from "../types";
 import { flattenNodes } from "@/features/learning/roadmap/lib/tree";
@@ -23,7 +24,10 @@ function cleanSubject(raw: string): string {
 export async function listMapsAction(): Promise<KnowledgeMapSummary[]> {
   const identity = await validateIdentity();
   const maps = await listMaps(identity.username);
-  return maps.map(({ id, subject, updatedAt, createdAt }) => ({ id, subject, updatedAt, createdAt }));
+  return maps.map(({ id, subject, updatedAt, createdAt, root }) => {
+    const { total, toExplore } = coverage(root);
+    return { id, subject, updatedAt, createdAt, points: total, toExplore };
+  });
 }
 
 export async function getMapAction(id: string): Promise<KnowledgeMap | null> {

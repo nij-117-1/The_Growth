@@ -36,11 +36,19 @@ test.describe("/linguistic/snap", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the empty state explains where the photo's text will appear", async ({ page }) => {
+  test("the empty state explains where the photo's text will appear and shows an example", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/linguistic/snap");
     await expect(page.getByText("Your photo's text will appear here", { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("Try a station sign, a lunch menu or a label on a bottle.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Example only, not from your photo: a station sign", { exact: false })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("until the form is ready, a line says which step is missing", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/linguistic/snap");
+    await expect(page.getByText(/^Next: (choose a language pair|take a photo or choose one)\.$/).first()).toBeVisible({ timeout: 20_000 });
     await expectHealthy(page, problems);
   });
 

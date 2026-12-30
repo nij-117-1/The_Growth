@@ -11,6 +11,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { humanize } from "../lib/labels";
 import { reviewMarkdown } from "../lib/review";
+import { scoreChain } from "../lib/trail";
 import type { WorkshopResult } from "../types";
 import { AiLabel } from "./AiNotice";
 import { SaveJokeButton } from "./SaveJokeButton";
@@ -29,6 +30,11 @@ export function ReviewResult({ result, outdated, busy, onUseRewrite, onPractise,
   const { review, previousScore, joke } = result;
   const markdown = reviewMarkdown(review);
   const score = review.overall_score.toFixed(1);
+  const trail = result.history ?? [];
+  const chain = scoreChain(
+    trail.map((step) => step.score),
+    1,
+  );
 
   return (
     <div className="space-y-4">
@@ -45,8 +51,12 @@ export function ReviewResult({ result, outdated, busy, onUseRewrite, onPractise,
             {score}
             <span className="text-base font-normal text-muted-foreground">/10</span>
           </p>
-          {previousScore !== null && (
-            <p className="text-sm text-muted-foreground tabular-nums">Last version: {previousScore.toFixed(1)}</p>
+          {trail.length > 1 ? (
+            <p className="text-sm text-muted-foreground tabular-nums">Score by version: {chain}</p>
+          ) : (
+            previousScore !== null && (
+              <p className="text-sm text-muted-foreground tabular-nums">Last version: {previousScore.toFixed(1)}</p>
+            )
           )}
         </div>
         <Badge variant="secondary">Likely reaction: {humanize(review.predicted_response)}</Badge>

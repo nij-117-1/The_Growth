@@ -458,9 +458,11 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
 
   if (status === "loading") {
     return (
-      <div role="status" aria-label="Loading your sessions" className="mx-auto w-full max-w-7xl space-y-4">
-        <div className="h-9 w-2/3 animate-pulse rounded-md bg-muted/50 sm:w-1/3" />
-        <div className="h-40 animate-pulse rounded-lg bg-muted/40" />
+      <div role="status" aria-label="Loading your sessions" className="mx-auto w-full max-w-4xl space-y-3">
+        <div className="h-8 w-2/3 rounded-md bg-muted/50 motion-safe:animate-pulse sm:w-1/3" />
+        <div className="h-4 w-full max-w-md rounded bg-muted/40 motion-safe:animate-pulse" />
+        <div className="h-20 rounded-xl bg-muted/40 motion-safe:animate-pulse" />
+        <span className="sr-only">Loading your sessions</span>
       </div>
     );
   }
@@ -471,17 +473,15 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
     <SessionsContext.Provider value={value}>
       <StorageContext.Provider value={status === "offline" ? null : storage}>
         {notice && (
-          <p role="alert" className="mx-auto w-full max-w-7xl pb-3 text-sm text-warning">
+          <p role="alert" className="mx-auto mb-3 w-full max-w-4xl rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
             {notice}
           </p>
         )}
         {showList ? (
           <>
-            {title && (
-              <h1 className="mx-auto w-full max-w-4xl pb-2 text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
-            )}
             <SessionList
               label={label}
+              title={title}
               description={description}
               sessions={sessions}
               activeId={active.id}
@@ -500,9 +500,9 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
               // In the navbar, so the app's own title is the first thing under the navbar on the page.
               <InNavbar>
                 <div className="flex min-w-0 items-center gap-2">
-                  <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" onClick={showSessionList}>
+                  <Button type="button" variant="ghost" className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-11 lg:h-9" onClick={showSessionList}>
                     <ArrowLeft className="h-4 w-4" aria-hidden />
-                    All sessions
+                    <span className="max-sm:sr-only">All sessions</span>
                   </Button>
                   <span className="hidden min-w-0 max-w-48 truncate text-sm text-muted-foreground sm:block xl:max-2xl:sr-only">
                     Working in <strong className="font-medium text-foreground">{active.name}</strong>

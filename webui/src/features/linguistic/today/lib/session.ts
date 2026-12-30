@@ -67,6 +67,35 @@ export function practised(session: Session): boolean {
   return session.lesson !== null || session.turns.length > 0;
 }
 
+export type WorkingStep = Exclude<Step, "done">;
+export type StepOutcome = "current" | "done" | "skipped" | "upcoming";
+
+/**
+ * Where each working step stands. A step the learner has passed without doing anything counts as
+ * skipped; the review step counts as done only when at least one word was reviewed.
+ */
+export function stepOutcomes(session: Session): Record<WorkingStep, StepOutcome> {
+  const at = STEPS.indexOf(session.step);
+  const made: Record<WorkingStep, boolean> = {
+    review: session.reviewed > 0,
+    learn: session.lesson !== null,
+    scene: session.turns.length > 0,
+  };
+  const outcome = (step: WorkingStep): StepOutcome => {
+    const index = STEPS.indexOf(step);
+    if (index === at) return "current";
+    if (index > at) return "upcoming";
+    return made[step] ? "done" : "skipped";
+  };
+  return { review: outcome("review"), learn: outcome("learn"), scene: outcome("scene") };
+}
+
+/** How many places have been practised (by a situation or a trainer session), counting each once. */
+export function placesCovered(places: readonly Place[], practice: readonly PracticeEntry[]): number {
+  const seen = new Set(practice.filter((entry) => PLACE_ACTIVITIES.has(entry.activity)).map((entry) => entry.topic));
+  return places.filter((place) => seen.has(place.id)).length;
+}
+
 const bare = (text: string) => text.normalize("NFKC").toLocaleLowerCase().replace(/[\p{P}\p{Z}\s]/gu, "");
 
 /** A correction that only changes punctuation or spacing is not a mistake. */

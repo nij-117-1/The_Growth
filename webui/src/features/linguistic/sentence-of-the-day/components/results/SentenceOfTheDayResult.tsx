@@ -49,19 +49,31 @@ interface SentenceOfTheDayResultProps {
   result: SentenceResponse;
   /** The learner's calendar date, empty until known. */
   today: string;
+  practising: boolean;
+  practiseError: string | null;
+  /** Marks this sentence as said from memory. Undefined until today is known. */
+  onPractise?: () => void;
 }
 
-export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResultProps) {
+export function SentenceOfTheDayResult({
+  result,
+  today,
+  practising,
+  practiseError,
+  onPractise,
+}: SentenceOfTheDayResultProps) {
   const [stage, setStage] = useState<Stage>("guess");
   const language = result.target_language.trim();
   const lang = speechLang(language);
   const meaning = result.natural_translation.trim() || result.literal_translation.trim();
+  const practised = Boolean(result.practised_on);
   const meta = [
     "AI-generated",
     language,
     optionLabel(result.context_setting),
     optionLabel(result.complexity_level),
     result.date && (result.date === today ? "Today" : result.date),
+    practised && "Practised",
   ].filter(Boolean);
 
   return (
@@ -77,6 +89,10 @@ export function SentenceOfTheDayResult({ result, today }: SentenceOfTheDayResult
             lang={lang}
             language={language}
             onClose={() => setStage("study")}
+            practised={practised}
+            onPractise={onPractise}
+            practising={practising}
+            practiseError={practiseError}
           />
         ) : (
           <>

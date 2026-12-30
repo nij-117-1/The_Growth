@@ -12,7 +12,7 @@ export default async function SignalDeskPage() {
   return (
     <>
       <SetPageTitle title="" />
-      <SignalDesk level={progress.level} initial={record} />
+      <SignalDesk username={username} level={record.recent?.at(-1)?.level ?? progress.level} initial={record} />
     </>
   );
 }

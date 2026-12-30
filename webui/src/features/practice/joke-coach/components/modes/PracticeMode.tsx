@@ -33,6 +33,7 @@ import {
   type PracticeSession,
 } from "../../types";
 import { practiceFocusOptions, skillLevelOptions } from "../../lib/options";
+import { scoreChain } from "../../lib/trail";
 import { cn } from "@/lib/utils";
 import { AiLabel } from "../AiNotice";
 import { ModeLayout } from "../ModeLayout";
@@ -294,6 +295,11 @@ export function PracticeMode({ incoming }: { incoming?: JokeHandoff | null }) {
                 </Badge>
                 <Badge className="capitalize">{session.exercise.exercise_type}</Badge>
               </div>
+              {session.attempts.length > 1 && (
+                <p className="-mt-2 text-xs text-muted-foreground tabular-nums">
+                  Scores so far: {scoreChain(session.attempts.map((item) => item.feedback.score), 0)}
+                </p>
+              )}
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Instructions</p>
                 <MarkdownContent

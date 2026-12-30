@@ -3,8 +3,9 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CornerDownRight, Loader2, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { Brain, CornerDownRight, Loader2, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,20 +15,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { ActionResult } from "@/features/learning/memory-helper/lib/action-result";
-import type { Grade } from "@/features/learning/memory-revision/lib/scheduler";
+import { formatInterval, type Grade } from "@/features/learning/memory-revision/lib/scheduler";
 import { addChapterAction, deleteThreadAction, gradeThreadAction, removeLastChapterAction, rewriteLastChapterAction } from "../actions/threads";
 import { threadMarkdown } from "../lib/ledger";
+import type { ThreadTab } from "../lib/threads";
 import { MAX_CHAPTERS, MAX_NOTES, MAX_TOPIC, type StoryThread } from "../types";
 import { AiNote } from "./AiNote";
 import { CruxPanel, DotsPanel, RecallPanel } from "./Panels";
 
 const NEW_TOPIC = "new";
+const DAY_MS = 86_400_000;
 
-export function ThreadView({ initial, asOf: loadedAt }: { initial: StoryThread; asOf: number }) {
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the review state and a "Recall now" action sit in
+// the header, and a link can open the Recall tab directly. The add-topic form stays in the side column on desktop.
+export function ThreadView({ initial, asOf: loadedAt, initialTab = "story" }: { initial: StoryThread; asOf: number; initialTab?: ThreadTab }) {
   const router = useRouter();
   const [thread, setThread] = useState(initial);
   const [asOf, setAsOf] = useState(loadedAt);
-  const [tab, setTab] = useState("story");
+  const [tab, setTab] = useState<string>(initialTab);
   const [topic, setTopic] = useState("");
   const [notes, setNotes] = useState("");
   const [parent, setParent] = useState(NEW_TOPIC);
@@ -96,6 +101,20 @@ export function ThreadView({ initial, asOf: loadedAt }: { initial: StoryThread; 
           <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl">{thread.title}</h1>
           <p className="text-sm text-muted-foreground">{thread.style} · {thread.chapters.length} of {MAX_CHAPTERS} chapters</p>
           <p className="text-xs text-muted-foreground">AI-generated story. Check facts against a trusted source.</p>
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            {Date.parse(thread.dueAt) <= asOf ? (
+              <>
+                <Badge>Review due</Badge>
+                <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9" onClick={() => setTab("recall")}>
+                  <Brain className="size-4" aria-hidden /> Recall now
+                </Button>
+              </>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Next review in {formatInterval((Date.parse(thread.dueAt) - asOf) / DAY_MS)}
+              </span>
+            )}
+          </div>
         </div>
         <ResultActions getText={() => threadMarkdown(thread)} filename={thread.title} />
       </header>

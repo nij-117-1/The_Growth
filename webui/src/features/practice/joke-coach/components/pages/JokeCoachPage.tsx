@@ -1,4 +1,5 @@
 // src/features/practice/joke-coach/components/pages/JokeCoachPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the Work tab keeps a score trail per joke ("Versions: 5.5 → 6.8"), the Practice tab shows scores so far, Saved can open a joke straight in Practice, and the empty review state is a three-step guide, not a passive card. Still the same three tabs and the same one-box, one-button review.
 /**
  * Joke Coach page: work on a joke until it lands, practice with drills, and keep the good ones.
  * A tab can hand a joke to another tab by switching with the joke filled in.
@@ -62,7 +63,7 @@ export function JokeCoachPage() {
           <PracticeMode incoming={incomingFor("practice")} />
         </TabsContent>
         <TabsContent value="saved" className="pt-4">
-          <SavedJokes onUse={(joke) => sendTo("workshop", joke)} />
+          <SavedJokes onUse={(joke) => sendTo("workshop", joke)} onPractise={(joke) => sendTo("practice", joke)} />
         </TabsContent>
       </Tabs>
     </div>

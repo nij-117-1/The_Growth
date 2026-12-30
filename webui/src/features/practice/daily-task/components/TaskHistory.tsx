@@ -1,5 +1,7 @@
 /** The last tasks given, with repeat, harder and easier. */
+import { ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/features/common/components/states";
 import type { DailyTask, Direction } from "../types";
 import { TaskDetails } from "./TaskDetails";
 import { cardClass } from "./shared";
@@ -25,13 +27,15 @@ export function TaskHistory({ history, today, busy, onRepeat, onAdjust }: Props)
         Last 5 tasks
       </h2>
       {history.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing yet. The tasks you choose appear here.</p>
+        <EmptyState icon={ListChecks} title="No tasks yet">
+          <p>Your chosen tasks appear here, newest first. For example: “Review the last thing you practised”, about 10 minutes, with three short steps.</p>
+        </EmptyState>
       ) : (
         <ul className="divide-y divide-border">
           {history.map((task) => (
             <li key={task.id} className="space-y-2 py-3">
               <details>
-                <summary className="min-h-11 cursor-pointer rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                <summary className="min-h-11 cursor-pointer rounded-lg content-center focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                   <span className="text-sm font-medium break-words">{task.title}</span>
                   <span className="block text-xs text-muted-foreground">
                     {task.date} · {statusText(task, today)}
@@ -44,14 +48,14 @@ export function TaskHistory({ history, today, busy, onRepeat, onAdjust }: Props)
               </details>
               <div className="flex flex-wrap gap-2">
                 {task.status === "open" && task.date === today ? null : (
-                  <Button type="button" variant="outline" className="h-11 sm:h-8" disabled={busy} onClick={() => onRepeat(task)}>
+                  <Button type="button" variant="outline" disabled={busy} onClick={() => onRepeat(task)}>
                     Repeat
                   </Button>
                 )}
-                <Button type="button" variant="ghost" className="h-11 sm:h-8" disabled={busy} onClick={() => onAdjust(task, "easier")}>
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => onAdjust(task, "easier")}>
                   Easier
                 </Button>
-                <Button type="button" variant="ghost" className="h-11 sm:h-8" disabled={busy} onClick={() => onAdjust(task, "harder")}>
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => onAdjust(task, "harder")}>
                   Harder
                 </Button>
               </div>

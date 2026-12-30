@@ -1,9 +1,10 @@
 "use client";
 // src/features/gym/components/ExerciseRunner.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the two actions keep their places (only the emphasis moves with privacy); "Saved." is visible; the last "try next" line is carried into the next attempt on the same task; typed text is kept when the task changes, with a note; an empty history shows an example of feedback.
 /** The one exercise screen: task, your attempt, AI feedback, retry, and past attempts beside it. */
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
-import { Loader2, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Check, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,11 +14,12 @@ import { SafetyNote } from "../feel/components/SafetyNote";
 import { suggestsDanger } from "../feel/lib/safety";
 import { coachAction, deleteAttemptAction, listAttemptsAction, newChallengeAction, saveAttemptAction } from "../actions";
 import { APP_INFO } from "../catalog";
+import { focusForTask, isUnchangedSince, progressSummary } from "../lib/progress";
 import { LIMITS, type Attempt, type Exercise } from "../types";
+import { AttemptHistory } from "./AttemptHistory";
 import { useStoredText } from "./useStoredText";
 
 const COOKING = "studio-making-cooking";
-const localDay = (iso: string) => new Date(iso).toLocaleDateString();
 
 export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
   const [field, setField] = useStoredText("gym.field");
@@ -30,13 +32,20 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [confirmId, setConfirmId] = useState("");
+  // The task the typed attempt was written for, when the task has since changed. Empty when there is none.
+  const [leftover, setLeftover] = useState("");
+  const [clearArmed, setClearArmed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const attemptRef = useRef<HTMLTextAreaElement>(null);
 
   const task = prompt || exercise.starters[0];
   const app = APP_INFO[exercise.app];
   const back = exercise.back ?? { href: app.href, label: app.title };
   // The remembered field belongs only to exercises that ask for one.
   const sentField = exercise.usesField ? field : "";
+  const focus = focusForTask(history, task);
+  const summary = progressSummary(history);
+  const saved = current !== null && isUnchangedSince(current, response);
 
   useEffect(() => {
     let live = true;
@@ -74,24 +83,33 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
       else setError(result.error);
     });
 
-  const startNew = (next: string) => {
+  // Typed text is kept. It was written for the task being left, so the page says so until the person decides.
+  const switchTask = (next: string) => {
+    if (response.trim()) setLeftover(task);
+    setClearArmed(false);
     setPrompt(next);
-    setResponse("");
     setPhoto(null);
     setCurrent(null);
   };
 
   const shuffle = () => {
     const index = exercise.starters.indexOf(task);
-    startNew(exercise.starters[(index + 1) % exercise.starters.length]);
+    switchTask(exercise.starters[(index + 1) % exercise.starters.length]);
   };
 
   const aiTask = () =>
     run("Writing a new task…", async () => {
       const result = await newChallengeAction(exercise.id, sentField, task, exercise.askStuck ? stuck : "");
-      if (result.ok) startNew(result.data);
+      if (result.ok) switchTask(result.data);
       else setError(result.error);
     });
+
+  const clearAttempt = () => {
+    if (!clearArmed) return setClearArmed(true);
+    setResponse("");
+    setLeftover("");
+    setClearArmed(false);
+  };
 
   const remove = (id: string) =>
     run("Deleting…", async () => {
@@ -161,11 +179,34 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
             </div>
           )}
 
+          {focus && !feedback && (
+            <section aria-label="Focus from your last feedback" className="space-y-1 rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm">
+              <p className="font-medium">Last time on this task, try:</p>
+              <p className="whitespace-pre-wrap">{focus.text}</p>
+            </section>
+          )}
+
           {exercise.input !== "photo" && (
             <label className="block space-y-1 text-sm font-medium">
               Your attempt
-              <Textarea value={response} maxLength={LIMITS.response} onChange={(e) => setResponse(e.target.value)} placeholder={exercise.placeholder} className="min-h-40 text-base" />
+              <Textarea
+                ref={attemptRef}
+                value={response}
+                maxLength={LIMITS.response}
+                onChange={(e) => setResponse(e.target.value)}
+                placeholder={exercise.placeholder}
+                className="min-h-40 text-base"
+              />
             </label>
+          )}
+          {leftover && response.trim() && (
+            <section aria-label="Attempt from an earlier task" className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted p-3 text-sm">
+              <p className="min-w-0 flex-1 basis-56">This attempt was written for the previous task. Send it only if it fits this one.</p>
+              <Button variant="ghost" className="h-11 sm:h-9" onClick={() => setLeftover("")}>Keep it</Button>
+              <Button variant={clearArmed ? "destructive" : "outline"} className="h-11 sm:h-9" onClick={clearAttempt}>
+                {clearArmed ? "Tap again to clear" : "Clear attempt"}
+              </Button>
+            </section>
           )}
           {exercise.input !== "text" && (
             <label className="block space-y-1 text-sm font-medium">
@@ -192,16 +233,20 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
               : "“Get AI feedback” sends your task, field and attempt to your AI model."}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button className="h-11" onClick={() => submit(!exercise.private)} disabled={!canSubmit}>
-              {exercise.private ? "Save only" : "Get AI feedback"}
+            <Button className="h-11" variant={exercise.private ? "default" : "outline"} onClick={() => submit(false)} disabled={!canSubmit}>
+              Save only
             </Button>
-            <Button variant="outline" className="h-11" onClick={() => submit(!!exercise.private)} disabled={!canSubmit}>
-              {exercise.private ? "Get AI feedback" : "Save only"}
+            <Button className="h-11" variant={exercise.private ? "outline" : "default"} onClick={() => submit(true)} disabled={!canSubmit}>
+              Get AI feedback
             </Button>
           </div>
 
-          <p role="status" className={pending ? "flex items-center gap-2 text-sm text-muted-foreground" : "sr-only"}>
-            {pending ? (<><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{busy}</>) : current ? "Saved." : ""}
+          <p role="status" className="flex min-h-6 items-center gap-2 text-sm font-medium text-muted-foreground">
+            {pending ? (
+              <><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{busy}</>
+            ) : saved ? (
+              <><Check className="size-4 text-primary" aria-hidden="true" />Saved.</>
+            ) : null}
           </p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
@@ -218,36 +263,22 @@ export function ExerciseRunner({ exercise }: { exercise: Exercise }) {
                   </div>
                 ),
               )}
-              <p className="text-sm">Edit your attempt above and send it again to retry.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" className="h-11 sm:h-9" onClick={() => attemptRef.current?.focus()}>Try again</Button>
+                <p className="text-sm">Edit your attempt above and send it again to retry.</p>
+              </div>
             </section>
           )}
         </div>
 
-        <aside aria-label="Past attempts" className="min-w-0 space-y-2">
-          <h2 className="font-semibold">Past attempts</h2>
-          {history.length === 0 && <p className="text-sm text-muted-foreground">Nothing saved yet. Your first attempt will appear here.</p>}
-          {history.map((attempt) => (
-            <details key={attempt.id} className="rounded-lg border bg-card p-3">
-              <summary className="cursor-pointer text-sm font-medium">
-                {localDay(attempt.createdAt)} · {attempt.response.slice(0, 40)}
-              </summary>
-              <div className="mt-2 space-y-2 text-sm">
-                <p className="text-muted-foreground">{attempt.prompt}</p>
-                <p className="whitespace-pre-wrap break-words">{attempt.response}</p>
-                {attempt.feedback && <p className="text-muted-foreground">Improve: {attempt.feedback.improve}</p>}
-                <Button
-                  variant={confirmId === attempt.id ? "destructive" : "ghost"}
-                  className="h-11 sm:h-9"
-                  disabled={pending}
-                  onClick={() => (confirmId === attempt.id ? remove(attempt.id) : setConfirmId(attempt.id))}
-                >
-                  <Trash2 aria-hidden="true" />
-                  {confirmId === attempt.id ? `Tap again to delete ${localDay(attempt.createdAt)}` : "Delete"}
-                </Button>
-              </div>
-            </details>
-          ))}
-        </aside>
+        <AttemptHistory
+          attempts={history}
+          summary={summary}
+          pending={pending}
+          confirmId={confirmId}
+          onStartDelete={setConfirmId}
+          onDelete={remove}
+        />
       </div>
     </div>
   );

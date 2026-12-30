@@ -164,7 +164,11 @@ export type ExpandKnowledgeNodeResult =
   | { ok: false; reason: "conflict"; latest: KnowledgeMap }
   | { ok: false; reason: "error"; error: string };
 
-export const KnowledgeMapSummarySchema = KnowledgeMapSchema.pick({ id: true, subject: true, updatedAt: true, createdAt: true });
+/** `points` and `toExplore` are counted from the map so the list can show progress without the full tree. */
+export const KnowledgeMapSummarySchema = KnowledgeMapSchema.pick({ id: true, subject: true, updatedAt: true, createdAt: true }).extend({
+  points: z.number().int().min(0),
+  toExplore: z.number().int().min(0),
+});
 export type KnowledgeMapSummary = z.infer<typeof KnowledgeMapSummarySchema>;
 
 export const ExpandKnowledgeNodeInputSchema = z.object({

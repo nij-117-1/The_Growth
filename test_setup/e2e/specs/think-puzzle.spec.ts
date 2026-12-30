@@ -3,14 +3,18 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 /**
- * Opens the page and starts a new session, so the puzzle setup form is shown.
- * "New puzzle", "Get a hint", "Check answer" and "Give up" are never clicked: they call the AI.
+ * Opens the page on a fresh puzzle session, so the level board is shown.
+ * Level buttons, "Surprise me", "Get a hint" and "Check answer" are never clicked: they call the AI.
  */
-async function openSetup(page: Page): Promise<void> {
+async function openBoard(page: Page): Promise<void> {
   await page.goto("/think/puzzle");
-  const newSession = page.getByRole("button", { name: "New session" }).first();
-  await expect(newSession).toBeVisible({ timeout: 20_000 });
-  await newSession.click();
+  const switcher = page.getByRole("button", { name: /^Sessions\. Current:/ });
+  await expect(switcher).toBeVisible({ timeout: 20_000 });
+  const before = Number((await switcher.textContent())?.match(/(\d+)$/)?.[1]);
+  await switcher.click();
+  await page.getByRole("button", { name: "New puzzle session" }).click();
+  // The new session remounts the page: wait for it before typing.
+  await expect(switcher).toHaveText(new RegExp(`\\D${before + 1}$`), { timeout: 20_000 });
   await expect(page.getByLabel("Theme (optional)")).toBeVisible({ timeout: 20_000 });
 }
 
@@ -19,67 +23,43 @@ test.describe("/think/puzzle", () => {
     await signIn(page, "e2e329");
   });
 
-  test("the page loads and shows its heading", async ({ page }) => {
+  test("the page loads with its heading and session switcher", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/think/puzzle");
-    await expect(page.getByRole("heading", { name: "Puzzle Generator", exact: true }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: "Puzzle Generator", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /^Sessions\. Current:/ })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
-  test("the page opens on the session list with New session enabled", async ({ page }) => {
+  test("a new session shows the theme, the four levels and the warm-up", async ({ page }) => {
     const problems = watchPage(page);
-    await page.goto("/think/puzzle");
-    await expect(page.getByRole("heading", { name: "Your puzzle sessions" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "New session" }).first()).toBeEnabled();
-    await expectHealthy(page, problems);
-  });
-
-  test("a new session shows the setup form with theme, difficulty and New puzzle", async ({ page }) => {
-    const problems = watchPage(page);
-    await openSetup(page);
+    await openBoard(page);
     await expect(page.getByLabel("Theme (optional)")).toHaveAttribute("placeholder", "e.g. Ancient Egypt, space travel");
-    await expect(page.getByText("Leave blank for a surprise.", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Difficulty")).toContainText("Intermediate");
-    await expect(page.getByText("More options", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("Any type · Any skill", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "New puzzle", exact: true })).toBeEnabled();
+    for (const level of ["novice", "intermediate", "expert", "genius"]) {
+      await expect(page.getByRole("button", { name: new RegExp(`(^|suggested )${level}`, "i") })).toBeEnabled();
+    }
+    await expect(page.getByRole("button", { name: /suggested intermediate/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Surprise me with any level" })).toBeEnabled();
+    await expect(page.getByRole("heading", { name: /Warm up with this/ })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
   test("More options shows the puzzle type and thinking skill pickers", async ({ page }) => {
     const problems = watchPage(page);
-    await openSetup(page);
+    await openBoard(page);
     await page.getByText("More options", { exact: false }).first().click();
     await expect(page.getByLabel("Puzzle Type")).toBeVisible();
     await expect(page.getByLabel("Thinking skill")).toBeVisible();
     await expectHealthy(page, problems);
   });
 
-  test("the difficulty picker lists every level", async ({ page }) => {
+  test("a typed theme is kept after a reload", async ({ page }) => {
     const problems = watchPage(page);
-    await openSetup(page);
-    await page.getByLabel("Difficulty").click();
-    for (const label of ["Random", "Novice", "Intermediate", "Expert", "Genius"]) {
-      await expect(page.getByRole("option", { name: label, exact: true })).toBeVisible();
-    }
-    await page.keyboard.press("Escape");
-    await expectHealthy(page, problems);
-  });
-
-  test("a typed theme is kept on screen after the draft saves", async ({ page }) => {
-    const problems = watchPage(page);
-    await openSetup(page);
-    const theme = page.getByLabel("Theme (optional)");
-    await theme.fill("Ancient Egypt");
-    await expect(theme).toHaveValue("Ancient Egypt");
-    await expectHealthy(page, problems);
-  });
-
-  test("the empty state tells the user to press New puzzle before any puzzle exists", async ({ page }) => {
-    const problems = watchPage(page);
-    await openSetup(page);
-    await expect(page.getByText("No puzzle yet", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Press New puzzle to start/)).toBeVisible();
+    await openBoard(page);
+    await page.getByLabel("Theme (optional)").fill("Ancient Egypt");
+    await page.waitForTimeout(2000);
+    await page.reload();
+    await expect(page.getByLabel("Theme (optional)")).toHaveValue("Ancient Egypt", { timeout: 20_000 });
     await expectHealthy(page, problems);
   });
 });

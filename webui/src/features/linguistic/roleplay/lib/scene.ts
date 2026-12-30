@@ -20,6 +20,11 @@ export function goalFrom(prompt: string): string | null {
 }
 
 /** Storage key for a persona name: lower case, spaces become underscores. */
+/** The persona text without its "Goal for the learner: …" line, for places that show the goal on its own. */
+export function characterFrom(prompt: string): string {
+  return prompt.replace(/^[ \t]*goal for the learner\s*:[^\n]*(\n|$)/gim, "").trim();
+}
+
 export function roleKey(name: string): string {
   return name.toLowerCase().replace(/ /g, "_");
 }

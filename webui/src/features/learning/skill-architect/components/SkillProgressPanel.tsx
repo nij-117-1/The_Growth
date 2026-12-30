@@ -1,9 +1,8 @@
 // src/features/learning/skill-architect/components/SkillProgressPanel.tsx
 /**
- * Progress tracking for a saved tree: an overall progress bar, a checkbox per
- * root skill grouped by level, inline rename / remove / add for the root skills,
- * and a form that sends a progress note to the model for an updated tree and
- * next steps. This panel is the only place the root skills are listed.
+ * Progress tracking for a saved tree. Order, top to bottom: overall progress, the next skill with a
+ * one-tap "Mark done", the progress note (what the model is sent, and its reply right under it), and
+ * then the root skills grouped by level for editing. The root skills are listed only here.
  *
  * While a save is running the checkboxes and edit buttons are disabled on purpose
  * (one write at a time, so a late reply cannot overwrite a newer one). A text status
@@ -12,6 +11,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
@@ -20,14 +20,14 @@ import { VoiceTextarea } from "@/features/voice";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultCallout } from "@/features/learning/explainer/components/ResultCallout";
-import { ChevronDown, ListChecks, Pencil, Sparkles, Target, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ListChecks, Pencil, Sparkles, Target, Trash2 } from "lucide-react";
 import {
   PROGRESS_NOTE_MAX,
   PROGRESS_NOTE_MIN,
   SKILL_NAME_MAX,
   type SkillArchitectTree,
 } from "../types";
-import { currentLevelIndex, levelProgress, reconcileCompleted, treeProgress } from "../lib/progress";
+import { currentLevelIndex, levelProgress, nextRootSkill, reconcileCompleted, treeProgress } from "../lib/progress";
 import { setCompletedSkillsAction, updateSkillProgressAction } from "../actions/progress";
 import { addSkillAction, removeSkillAction, renameSkillAction } from "../actions/edit";
 
@@ -56,9 +56,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
   const busy = isSaving || isUpdating;
   const current = currentLevelIndex(levels, completed);
   const currentLevel = levels[current];
-  const nextSkills = currentLevel
-    ? currentLevel.root_skills.filter((_, position) => !completed.includes(currentLevel.root_skill_ids?.[position] ?? ""))
-    : [];
+  const next = nextRootSkill(levels, completed);
 
   /**
    * Runs one save. `optimistic` is shown straight away and rolled back if the server
@@ -84,12 +82,12 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
   };
 
   const toggle = (skillId: string, checked: boolean) => {
-    const next = checked
+    const nextIds = checked
       ? [...completed, skillId]
       : completed.filter((item) => item !== skillId);
     save(
-      { ...tree, completed_skills: reconcileCompleted(next, levels) },
-      () => setCompletedSkillsAction(tree.id, next),
+      { ...tree, completed_skills: reconcileCompleted(nextIds, levels) },
+      () => setCompletedSkillsAction(tree.id, nextIds),
     );
   };
 
@@ -131,6 +129,7 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
       try {
         onChange(await updateSkillProgressAction(tree.id, trimmed));
         setNote("");
+        toast.success("Next steps updated.");
       } catch (err) {
         setUpdateError(err instanceof Error ? err.message : "Could not update the tree. Try again.");
       }
@@ -162,15 +161,26 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           </p>
         )}
 
-        {currentLevel ? (
-          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/10 p-4">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Target className="h-4 w-4 shrink-0" aria-hidden />
-              Next up: {nextSkills[0]}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {currentLevel.level_name} · {nextSkills.length} skill{nextSkills.length === 1 ? "" : "s"} left
-            </p>
+        {next && currentLevel ? (
+          <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/10 p-4">
+            <div className="space-y-1">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <Target className="h-4 w-4 shrink-0" aria-hidden />
+                Next up: {next.name}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {currentLevel.level_name} · {next.left} skill{next.left === 1 ? "" : "s"} left
+              </p>
+            </div>
+            <Button
+              type="button"
+              className="w-full gap-2 sm:w-auto"
+              disabled={busy}
+              onClick={() => toggle(next.skillId, true)}
+            >
+              <Check className="h-4 w-4" aria-hidden />
+              Mark &ldquo;{next.name}&rdquo; done
+            </Button>
             {currentLevel.proof_of_mastery.trim() !== "" && (
               <div className="text-sm">
                 <p className="font-medium">Prove this level by:</p>
@@ -192,7 +202,69 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
           </p>
         )}
 
-        {levels.map((level, levelIndex) => {
+        <div className="space-y-2 rounded-lg border border-border p-4">
+          <label htmlFor="progress-note" className="text-sm font-medium">
+            What have you done since last time?
+          </label>
+          <p id="progress-note-privacy" className="text-xs text-muted-foreground">
+            Your note and the current tree are sent to an AI model. It may reword or add skills; skills you finished are kept.
+          </p>
+          <VoiceTextarea
+            id="progress-note"
+            aria-describedby="progress-note-privacy"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={PROGRESS_NOTE_MAX}
+            disabled={busy}
+            placeholder="e.g. Finished caching basics and built a small cache. Stuck on consistent hashing."
+            className="min-h-20"
+          />
+          <div className="flex items-center justify-between gap-2 max-md:flex-col max-md:items-stretch">
+            <span className="text-xs text-muted-foreground">
+              {note.length}/{PROGRESS_NOTE_MAX}
+            </span>
+            <Button
+              type="button"
+              onClick={submitUpdate}
+              disabled={busy || note.trim().length < PROGRESS_NOTE_MIN}
+              className="gap-2"
+            >
+              <Sparkles className="h-4 w-4" />
+              {isUpdating ? "Working out next steps…" : "Get next steps"}
+            </Button>
+          </div>
+          {note.trim().length > 0 && note.trim().length < PROGRESS_NOTE_MIN && (
+            <p className="text-xs text-muted-foreground">
+              Describe your progress in at least {PROGRESS_NOTE_MIN} characters.
+            </p>
+          )}
+          {isUpdating && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Working out your next steps. This can take a moment. Your note stays here while it runs.
+            </p>
+          )}
+          {updateError && (
+            <p role="alert" className="text-sm text-destructive">
+              {updateError}
+            </p>
+          )}
+          {tree.last_update && (
+            <div className="space-y-3 pt-2" aria-live="polite">
+              <ResultCallout icon={ListChecks} title="Latest progress read" tone="info">
+                <MarkdownContent content={tree.last_update.summary} />
+              </ResultCallout>
+              {tree.last_update.next_steps.trim() !== "" && (
+                <ResultCallout icon={Sparkles} title="Next steps" tone="success">
+                  <MarkdownContent content={tree.last_update.next_steps} />
+                </ResultCallout>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-sm font-semibold">Root skills by level</p>
+          {levels.map((level, levelIndex) => {
           const progress = levelProgress(level, completed);
           const ids = level.root_skill_ids ?? [];
           const draft = adding[levelIndex] ?? "";
@@ -326,70 +398,8 @@ export function SkillProgressPanel({ tree, onChange }: SkillProgressPanelProps) 
               </form>
             </details>
           );
-        })}
-
-        <div className="space-y-2 border-t pt-4">
-          <label htmlFor="progress-note" className="text-sm font-medium">
-            What have you done since last time?
-          </label>
-          <p id="progress-note-privacy" className="text-xs text-muted-foreground">
-            Your note is sent to an AI model. It may reword or add skills; skills you finished are kept.
-          </p>
-          <VoiceTextarea
-            id="progress-note"
-            aria-describedby="progress-note-privacy"
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            maxLength={PROGRESS_NOTE_MAX}
-            disabled={busy}
-            placeholder="e.g. Finished caching basics and built a small cache. Stuck on consistent hashing."
-            className="min-h-20"
-          />
-          <div className="flex items-center justify-between gap-2 max-md:flex-col max-md:items-stretch">
-            <span className="text-xs text-muted-foreground">
-              {note.length}/{PROGRESS_NOTE_MAX}
-            </span>
-            <Button
-              type="button"
-              onClick={submitUpdate}
-              disabled={busy || note.trim().length < PROGRESS_NOTE_MIN}
-              className="h-11 sm:h-11 gap-2 md:h-9 max-md:h-11"
-            >
-              <Sparkles className="h-4 w-4" />
-              {isUpdating ? "Working out next steps…" : "Get next steps"}
-            </Button>
-          </div>
-          {note.trim().length > 0 && note.trim().length < PROGRESS_NOTE_MIN && (
-            <p className="text-xs text-muted-foreground">
-              Describe your progress in at least {PROGRESS_NOTE_MIN} characters.
-            </p>
-          )}
+          })}
         </div>
-
-        {isUpdating && (
-          <p role="status" className="text-sm text-muted-foreground">
-            Working out your next steps. This can take a moment.
-          </p>
-        )}
-
-        {updateError && (
-          <p role="alert" className="text-sm text-destructive">
-            {updateError}
-          </p>
-        )}
-
-        {tree.last_update && (
-          <div className="space-y-3" aria-live="polite">
-            <ResultCallout icon={ListChecks} title="Latest progress read" tone="info">
-              <MarkdownContent content={tree.last_update.summary} />
-            </ResultCallout>
-            {tree.last_update.next_steps.trim() !== "" && (
-              <ResultCallout icon={Sparkles} title="Next steps" tone="success">
-                <MarkdownContent content={tree.last_update.next_steps} />
-              </ResultCallout>
-            )}
-          </div>
-        )}
       </CardContent>
     </Card>
   );

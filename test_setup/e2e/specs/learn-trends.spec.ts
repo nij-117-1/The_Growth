@@ -12,7 +12,8 @@ test.describe("/learn/trends", () => {
     await page.goto("/learn/trends");
     await expect(page.getByRole("heading", { name: "Trends & Latest News" }).first()).toBeVisible();
     await expect(page.getByText("No news yet", { exact: true })).toBeVisible();
-    await expect(page.getByText("Type a topic, pick a time window, and search.")).toBeVisible();
+    await expect(page.getByText(/Pick a topic and a time window/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try “Artificial intelligence” for the past week" })).toBeEnabled();
     await expectHealthy(page, problems);
   });
 
@@ -20,10 +21,10 @@ test.describe("/learn/trends", () => {
     const problems = watchPage(page);
     await page.goto("/learn/trends");
     await expect(page.getByRole("textbox", { name: "Topic" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Artificial intelligence" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Renewable energy" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Cybersecurity" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Electric vehicles" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Artificial intelligence", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Renewable energy", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Cybersecurity", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Electric vehicles", exact: true })).toBeEnabled();
     await expect(page.getByRole("button", { name: /^Past day/ })).toBeEnabled();
     await expect(page.getByRole("button", { name: /^Past week/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: /^Past month/ })).toHaveAttribute("aria-pressed", "false");
@@ -36,7 +37,7 @@ test.describe("/learn/trends", () => {
   test("clicking an example topic fills the topic field, and a time window can be chosen", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/learn/trends");
-    await page.getByRole("button", { name: "Cybersecurity" }).click();
+    await page.getByRole("button", { name: "Cybersecurity", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Topic" })).toHaveValue("Cybersecurity");
     await page.getByRole("button", { name: /^Past month/ }).click();
     await expect(page.getByRole("button", { name: /^Past month/ })).toHaveAttribute("aria-pressed", "true");

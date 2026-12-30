@@ -1,5 +1,8 @@
 "use client";
 // src/features/learning/pareto-topics/components/ParetoListDetail.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the headline is the share of the work
+// the kept topics cover (not the whole list), with a bar that shows kept and unkept topics and a
+// "Study daily" next step; one header row for Back, Edit and Delete instead of three rows.
 /**
  * One saved topic list. A checklist of the core topics with their key ideas behind a disclosure, a
  * coverage panel, the areas to leave for later, Find more topics, and editing the details the list
@@ -24,6 +27,8 @@ import { keptCount } from "../lib/kept";
 import { formSummary } from "../options";
 import type { ActionResult, ParetoFormValues, ParetoList, ParetoTopic } from "../types";
 import { TopicHandoffs } from "@/features/learning/topic-suggestions/components/TopicHandoffs";
+import { dailyHref } from "@/features/learning/topic-suggestions/lib/handoffs";
+import { CoverageBar } from "./CoverageBar";
 import { KeptExport } from "./KeptExport";
 import { ParetoEditForm } from "./ParetoEditForm";
 
@@ -57,6 +62,8 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
   const topics = list.result.topics;
   const kept = keptCount(topics);
   const coverage = coverageOf(topics);
+  const keptCoverage = coverageOf(topics.filter((topic) => topic.kept));
+  const firstKept = topics.find((topic) => topic.kept);
 
   // This list belongs to the subject it was opened under. If the learner switches subjects, go back to the lists.
   useEffect(() => {
@@ -150,34 +157,34 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
-      <div className="flex items-start justify-between gap-3 max-md:flex-col">
-        <div className="min-w-0 space-y-1">
-          <h1 className="break-words text-xl font-semibold sm:text-2xl">{list.form.field}</h1>
-          <p className="text-sm text-muted-foreground">{formSummary(list.form)}</p>
-        </div>
-        {editing ? null : (
-          <Button ref={editButtonRef} variant="outline" size="sm" className="h-11 shrink-0 sm:h-11 md:h-8" onClick={openEdit}>
-            <Pencil className="size-4" />
-            Edit details
-          </Button>
-        )}
-      </div>
-
       <div className="flex items-center justify-between gap-3">
-        <Link href="/learn/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "h-11 sm:h-11 md:h-8")}>
+        <Link href="/learn/pareto-topics" className={cn(buttonVariants({ variant: "ghost" }), "-ml-3 h-11 sm:h-11 md:h-8")}>
           <ArrowLeft className="size-4" />
           All topic lists
         </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11 md:size-8"
-          aria-label={`Delete ${list.form.field}`}
-          disabled={deleting}
-          onClick={() => setConfirmOpen(true)}
-        >
-          <Trash2 className="size-4 text-destructive" />
-        </Button>
+        <div className="flex items-center gap-1">
+          {editing ? null : (
+            <Button ref={editButtonRef} variant="outline" size="sm" className="h-11 sm:h-11 md:h-8" onClick={openEdit}>
+              <Pencil className="size-4" />
+              Edit details
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 md:size-8"
+            aria-label={`Delete ${list.form.field}`}
+            disabled={deleting}
+            onClick={() => setConfirmOpen(true)}
+          >
+            <Trash2 className="size-4 text-destructive" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="min-w-0 space-y-1">
+        <h1 className="break-words text-xl font-semibold sm:text-2xl">{list.form.field}</h1>
+        <p className="text-sm text-muted-foreground">{formSummary(list.form)}</p>
       </div>
 
       {editing ? (
@@ -192,11 +199,34 @@ export function ParetoListDetail({ initialList }: { initialList: ParetoList }) {
       ) : null}
 
       {coverage !== null ? (
-        <Card className="md:sticky top-[var(--navbar-height,4rem)] z-20 gap-1 bg-card/95 p-4 backdrop-blur">
-          <p className="text-base font-semibold">About {coverage}% of the day-to-day work</p>
-          <p className="text-xs text-muted-foreground">
-            These topics are a rough estimate. They overlap, so treat the number as a guide.
-          </p>
+        <Card className="top-[var(--navbar-height,4rem)] z-20 gap-3 bg-card/95 p-4 backdrop-blur md:sticky">
+          <div className="space-y-1">
+            <p className="text-base font-semibold" aria-live="polite">
+              {keptCoverage !== null
+                ? `Kept topics cover about ${keptCoverage}% of the day-to-day work`
+                : kept > 0
+                  ? `${kept} kept ${kept === 1 ? "topic" : "topics"}`
+                  : "Tick the topics you will learn to see how much of the work they cover"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              All {topics.length} {topics.length === 1 ? "topic" : "topics"} together: about {coverage}%. These are rough estimates that overlap.
+            </p>
+          </div>
+          <CoverageBar topics={topics} />
+          {firstKept ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+              <p className="min-w-0 break-words text-sm">
+                Next: <span className="font-medium">{firstKept.title}</span>
+              </p>
+              <Link
+                href={dailyHref(firstKept.title)}
+                aria-label={`Study daily: ${firstKept.title}`}
+                className={cn(buttonVariants({ size: "sm" }), "h-11 sm:h-11 md:h-8")}
+              >
+                Study daily
+              </Link>
+            </div>
+          ) : null}
         </Card>
       ) : null}
 

@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ProgressUpdateResult, SkillArchitectTree, StoredSkillTreeLevel } from "../types";
-import { assertUnchanged, applyProgressUpdate, applyRegeneration, currentLevelIndex, levelProgress, treeProgress } from "./progress";
+import { assertUnchanged, applyProgressUpdate, applyRegeneration, currentLevelIndex, levelProgress, nextRootSkill, treeProgress } from "./progress";
 import { normalizeTree } from "./skill-ids";
 
 const NOW = "2026-03-01T10:00:00.000Z";
@@ -88,6 +88,30 @@ describe("currentLevelIndex", () => {
     const levels = sampleTree().response.skill_tree_levels;
     assert.equal(currentLevelIndex(levels, ["s1", "s2", "s3"]), -1);
     assert.equal(currentLevelIndex([], []), -1);
+  });
+});
+
+describe("nextRootSkill", () => {
+  const levels = [
+    level("Basics", [["a", "Open the board"], ["b", "Learn the knight"]]),
+    level("Tactics", [["c", "Forks"]]),
+  ];
+
+  it("returns the first open skill of the current level and how many are left", () => {
+    assert.deepEqual(nextRootSkill(levels, []), { skillId: "a", name: "Open the board", left: 2 });
+    assert.deepEqual(nextRootSkill(levels, ["a"]), { skillId: "b", name: "Learn the knight", left: 1 });
+  });
+
+  it("moves to the next level once the current one is finished", () => {
+    assert.deepEqual(nextRootSkill(levels, ["a", "b"]), { skillId: "c", name: "Forks", left: 1 });
+  });
+
+  it("returns null when every root skill is done", () => {
+    assert.equal(nextRootSkill(levels, ["a", "b", "c"]), null);
+  });
+
+  it("ignores finished ids that no longer exist", () => {
+    assert.deepEqual(nextRootSkill(levels, ["zzz"]), { skillId: "a", name: "Open the board", left: 2 });
   });
 });
 

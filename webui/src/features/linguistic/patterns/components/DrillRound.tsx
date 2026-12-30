@@ -22,7 +22,18 @@ async function save(task: Promise<{ ok: boolean }>) {
   toast.error("Your progress could not be saved.");
 }
 
-export function DrillRound({ result }: { result: PatternResult }) {
+export function DrillRound({
+  result,
+  onNewPattern,
+  newPatternBusy = false,
+  newPatternDisabled = false,
+}: {
+  result: PatternResult;
+  /** Asks the model for the next pattern (shown when the drill is finished). */
+  onNewPattern?: () => void;
+  newPatternBusy?: boolean;
+  newPatternDisabled?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<State>("typing");
@@ -96,13 +107,23 @@ export function DrillRound({ result }: { result: PatternResult }) {
   }
 
   if (done) {
+    const total = result.drills.length;
     return (
       <Card>
-        <CardContent className="space-y-3 pt-6">
+        <CardContent className="space-y-3 pt-0">
           <p role="status" className="text-base font-medium">
-            Drill finished: {right} of {result.drills.length} right.
+            Drill finished: {right} of {total} right.
           </p>
-          <Button type="button" variant="outline" className="h-11 md:h-9" onClick={restart}>Drill again</Button>
+          {right < total && <p className="text-sm text-muted-foreground">The sentences you missed go to your review.</p>}
+          <div className="flex flex-wrap gap-2">
+            {onNewPattern && (
+              <Button type="button" className="h-11 md:h-9" disabled={newPatternBusy || newPatternDisabled} onClick={onNewPattern}>
+                {newPatternBusy ? "Preparing…" : "Next pattern"}
+              </Button>
+            )}
+            <Button type="button" variant="outline" className="h-11 md:h-9" onClick={restart}>Drill again</Button>
+          </div>
+          {onNewPattern && <p className="text-xs text-muted-foreground">A new pattern is made by an AI model, like the first one.</p>}
         </CardContent>
       </Card>
     );
@@ -110,7 +131,7 @@ export function DrillRound({ result }: { result: PatternResult }) {
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6">
+      <CardContent className="space-y-3 pt-0">
         <h2 className="text-sm font-semibold">Your turn: {index + 1} of {result.drills.length}</h2>
         <p className="text-lg" dir="auto">{drill.cue}</p>
         <p className="text-sm text-muted-foreground">

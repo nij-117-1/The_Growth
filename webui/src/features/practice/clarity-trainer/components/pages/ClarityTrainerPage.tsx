@@ -1,4 +1,6 @@
 // src/features/practice/clarity-trainer/components/pages/ClarityTrainerPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: filler words are marked as the user types and in the
+// feedback, found on the device with no model call; the writing box and the feedback sit side by side on wide screens.
 /**
  * Say It Straight page (the Clarity Trainer): generate a communication scenario, respond to it, and
  * get a coach report. Resubmit to re-evaluate, see what changed, and track progress in this session.

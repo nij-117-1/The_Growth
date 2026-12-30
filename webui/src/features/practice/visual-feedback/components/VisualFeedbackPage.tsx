@@ -3,6 +3,11 @@
  * Visual Feedback tool page. Add a photo, say what it shows, and get the fixes to make next.
  * The photo goes to the AI model for this request only. Critiques are saved as text, and a new
  * attempt at the same skill checks the earlier fixes.
+ *
+ * Adopted design (design-lab, 2026-12-30). Differs on purpose: the page starts with your skills
+ * (latest rating, change, one-tap retake) so the loop of fix, drill, retake is visible; last time's
+ * fixes appear under the skill name when it matches; the empty result shows a labelled example.
+ * Kept: one primary button ("Get feedback"), the form order, and the AI notes under the button.
  */
 "use client";
 
@@ -10,8 +15,8 @@ import { useState, useTransition, type FormEvent } from "react";
 import { ScanEye } from "lucide-react";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { EmptyState } from "@/features/common/components/states";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { FileUploadField } from "@/features/tools/components/FileUploadField";
 import { prepareImageForUpload } from "@/features/tools/lib/prepare-image";
@@ -19,7 +24,7 @@ import { MASTER_SUBJECT_LEVELS, type MasterSubjectLevel } from "@/features/maste
 import { deleteFeedbackAction, generateFeedbackAction } from "../actions";
 import { MAX_RAW_BYTES, checkImageMeta } from "../lib/image-check";
 import { RUBRIC_CHOICES, rubricById, rubricForKind } from "../lib/rubrics";
-import { previousAttempt, recentSkills } from "../lib/stats";
+import { previousAttempt } from "../lib/stats";
 import { makeThumbnail } from "../lib/thumbnail";
 import { validateInput } from "../lib/validate";
 import {
@@ -32,6 +37,7 @@ import {
 } from "../types";
 import { FeedbackHistory } from "./FeedbackHistory";
 import { FeedbackResult } from "./FeedbackResult";
+import { SkillLoop } from "./SkillLoop";
 import { TrendPanel } from "./TrendPanel";
 
 const LEVEL_LABELS: Record<MasterSubjectLevel, string> = {
@@ -91,7 +97,6 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
 
   const rubric = rubricById(rubricId);
   const choice = RUBRIC_CHOICES.find((item) => item.id === rubricId) ?? RUBRIC_CHOICES[0];
-  const recent = recentSkills(entries);
   const earlier = previousAttempt(entries, skill, rubricId);
   const busy = tool.isPending || preparing;
 
@@ -165,6 +170,16 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
       onStop={tool.cancel}
       form={
         <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <SkillLoop
+            entries={entries}
+            activeSkill={skill}
+            busy={busy}
+            onRetake={(card) => {
+              setSkill(card.skill);
+              setRubricId(rubricById(card.rubricId).id);
+              setSkillError(null);
+            }}
+          />
           <fieldset className="space-y-1.5" disabled={busy}>
             <legend className="mb-1.5 text-sm font-medium">What kind of photo?</legend>
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
@@ -215,27 +230,20 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
               disabled={busy}
               voice
               error={skillError ?? undefined}
-              hint={earlier ? "You have done this before: the critique will check last time's fixes." : undefined}
+              hint={earlier ? "You have done this before: the new critique checks last time's fixes." : undefined}
             />
-            {recent.length > 0 && (
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Practise again">
-                {recent.map((item) => (
-                  <button
-                    key={item.skill}
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={item.skill === skill}
-                    onClick={() => {
-                      setSkill(item.skill);
-                      setRubricId(rubricById(item.rubricId).id);
-                      setSkillError(null);
-                    }}
-                    className="min-h-11 max-w-full truncate rounded-full border border-border px-3 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary/10 disabled:opacity-60 lg:min-h-8"
-                  >
-                    {item.skill}
-                  </button>
-                ))}
-              </div>
+            {earlier && earlier.fixes.length > 0 && (
+              <section aria-labelledby="vf-last-fixes" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                <h2 id="vf-last-fixes" className="font-medium">
+                  Last time you were asked to fix
+                </h2>
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
+                  {earlier.fixes.slice(0, 3).map((fix, index) => (
+                    <li key={index}>{fix}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-muted-foreground">Take the new photo after you have tried these.</p>
+              </section>
             )}
           </div>
           <details className="rounded-lg border border-border">
@@ -323,11 +331,23 @@ export function VisualFeedbackPage({ initial }: { initial: FeedbackPageData }) {
         current ? (
           renderResult(current)
         ) : (
-          <EmptyResult
+          <EmptyState
             icon={ScanEye}
             title="Your fixes will appear here"
-            description="Add a photo and name it, for example a quick figure drawing or your guard stance from the front. You get what to fix, a drill, what is working, and ratings."
-          />
+            className="bg-transparent"
+          >
+            <p>Add a photo and name it, for example a quick figure drawing. You get the one or two things to fix, a drill, what is working, and ratings.</p>
+            <div className="mt-3 rounded-md border border-border bg-card p-3 text-left text-xs">
+              <p className="font-medium text-foreground">Example: &ldquo;Figure drawing&rdquo; · Drawing or art</p>
+              <p className="mt-1.5">
+                <span className="font-medium text-foreground">Fix next:</span> push the head line higher so the figure fills more of the frame.
+              </p>
+              <p className="mt-1">
+                <span className="font-medium text-foreground">Drill:</span> five one-minute gestures of the same pose.
+              </p>
+              <p className="mt-1.5 text-muted-foreground">Sample text, not your data.</p>
+            </div>
+          </EmptyState>
         )
       }
     />

@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Download, Hand, Loader2, Pencil, Sparkles, Square, Play } from "lucide-react";
+import { ChevronDown, Download, Hand, Loader2, Pencil, Sparkles, Square, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { catchUpChatRoom, loadRoomMessages, postRoomMessage } from "../actions/room-actions";
@@ -57,10 +57,12 @@ function People({ room, models }: { room: Room; models: Record<string, string> }
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a round shows "Reply 2 of 3" while it runs, and the composer buttons are explained in one collapsed note instead of being left to guess.
 export function RoomView({ room, initialMessages, models, helperModel }: Props) {
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [roundStep, setRoundStep] = useState(0);
   const [sending, setSending] = useState(false);
   const [floorUser, setFloorUser] = useState(false);
   const [error, setError] = useState("");
@@ -89,6 +91,7 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
     try {
       for (let i = 0; i < room.turnLimit; i += 1) {
         if (handRef.current) break;
+        setRoundStep(i + 1);
         const controller = new AbortController();
         abortRef.current = controller;
         const response = await fetch(`/api/chat-rooms/${room.id}/turn`, { method: "POST", signal: controller.signal });
@@ -110,6 +113,7 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
       abortRef.current = null;
       runningRef.current = false;
       setBusy(false);
+      setRoundStep(0);
       if (handRef.current) setFloorUser(true);
       if (stopped) {
         setNotice("Stopped. A reply that was already being written will appear when you refresh the page.");
@@ -273,7 +277,8 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
             })}
             {busy && (
               <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" /> An agent is writing the next reply...
+                <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                {roundStep > 0 ? `Reply ${roundStep} of ${room.turnLimit}: an agent is writing...` : "An agent is writing the next reply..."}
               </p>
             )}
           </div>
@@ -302,6 +307,17 @@ export function RoomView({ room, initialMessages, models, helperModel }: Props) 
               placeholder="Type a message. Use @ and a name to ask someone."
               className="w-full resize-y rounded-md border bg-background p-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
             />
+            <details className="group text-xs text-muted-foreground">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-1 underline-offset-4 hover:underline md:min-h-0">
+                What do Send, Next round and Raise hand do?
+                <ChevronDown className="size-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
+              <ul className="list-inside list-disc space-y-1 pb-1">
+                <li>Send adds your message, then agents reply in turn.</li>
+                <li>Next round asks for the room&apos;s replies without a new message.</li>
+                <li>Raise hand asks to speak next. An agent that is already writing finishes first.</li>
+              </ul>
+            </details>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" className="h-11 md:h-9" disabled={!draft.trim() || sending}>
                 {sending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null} Send

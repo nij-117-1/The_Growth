@@ -28,7 +28,7 @@ async function ensureActiveSubject(page: Page): Promise<void> {
     await page.locator("#main-content").getByRole("button", { name: "Add subject" }).click();
     await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
     await page.getByLabel("Name").fill("E2E Sample Subject Roadmap");
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog", { name: "Add master subject" }).getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
     await page.getByRole("button", { name: "Skip and add" }).click();
     card = page.getByRole("listitem").filter({ hasText: "E2E Sample Subject Roadmap" });
@@ -70,7 +70,7 @@ test.describe("/learn/roadmap/[id]", () => {
     await ensureActiveSubject(page);
   });
 
-  test("the page loads with its heading, level badges, view switch and Continue", async ({ page }) => {
+  test("the page loads with its heading, level badges, view switch and the Up next card", async ({ page }) => {
     await createRoadmap(page, [POINT_ONE, POINT_TWO]);
     const problems = watchPage(page);
     await page.reload();
@@ -78,7 +78,10 @@ test.describe("/learn/roadmap/[id]", () => {
     await expect(page.getByRole("link", { name: "All roadmaps" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Roadmap view" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy as Markdown" }).first()).toBeEnabled();
-    await expect(page.getByRole("button", { name: `Continue at ${POINT_ONE}` })).toBeEnabled();
+    const upNext = page.locator("[aria-live=polite]").filter({ hasText: POINT_ONE });
+    await expect(upNext).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mark done" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Go to it" })).toBeEnabled();
     await expectHealthy(page, problems);
   });
 
@@ -95,13 +98,22 @@ test.describe("/learn/roadmap/[id]", () => {
     await expect(page.getByRole("checkbox", { name: `Mark "${POINT_TWO}" done` })).toBeVisible();
   });
 
-  test("ticking a point marks it done and moves Continue to the next open point", async ({ page }) => {
+  test("ticking a point moves the Up next card to the next open point", async ({ page }) => {
     await createRoadmap(page, [POINT_ONE, POINT_TWO]);
     await page.getByRole("checkbox", { name: `Mark "${POINT_ONE}" done` }).click();
     await expect(page.getByRole("checkbox", { name: `Mark "${POINT_ONE}" done` })).toBeChecked();
-    await expect(page.getByText(`Next: ${POINT_TWO}`, { exact: false }).first()).toBeVisible();
-    await page.getByRole("button", { name: `Continue at ${POINT_TWO}` }).click();
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: POINT_TWO })).toBeVisible();
+    await page.getByRole("button", { name: "Go to it" }).click();
     await expect(page.getByRole("checkbox", { name: `Mark "${POINT_TWO}" done` })).toBeFocused();
+  });
+
+  test("Mark done on the Up next card ticks that point and moves on", async ({ page }) => {
+    await createRoadmap(page, [POINT_ONE, POINT_TWO]);
+    await page.getByRole("button", { name: "Mark done" }).click();
+    await expect(page.getByRole("checkbox", { name: `Mark "${POINT_ONE}" done` })).toBeChecked();
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: POINT_TWO })).toBeVisible();
+    await page.getByRole("button", { name: "Mark done" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Everything here is done" })).toBeVisible();
   });
 
   test("mind map switch shows the map and can return to the list", async ({ page }) => {

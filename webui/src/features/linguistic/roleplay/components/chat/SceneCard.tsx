@@ -13,6 +13,8 @@ interface SceneCardProps {
   level: string;
   language: string;
   reached: boolean;
+  /** One line of progress from progressLine(), e.g. "3 lines · average fluency 8/10". */
+  progress?: string;
   /** Offer example scenes (only before the conversation starts). */
   showExamples: boolean;
   disabled: boolean;
@@ -23,7 +25,7 @@ const EXAMPLES = RANDOM_SCENARIOS.filter((scenario) =>
   ["Ordering at a busy café", "Doctor's appointment", "Checking into a hotel"].includes(scenario.title),
 );
 
-export function SceneCard({ title, persona, level, language, reached, showExamples, disabled, onPick }: SceneCardProps) {
+export function SceneCard({ title, persona, level, language, reached, progress, showExamples, disabled, onPick }: SceneCardProps) {
   const goal = goalFrom(persona);
   return (
     <section aria-label="Current scene" className="space-y-2 rounded-xl border border-border bg-card p-3">
@@ -45,6 +47,7 @@ export function SceneCard({ title, persona, level, language, reached, showExampl
           {persona.trim() || "Choose a scene, or describe who you want to talk to."}
         </p>
       )}
+      {progress && <p className="text-xs text-muted-foreground">{progress}</p>}
       {showExamples && (
         <div className="space-y-1.5 border-t border-border pt-2">
           <p className="text-xs text-muted-foreground">

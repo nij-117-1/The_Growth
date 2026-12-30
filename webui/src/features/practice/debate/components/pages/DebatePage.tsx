@@ -178,12 +178,13 @@ export function DebatePage() {
   ): DebateSession => {
     const persona = side === "pro" ? prev.proPersona : prev.conPersona;
     const userSide = prev.userSide ?? "both";
+    // The opponent's statements are always written by the model, so they say so too.
     const speaker =
       userSide === "both"
         ? `${SIDE_NAME[side]} · ${persona.persona_name} · ${source === "ai" ? "AI-generated" : "You typed"}`
         : side === userSide
           ? `You · ${SIDE_NAME[side]}${source === "ai" ? " · written by AI" : ""}`
-          : `${persona.persona_name} · ${SIDE_NAME[side]}`;
+          : `${persona.persona_name} · ${SIDE_NAME[side]} · AI-generated`;
     return {
       ...prev,
       // The side is part of the content, so the model can tell its own statements from the opponent's.

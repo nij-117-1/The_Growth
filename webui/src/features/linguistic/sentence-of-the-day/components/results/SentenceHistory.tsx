@@ -39,7 +39,7 @@ export function SentenceHistory({ entries, current, onOpen, disabled }: Sentence
               <div className="min-w-0">
                 <p dir="auto" lang={speechLang(entry.target_language)} className="line-clamp-2 break-words text-sm">{entry.target_sentence}</p>
                 <p className="text-xs text-muted-foreground">
-                  {[entry.date, entry.target_language].filter(Boolean).join(" · ")}
+                  {[entry.date, entry.target_language, entry.practised_on ? "Practised" : ""].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <Button

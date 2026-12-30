@@ -37,10 +37,14 @@ test.describe("/linguistic/language-profiles", () => {
     await page.getByRole("option", { name: "Spanish", exact: true }).click();
     await page.getByRole("button", { name: "Save and use" }).click();
 
-    await expect(page.getByRole("status")).toHaveText(/Saved Fake Pair Spanish\. Your tools now use it\./);
+    // Filtered by text: the Next.js dev indicator is also a status region in development.
+    await expect(page.getByRole("status").filter({ hasText: /Saved Fake Pair Spanish/ })).toHaveText(
+      /Saved Fake Pair Spanish\. Your tools now use it\./,
+    );
     const row = profileRow(page, NEW_NAME);
     await expect(row).toContainText("Active");
     await expect(row).toContainText("English → Spanish");
+    await expect(page.getByRole("region", { name: "Your tools use" })).toContainText("English → Spanish");
     await expectHealthy(page, problems);
   });
 

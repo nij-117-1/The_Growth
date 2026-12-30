@@ -37,11 +37,11 @@ test.describe("/learn/skill-architect/new", () => {
     await expect(page.getByText("Enter a topic of at least 3 characters")).toBeVisible();
   });
 
-  test("the side panel explains what you get and the privacy note", async ({ page }) => {
+  test("the side panel explains what you get, and the note under the button says what is sent", async ({ page }) => {
     await page.goto("/learn/skill-architect/new");
     await expect(page.getByRole("heading", { name: "What you get" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Try an example" })).toBeVisible();
-    await expect(page.getByText("Privacy: your topic and answers are sent to an AI model", { exact: false })).toBeVisible();
+    await expect(page.getByText("Sent to an AI model: your topic and the answers above.", { exact: false })).toBeVisible();
   });
 
   test("a typed topic is kept in the draft after a reload", async ({ page }) => {

@@ -44,6 +44,18 @@ test.describe("/communicate/negotiation", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the empty result shows the three steps and a labelled example brief", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/communicate/negotiation");
+    await page.getByRole("button", { name: "New session" }).first().click();
+    await expect(page.getByText("No negotiation yet", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Brief", { exact: true })).toBeVisible();
+    await expect(page.getByText("Talk", { exact: true })).toBeVisible();
+    await expect(page.getByText("Debrief", { exact: true })).toBeVisible();
+    await expect(page.getByText("Example brief, written by hand (not AI output)", { exact: false })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("an example chip fills the situation box", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/communicate/negotiation");

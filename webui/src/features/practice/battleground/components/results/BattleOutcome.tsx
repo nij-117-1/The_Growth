@@ -8,6 +8,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { averageScorePercent } from "../../lib/archive";
 import { battleReport } from "../../lib/report";
+import { callSummary } from "../../lib/progress";
 import type { BattlegroundSession } from "../../types";
 
 interface BattleOutcomeProps {
@@ -16,6 +17,7 @@ interface BattleOutcomeProps {
   reviewError: string | null;
   starting: boolean;
   onReview: () => void;
+  onStop: () => void;
   onPlayAgain: () => void;
 }
 
@@ -25,16 +27,18 @@ export function BattleOutcome({
   reviewError,
   starting,
   onReview,
+  onStop,
   onPlayAgain,
 }: BattleOutcomeProps) {
   const average = averageScorePercent(session.rounds);
   const title =
     session.opponentHealth <= 0 ? "Victory" : session.userHealth <= 0 ? "Defeat" : "Battle over";
+  const calls = callSummary(session.rounds);
   const canReview = session.rounds.length > 0 && !session.debrief;
 
   return (
     <>
-      <Card className="border-primary/30">
+      <Card className="border-primary/30 py-0">
         <CardContent className="space-y-3 p-4 sm:p-5">
           <div role="status" className="space-y-1">
             <h3 className="flex items-center gap-1.5 text-base font-semibold">
@@ -43,6 +47,7 @@ export function BattleOutcome({
               {average === null ? "" : ` · average score ${average}%`}
             </h3>
             <p className="text-sm text-muted-foreground">{session.terminationReason}</p>
+            {calls && <p className="text-sm">{calls}</p>}
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             {canReview && (
@@ -53,6 +58,11 @@ export function BattleOutcome({
                   <GraduationCap className="h-4 w-4" />
                 )}
                 {reviewPending ? "Writing your review…" : "Review my decisions"}
+              </Button>
+            )}
+            {reviewPending && (
+              <Button type="button" variant="ghost" className="h-11 sm:h-11 lg:h-9" onClick={onStop}>
+                Stop waiting
               </Button>
             )}
             <Button

@@ -11,7 +11,7 @@ import type { Situation } from "../lib/situation";
 import { LineSection } from "./LineSection";
 import { SelfCheck } from "./SelfCheck";
 
-export function PlaceDetail({ place, language }: { place: Place; language: string }) {
+export function PlaceDetail({ place, language, practised }: { place: Place; language: string; practised: readonly string[] }) {
   const [set, setSet] = useState<Situation | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -77,11 +77,11 @@ export function PlaceDetail({ place, language }: { place: Place; language: strin
             {set.tip}
           </p>
           <LineSection title="Phrases to say" lines={set.phrases} language={language} />
-          <LineSection title="Replies you may hear" lines={set.replies} language={language} />
-          <LineSection title="Words" lines={set.words} language={language} />
-          <LineSection title="Signs and labels" lines={set.signs} language={language} />
+          <LineSection title="Replies you may hear, and what to say back" lines={set.replies} language={language} />
+          <LineSection title="Words" lines={set.words} language={language} collapsible />
+          <LineSection title="Signs and labels" lines={set.signs} language={language} collapsible />
           {/* A fresh set starts the check again. */}
-          <SelfCheck key={version} set={set} placeId={place.id} language={language} />
+          <SelfCheck key={version} set={set} placeId={place.id} language={language} practised={practised} />
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className="h-11 gap-2 md:h-9">
               <Link href={`/linguistic/roleplay?place=${place.id}`}>

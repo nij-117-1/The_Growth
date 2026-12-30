@@ -90,6 +90,18 @@ export function hideWhitespace(cover: string, secret: string): string {
   return lines.join("\n");
 }
 
+/** Lines of cover the whitespace method needs: a length byte plus the secret, 2 bits per line. */
+export function whitespaceLinesNeeded(secret: string): number {
+  return 4 + 4 * encoder.encode(secret).length;
+}
+
+/** Adds numbered filler lines until the cover has at least this many. The existing text is kept. */
+export function padLines(cover: string, needed: number): string {
+  const lines = cover ? cover.split("\n") : [];
+  while (lines.length < needed) lines.push(`Reminder ${lines.length + 1}: check your bay before the shift ends.`);
+  return lines.join("\n");
+}
+
 /** Reads the whitespace payload from the first run of lines. Returns null when nothing valid is there. */
 export function revealWhitespace(text: string): string | null {
   const bits: number[] = [];
@@ -166,3 +178,42 @@ export function revealFromPixels(rgba: Uint8ClampedArray): Uint8Array | null {
 }
 
 export { decodeUtf8 };
+
+export interface Glyph {
+  /** The visible character, or the short label of an invisible one. */
+  text: string;
+  /** True for characters a reader would not see. */
+  invisible: boolean;
+}
+
+const INVISIBLE_LABELS: Record<string, string> = {
+  [ZERO]: "0",
+  [ONE]: "1",
+  [MARK]: "mark",
+  "\u200D": "join",
+  "\uFEFF": "bom",
+};
+
+/** Splits one line into runs of visible text and single invisible characters. */
+export function inspectLine(line: string): Glyph[] {
+  return line
+    .split(/([\u200B\u200C\u200D\u2060\uFEFF])/)
+    .filter(Boolean)
+    .map((part) => (INVISIBLE_LABELS[part] ? { text: INVISIBLE_LABELS[part], invisible: true } : { text: part, invisible: false }));
+}
+
+/** Splits a line into its words and the spaces and tabs left at its end. */
+export function splitTrailing(line: string): { body: string; trailing: string } {
+  const body = line.replace(/[ \t]+$/, "");
+  return { body, trailing: line.slice(body.length) };
+}
+
+/** Counts what an inspector can measure: invisible characters and lines that end in spaces or tabs. */
+export function clueCounts(text: string): { invisible: number; paddedLines: number; lines: number } {
+  const lines = text.split("\n");
+  return {
+    invisible: (text.match(/[\u200B\u200C\u200D\u2060\uFEFF]/g) ?? []).length,
+    paddedLines: lines.filter((line) => /[ \t]$/.test(line)).length,
+    lines: lines.length,
+  };
+}

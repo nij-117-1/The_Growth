@@ -14,9 +14,11 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { deleteTopicsAction } from "../actions";
 import { countDone, findBroadTopic, topicsFor } from "../lib/library";
+import { newestFirst } from "../lib/progress";
 import { StudyLabel } from "./StudyLabel";
 import type { TopicLibrary } from "../types";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
+import { LoadingState } from "@/features/common/components/states";
 import { EmptyState } from "./EmptyState";
 
 export function BroadTopicView({
@@ -40,7 +42,7 @@ export function BroadTopicView({
   }
 
   const broad = findBroadTopic(library, broadId);
-  const topics = broad ? topicsFor(library, broad.id) : [];
+  const topics = broad ? newestFirst(topicsFor(library, broad.id)) : [];
   const allSelected = topics.length > 0 && selected.length === topics.length;
 
   function leaveSelection() {
@@ -66,6 +68,9 @@ export function BroadTopicView({
       leaveSelection();
     });
   }
+
+  // Until the subject state has loaded, a missing broader topic may just be an empty first render.
+  if (!broad && !loaded) return <LoadingState label="Loading your broader topic…" />;
 
   if (!broad) {
     return (
@@ -155,7 +160,10 @@ export function BroadTopicView({
           {topics.map((topic) => {
             const title = topic.title || "Untitled topic";
             const isToday = topic.date === today;
-            const meta = [topic.focus, topic.date, topic.doneAt !== undefined ? "Done" : ""].filter(Boolean).join(" · ");
+            // The focus is shown only when it adds something to the title.
+            const showFocus = topic.focus !== "" && topic.focus !== topic.title;
+            const meta = [showFocus ? topic.focus : "", topic.date].filter(Boolean).join(" · ");
+            const done = topic.doneAt !== undefined;
             const isSelected = selected.includes(topic.id);
             const body = (
               <>
@@ -173,6 +181,12 @@ export function BroadTopicView({
                   {isToday ? <StudyLabel done={topic.doneAt !== undefined} /> : null}
                   <span className={cn("line-clamp-2 block font-semibold", isToday && "mt-1")}>{title}</span>
                   {meta ? <span className="block truncate text-xs text-muted-foreground">{meta}</span> : null}
+                  {done && !isToday ? (
+                    <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-success">
+                      <Check className="size-3.5" aria-hidden="true" />
+                      Done
+                    </span>
+                  ) : null}
                 </span>
               </>
             );

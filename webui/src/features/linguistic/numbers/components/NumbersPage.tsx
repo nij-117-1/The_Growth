@@ -1,3 +1,5 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the round shows a five-step progress strip,
+// the start card has a real spoken example, a miss replays the right answer slowly, and the round ends with a review of the misses.
 /** Numbers and Time: listening drills made and checked in code, with an optional AI reference. */
 "use client";
 

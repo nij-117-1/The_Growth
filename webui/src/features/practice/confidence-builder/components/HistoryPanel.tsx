@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { VoiceTextarea } from "@/features/voice";
+import { cn } from "@/lib/utils";
 import { focusLabelOf } from "../options";
 import { trendsByFocus } from "../lib/log";
 import { REFLECTION_MAX } from "../lib/validate";
@@ -28,9 +29,12 @@ export function HistoryPanel({ entries, summary, onEdit, onDelete }: HistoryPane
   if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
-        <HeartHandshake className="size-8 text-muted-foreground" />
+        <HeartHandshake className="size-8 text-muted-foreground" aria-hidden />
         <p className="font-medium">No tasks finished yet</p>
         <p className="text-sm text-muted-foreground">Finish a task and it appears here with your before and after ratings.</p>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          For example: &quot;Ask one question in your next team meeting&quot;, rated 2 of 5 before and 3 of 5 after.
+        </p>
       </div>
     );
   }
@@ -75,6 +79,25 @@ export function HistoryPanel({ entries, summary, onEdit, onDelete }: HistoryPane
         <EntryRow key={entry.id} entry={entry} onEdit={onEdit} onDelete={onDelete} />
       ))}
     </div>
+  );
+}
+
+/** Five steps with the before rating (grey) and the after rating (green) marked. The words beside it say the same. */
+function RatingTrack({ before, after }: { before: number; after: number }) {
+  const low = Math.min(before, after);
+  const high = Math.max(before, after);
+  return (
+    <span aria-hidden className="flex w-28 shrink-0 gap-1">
+      {[1, 2, 3, 4, 5].map((step) => (
+        <span
+          key={step}
+          className={cn(
+            "h-2 flex-1 rounded-full",
+            step === after ? "bg-primary" : step === before ? "bg-muted-foreground/60" : step > low && step < high ? "bg-primary/30" : "bg-muted"
+          )}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -131,9 +154,12 @@ function EntryRow({
       <p className="text-xs text-muted-foreground">
         {focus} · {date}
       </p>
-      <p className="text-sm">
-        Confidence {entry.before} to {entry.after} of 5, {changeWord}
-      </p>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <RatingTrack before={entry.before} after={entry.after} />
+        <span>
+          Confidence {entry.before} to {entry.after} of 5, {changeWord}
+        </span>
+      </div>
 
       {editing ? (
         <div className="flex flex-col gap-2">

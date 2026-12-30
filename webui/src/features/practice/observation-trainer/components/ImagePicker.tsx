@@ -58,6 +58,21 @@ export function ImagePicker({ disabled, error, onUpload, onPick }: ImagePickerPr
       ) : null}
       <details className="rounded-lg border border-border px-3">
         <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          See what a strong report looks like
+        </summary>
+        <div className="space-y-2 pb-3 text-sm">
+          <p className="text-muted-foreground">Weak: “A street with a shop and a person.”</p>
+          <p>Strong, for a picture of a bakery front:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>People: one customer, coat buttoned, looking away from the door.</li>
+            <li>Words and signs: “Fresh bread” in capitals, one letter faded.</li>
+            <li>Light and colour: long shadows to the left, so the sun is low.</li>
+            <li>Odd or missing: the “open” sign is up but the lights are off.</li>
+          </ul>
+        </div>
+      </details>
+      <details className="rounded-lg border border-border px-3">
+        <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Search the web for an image
         </summary>
         <div className="pb-3">

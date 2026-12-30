@@ -1,5 +1,8 @@
 "use client";
 // src/features/learning/pareto-topics/components/ParetoNewView.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the empty form opens with three worked
+// examples to click (they fill the field and goal) and says what comes back, so a first visit is not a
+// blank form; the form and its saved draft, the Generate button and the AI notice work as before.
 /**
  * New topic list page. The fields are kept in this browser until the list is made. A list is saved
  * on the server only when the topics come back, and then the page opens that list.
@@ -16,7 +19,7 @@ import { OptionalFields } from "@/features/learning/explainer/components/Optiona
 import { FormSection } from "@/components/ui/form-layout";
 import { createParetoListAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
-import { PARETO_DEFAULTS, PARETO_DRAFT_KEY, PARETO_LEVEL_PRESETS } from "../options";
+import { PARETO_DEFAULTS, PARETO_DRAFT_KEY, PARETO_EXAMPLES, PARETO_LEVEL_PRESETS } from "../options";
 import { toParetoForm } from "../lib/normalise";
 import { FIELD_MAX, GOAL_MAX, INSTRUCTIONS_MAX, LEVEL_MAX } from "../lib/validate";
 import type { ParetoFormValues } from "../types";
@@ -76,6 +79,32 @@ export function ParetoNewView({ initialField = "" }: { initialField?: string }) 
           Reset
         </Button>
       </div>
+
+      {form.field.trim() === "" ? (
+        <div className="space-y-3 rounded-xl border border-dashed border-border bg-card p-4">
+          <p className="text-sm font-medium">Try an example</p>
+          <div role="group" aria-label="Examples" className="flex flex-wrap gap-2">
+            {PARETO_EXAMPLES.map((example) => (
+              <Button
+                key={example.field}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pending}
+                onClick={() => {
+                  update("field", example.field);
+                  update("goal", example.goal);
+                }}
+              >
+                {example.field}
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            You get a short list of core topics. Each has why it matters, key ideas, a rough share of the work, and the areas that can wait.
+          </p>
+        </div>
+      ) : null}
 
       <FormSection title="Your field" description="New to it, or short on time? Start with the parts used most.">
         <div className="space-y-2">

@@ -22,6 +22,10 @@ const DEFAULTS: FibFormValues = {
   custom_instructions: "",
 };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the gap is shown inside the sentence
+// and the answer is typed there; correct sentences shrink to one line; a finished set shows a summary
+// with the missed sentences and the next step; hints go in steps (hint, first letter, answer). The
+// settings form is still the shared TesterLayout, so it stays above the sentences on phones.
 export function FibPage() {
   const savedLevel = useLanguagePair().profile.level;
   const defaults = { ...DEFAULTS, level: savedLevel ?? DEFAULTS.level };
@@ -87,7 +91,11 @@ export function FibPage() {
           <TesterEmpty
             icon={TextCursorInput}
             title="Your sentences appear here"
-            description="Each sentence has one gap and a translation. Press Enter to check, or show the answer if you are stuck."
+            description={
+              t.pair.chosen
+                ? "Each sentence has one gap and a short clue about its meaning. Type the missing word and press Enter to check. Ask for a hint or the first letter if you are stuck."
+                : "Choose a language pair first. Then each sentence has one gap to fill in, with a clue about its meaning."
+            }
             disabled={t.tool.isPending || !t.pair.chosen}
             examples={examples}
           />

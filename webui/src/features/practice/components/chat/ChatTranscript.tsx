@@ -64,8 +64,10 @@ export function ChatTranscript({
       {header && <div className={contentClassName}>{header}</div>}
       <div role="log" aria-live="polite" aria-label="Conversation" className={cn("space-y-3 p-3 sm:space-y-4 sm:p-4", contentClassName)}>
         {messages.length === 0 && (
-          <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
-            <MessageSquare className="h-6 w-6 text-muted-foreground/60" />
+          <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border p-4 text-center">
+            <span className="flex size-10 items-center justify-center rounded-full bg-muted">
+              <MessageSquare className="size-5 text-muted-foreground" aria-hidden />
+            </span>
             <p className="max-w-sm text-sm text-muted-foreground">{emptyDescription}</p>
           </div>
         )}

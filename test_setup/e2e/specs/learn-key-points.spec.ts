@@ -38,8 +38,17 @@ test.describe("/learn/key-points", () => {
     await page.goto("/learn/key-points");
     await newSessionButton(page).click();
 
-    await expect(page.getByText("No roadmap yet", { exact: true })).toBeVisible();
-    await expect(page.getByText("Fill in the form to see the main points of your topic.", { exact: false })).toBeVisible();
+    await expect(page.getByText("No main points yet", { exact: true })).toBeVisible();
+    await expect(page.getByText("Enter a topic and choose Show main points.", { exact: false })).toBeVisible();
+  });
+
+  test("an example topic fills the form in one tap, without running the model", async ({ page }) => {
+    await page.goto("/learn/key-points");
+    await newSessionButton(page).click();
+
+    await page.getByRole("button", { name: "Photosynthesis basics", exact: true }).click();
+    await expect(page.getByLabel("Topic", { exact: true })).toHaveValue("Photosynthesis basics");
+    await expect(page.getByRole("button", { name: "Show main points" })).toBeEnabled();
   });
 
   test("the show main points button is ready, without running the model", async ({ page }) => {

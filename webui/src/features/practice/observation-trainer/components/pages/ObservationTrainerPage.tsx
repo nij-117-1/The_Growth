@@ -1,10 +1,14 @@
 // src/features/practice/observation-trainer/components/pages/ObservationTrainerPage.tsx
 /**
- * Observation Trainer page. The image stays large beside the work (above it on phones). Two modes:
+ * Observation Trainer page. The image stays large beside the work (above it on phones). A round is: look,
+ * note (with scan lenses), score, then a second look for what was missed. Two modes:
  * - Score my report: look (optionally timed), write what you noticed, get a score and the details you missed.
  * - Coach chat: chat with a coach that hints as you go, then ask for a score from the whole conversation.
  */
 "use client";
+
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: notes are written through "scan lens" buttons,
+// round settings are folded into one row, and missed details stay covered until the learner looks again.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
@@ -24,16 +28,17 @@ import { startCoachAction } from "../../actions/coach";
 import { trainObservationAction } from "../../actions/train";
 import { imageToDataUrl } from "../../lib/image";
 import type { PickedImage } from "../../lib/load-image";
-import { TrainFormSchema, type ImageSearchResult, type TrainFormValues, type TrainResponse } from "../../types";
+import { TrainFormSchema, type ImageSearchResult, type SecondLookMark, type TrainFormValues, type TrainResponse } from "../../types";
 import { Choices } from "../Choices";
+import { addLensLine, addRound, readNotes, type Lens } from "../../lib/training";
 import { CoachPanel, type CoachSession } from "../CoachPanel";
 import { ImageLightbox } from "../ImageLightbox";
 import { ImagePicker } from "../ImagePicker";
+import { LensBar } from "../LensBar";
 import { ImageStage } from "../ImageStage";
 import { ObservationTrainerResult } from "../results/ObservationTrainerResult";
 
 const STORAGE_KEY = "practice.observation-trainer.form.v1";
-const HISTORY_LIMIT = 10;
 
 type Mode = "score" | "coach";
 
@@ -88,9 +93,9 @@ export function ObservationTrainerPage() {
     defaults: DEFAULTS,
   });
   const { control, setValue, register, getValues, formState, handleSubmit, setError } = persisted.form;
-  const [scenario, lookSeconds, revealHidden, observations] = useWatch({
+  const [scenario, lookSeconds, revealHidden, observations, focus] = useWatch({
     control,
-    name: ["training_scenario", "look_seconds", "reveal_hidden", "user_observations"],
+    name: ["training_scenario", "look_seconds", "reveal_hidden", "user_observations", "training_focus"],
   });
   const [mode, setMode] = useState<Mode>("score");
   const [file, setFile] = useState<File | null>(null);
@@ -100,6 +105,9 @@ export function ObservationTrainerPage() {
   /** True while writing a new or edited report, even though an earlier result exists. */
   const [composing, setComposing] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  /** The picture behind the latest score, so a second go at it is not counted as a new round. */
+  const scoredImage = useRef<string | null>(null);
   const workRef = useRef<HTMLDivElement>(null);
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
@@ -122,11 +130,9 @@ export function ObservationTrainerPage() {
         }),
       ),
     onSuccess: (next, input) => {
-      persisted.setResult((previous) => {
-        const past = previous?.history ?? (previous ? [previous.evaluation.score] : []);
-        const kept = input.rescore ? past.slice(0, -1) : past;
-        return { ...next, history: [...kept, next.evaluation.score].slice(-HISTORY_LIMIT) };
-      });
+      const samePicture = scoredImage.current === input.image;
+      scoredImage.current = input.image;
+      persisted.setResult((previous) => addRound(previous, next, { rescore: input.rescore, samePicture }));
       setComposing(false);
     },
   });
@@ -166,6 +172,8 @@ export function ObservationTrainerPage() {
   const coaching = mode === "coach" && coachSession !== null;
   const showResult = mode === "score" && result !== null && !composing && !tool.isPending;
   const tip = result?.hidden_details?.training_tip;
+  const notes = readNotes(observations);
+  const setupError = Boolean(errors.training_scenario || errors.context_category || errors.training_focus);
 
   // Phones: the work column is below the image, so bring the status or the new result into view.
   useEffect(() => {
@@ -240,6 +248,26 @@ export function ObservationTrainerPage() {
     setValue("user_observations", "", { shouldDirty: true });
     tool.reset();
     setComposing(true);
+  };
+
+  const pickLens = (lens: Lens) => {
+    const next = addLensLine(getValues("user_observations"), lens);
+    setValue("user_observations", next.text, { shouldDirty: true });
+    const field = document.getElementById("obs_observations") as HTMLTextAreaElement | null;
+    // After React has written the new value, put the cursor at the end of the lens line.
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(next.cursor, next.cursor);
+    });
+  };
+
+  const markDetail = (index: number, mark: SecondLookMark) => {
+    persisted.setResult((previous) => previous && { ...previous, second_look: { ...previous.second_look, [index]: mark } });
+  };
+
+  const focusOn = (category: string) => {
+    setValue("training_focus", category, { shouldDirty: true });
+    nextImage();
   };
 
   const reset = () => {
@@ -381,7 +409,7 @@ export function ObservationTrainerPage() {
                   {tool.error}
                 </p>
               ) : null}
-              {tool.data && result ? <ObservationTrainerResult result={result} /> : null}
+              {tool.data && result ? <ObservationTrainerResult result={result} onMark={markDetail} /> : null}
             </>
           ) : showResult ? (
             <div className="flex flex-col gap-4">
@@ -400,44 +428,31 @@ export function ObservationTrainerPage() {
                   {tool.error}
                 </p>
               ) : null}
-              <ObservationTrainerResult result={result} onRegenerate={file ? rescore : undefined} regenerating={busy} />
+              <ObservationTrainerResult
+                result={result}
+                onRegenerate={file ? rescore : undefined}
+                regenerating={busy}
+                onMark={markDetail}
+                onFocus={focusOn}
+              />
             </div>
           ) : (
-            <form onSubmit={submit} noValidate className="space-y-4 max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:space-y-0">
+            <form onSubmit={submit} noValidate className="space-y-4">
               {result && mode === "score" && !busy ? (
-                <Button type="button" variant="link" className="h-auto min-h-11 px-0 max-lg:-order-2 max-lg:self-start sm:min-h-8" onClick={() => setComposing(false)}>
+                <Button type="button" variant="link" className="h-auto min-h-11 px-0 sm:min-h-8" onClick={() => setComposing(false)}>
                   Back to last result ({result.evaluation.score}/10)
                 </Button>
               ) : null}
               {tip && mode === "score" ? (
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 max-lg:-order-2">
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Focus for this round</p>
                   <p className="text-sm text-muted-foreground">{tip}</p>
                 </div>
               ) : null}
 
-              {/* Below lg the look time and notes are ordered ahead of this block. */}
-              <div className="space-y-2">
-                <p className="text-sm font-medium">What are you training for?</p>
-                <Choices
-                  label="Common training scenarios"
-                  options={SCENARIOS}
-                  value={scenario}
-                  disabled={busy}
-                  onChange={(next: string) => setValue("training_scenario", next, { shouldDirty: true, shouldValidate: true })}
-                />
-                <InputField
-                  label="Or type your own"
-                  htmlFor="obs_scenario"
-                  disabled={busy}
-                  {...register("training_scenario")}
-                  error={errors.training_scenario?.message}
-                />
-              </div>
-
               {mode === "score" ? (
                 <>
-                  <div className="space-y-2 max-lg:-order-1 max-sm:[&_button]:flex-1 max-sm:[&_button]:px-2">
+                  <div className="space-y-2 max-sm:[&_button]:flex-auto max-sm:[&_button]:px-2">
                     <p className="text-sm font-medium">Look time</p>
                     <Choices
                       label="Look time"
@@ -447,15 +462,20 @@ export function ObservationTrainerPage() {
                       onChange={(next: number) => setValue("look_seconds", next, { shouldDirty: true })}
                     />
                   </div>
-                  <div className="max-lg:-order-1">
-                  <TextareaField
-                    label="What did you notice?"
-                    htmlFor="obs_observations"
-                    placeholder="Start with the whole scene, then details: people, objects, text, light, anything odd."
-                    disabled={busy}
-                    {...register("user_observations")}
-                    error={observations.trim() ? undefined : errors.user_observations?.message}
-                  />
+                  <div className="space-y-2">
+                    <TextareaField
+                      label="What did you notice?"
+                      htmlFor="obs_observations"
+                      placeholder="One note per line. Start with the whole scene, then look closer."
+                      rows={6}
+                      disabled={busy}
+                      {...register("user_observations")}
+                      error={observations.trim() ? undefined : errors.user_observations?.message}
+                    />
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {notes.notes} {notes.notes === 1 ? "note" : "notes"} · {notes.covered.length} of 6 lenses used
+                    </p>
+                    <LensBar covered={notes.covered} disabled={busy} onPick={pickLens} />
                   </div>
                 </>
               ) : (
@@ -464,18 +484,30 @@ export function ObservationTrainerPage() {
                 </p>
               )}
 
-              <details className="rounded-lg border border-border px-3">
-                <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  More options
+              <details
+                className="rounded-lg border border-border px-3"
+                open={setupOpen || setupError}
+                onToggle={(event) => setSetupOpen(event.currentTarget.open)}
+              >
+                <summary className="min-h-11 cursor-pointer rounded py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  Training for: {scenario.trim() || "not set"}
+                  {focus.trim() ? ` · Focus: ${focus.trim()}` : ""}
+                  <span className="ml-2 font-normal text-muted-foreground underline underline-offset-2">Change</span>
                 </summary>
                 <div className="space-y-4 pb-3">
-                  <InputField
-                    label="Kind of image (optional)"
-                    htmlFor="obs_category"
-                    placeholder="e.g. portrait, x-ray, landscape"
+                  <Choices
+                    label="Common training scenarios"
+                    options={SCENARIOS}
+                    value={scenario}
                     disabled={busy}
-                    {...register("context_category")}
-                    error={errors.context_category?.message}
+                    onChange={(next: string) => setValue("training_scenario", next, { shouldDirty: true, shouldValidate: true })}
+                  />
+                  <InputField
+                    label="Or type your own"
+                    htmlFor="obs_scenario"
+                    disabled={busy}
+                    {...register("training_scenario")}
+                    error={errors.training_scenario?.message}
                   />
                   <InputField
                     label="Focus on (optional)"
@@ -484,6 +516,14 @@ export function ObservationTrainerPage() {
                     disabled={busy}
                     {...register("training_focus")}
                     error={errors.training_focus?.message}
+                  />
+                  <InputField
+                    label="Kind of image (optional)"
+                    htmlFor="obs_category"
+                    placeholder="e.g. portrait, x-ray, landscape"
+                    disabled={busy}
+                    {...register("context_category")}
+                    error={errors.context_category?.message}
                   />
                   {mode === "score" ? (
                     <div className="flex items-center gap-2">

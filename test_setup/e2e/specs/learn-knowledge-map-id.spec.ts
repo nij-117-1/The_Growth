@@ -41,10 +41,12 @@ test.describe("/learn/knowledge-map/[id]", () => {
     await expectHealthy(page, problems);
   });
 
-  test("a new map shows the first-run hint to start from the root point", async ({ page }) => {
+  test("a new map shows the first-run card, and its button opens the root point", async ({ page }) => {
     const problems = watchPage(page);
     await createFakeMap(page, `First run ${Date.now()}`);
-    await expect(page.getByText("Start here: tap the point, then “Add subtopics”.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Start with what you already know" })).toBeVisible();
+    await page.getByRole("button", { name: "Write what you know" }).first().click();
+    await expect(page.getByRole("tab", { name: "My notes" }).first()).toBeVisible();
     await expectHealthy(page, problems);
   });
 

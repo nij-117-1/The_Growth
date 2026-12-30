@@ -7,7 +7,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { DIFFICULTIES, PEOPLE, type Setup } from "../lib/schemas";
+import { ErrorState } from "@/features/common/components/states";
+import { DIFFICULTIES, MAX_TURNS, PEOPLE, type Setup } from "../lib/schemas";
 
 function Choices<T extends string>(props: { legend: string; options: readonly T[]; value: T; onChange: (value: T) => void }) {
   return (
@@ -35,6 +36,7 @@ export function SetupCard({ onStart, pending, error }: { onStart: (setup: Setup)
   const [person, setPerson] = useState<Setup["person"]>("Teammate");
   const [difficulty, setDifficulty] = useState<Setup["difficulty"]>(DIFFICULTIES[1]);
   const [real, setReal] = useState("");
+  const begin = () => onStart({ person, difficulty, real_situation: real });
 
   return (
     <Card>
@@ -43,9 +45,12 @@ export function SetupCard({ onStart, pending, error }: { onStart: (setup: Setup)
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            onStart({ person, difficulty, real_situation: real });
+            begin();
           }}
         >
+          <p className="text-sm text-muted-foreground">
+            Pick who and how hard, chat for up to {MAX_TURNS} lines, then get coaching and try the moment again.
+          </p>
           <Choices legend="Who are you talking to?" options={PEOPLE} value={person} onChange={setPerson} />
           <Choices legend="How do they take praise?" options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} />
           <div className="space-y-2">
@@ -61,11 +66,7 @@ export function SetupCard({ onStart, pending, error }: { onStart: (setup: Setup)
             />
             <p className="text-xs text-muted-foreground">What you type here and in the chat is sent to your AI model.</p>
           </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          {error && <ErrorState message={`${error} Your choices are kept.`} onRetry={begin} />}
           <Button type="submit" className="h-11 w-full sm:w-fit lg:h-9" disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />}
             {pending ? "Setting the scene…" : "Start the conversation"}

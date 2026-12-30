@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { RANDOM_CHOICE } from "../lib/choice";
+import type { TrailStep } from "../lib/trail";
 
 export const appropriatenessLevels = ["all-ages", "teen", "mature", "nsfw"] as const;
 export const crowdReactions = [
@@ -73,11 +74,15 @@ export interface JokeReview {
   overall_score: number;
 }
 
-/** The stored workshop result. `previousScore` is the score of the version reviewed before this one. */
+/**
+ * The stored workshop result. `previousScore` is the score of the version reviewed before this one.
+ * `history` is the score trail of every version reviewed so far (optional: older results lack it).
+ */
 export interface WorkshopResult {
   joke: string;
   review: JokeReview;
   previousScore: number | null;
+  history?: TrailStep[];
 }
 
 export const PracticeCoachFormSchema = z.object({

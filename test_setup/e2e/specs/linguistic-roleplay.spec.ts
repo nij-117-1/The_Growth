@@ -69,7 +69,8 @@ test.describe("/linguistic/roleplay", () => {
   test("the AI scene generator is shown and enabled but not used", async ({ page }) => {
     const problems = watchPage(page);
     await openRoleplay(page);
-    // Not clicked: these call the AI model.
+    // The AI describe box sits behind a disclosure; open it first. Not clicked: these call the AI model.
+    await page.getByText("Describe your own with AI").click();
     await expect(page.getByRole("button", { name: "Create scene with AI" })).toBeEnabled();
     await expect(page.getByLabel("Or describe your own (optional)")).toBeVisible();
     await expect(page.getByLabel("Your level", { exact: true })).toBeVisible();

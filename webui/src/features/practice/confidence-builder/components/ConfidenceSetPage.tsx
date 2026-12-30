@@ -16,6 +16,7 @@ import {
   getConfidenceSetAction,
   regenerateConfidenceSetAction,
 } from "../actions";
+import { LoadingState } from "@/features/common/components/states";
 import { useConfidenceLog } from "../hooks/useConfidenceLog";
 import { focusLabelOf } from "../options";
 import { trendsByFocus } from "../lib/log";
@@ -55,7 +56,7 @@ export function ConfidenceSetPage({ id }: { id: string }) {
   }, [id]);
 
   if (set === undefined) {
-    return <p role="status" className="text-sm text-muted-foreground">Loading this task set…</p>;
+    return <LoadingState label="Loading this task set…" />;
   }
 
   if (set === null) {

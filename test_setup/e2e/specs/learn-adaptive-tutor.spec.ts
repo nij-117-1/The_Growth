@@ -17,7 +17,7 @@ async function openNewTutorSession(page: Page): Promise<void> {
 
 test.describe("/learn/adaptive-tutor", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e165");
+    await signIn(page, "qa063");
   });
 
   test("the page loads with its heading and both tabs", async ({ page }) => {
@@ -42,10 +42,20 @@ test.describe("/learn/adaptive-tutor", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the empty state shows No lesson yet and the persona picker offers the built-in personas", async ({ page }) => {
+  test("the empty state shows No lesson yet, and an example question fills the box without sending", async ({ page }) => {
     const problems = watchPage(page);
     await openNewTutorSession(page);
     await expect(page.getByText("No lesson yet", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Why does ice float on water?", exact: true }).click();
+    await expect(page.getByLabel("What do you want to understand?")).toHaveValue("Why does ice float on water?");
+    // Choosing an example never sends it: the lesson is still empty.
+    await expect(page.getByText("No lesson yet", { exact: true })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the persona picker offers the built-in personas", async ({ page }) => {
+    const problems = watchPage(page);
+    await openNewTutorSession(page);
     // The persona picker is inside the collapsed "More options" section. Picking a persona only fills the text, it sends nothing.
     await page.getByRole("button", { name: "More options", exact: true }).click();
     await page.getByRole("combobox", { name: "Start from a persona" }).click();

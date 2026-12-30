@@ -32,6 +32,15 @@ export function setPracticeDay(days: readonly string[], day: string, done: boole
   return [...set].sort().slice(-MAX_PRACTICE_DAYS);
 }
 
+/** The 7 days ending today, oldest first, and whether each was practised. */
+export function lastSevenDays(days: readonly string[], today: string): { day: string; done: boolean }[] {
+  const set = new Set(days);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = shiftDay(today, index - 6);
+    return { day, done: set.has(day) };
+  });
+}
+
 /** How many of the 7 days ending today were practised. */
 export function daysInLastWeek(days: readonly string[], today: string): number {
   const from = shiftDay(today, -6);

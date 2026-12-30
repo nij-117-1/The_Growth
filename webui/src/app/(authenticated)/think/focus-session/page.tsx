@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { deleteFocusAction } from "@/features/gym/focus/actions";
 import { FocusTimer } from "@/features/gym/focus/components/FocusTimer";
+import { FocusWeek } from "@/features/gym/focus/components/FocusWeek";
 import { WENT_LABELS } from "@/features/gym/focus/lib/focus";
 import { readFocus } from "@/features/gym/focus/lib/store";
+import { recentTasks, weekSummary } from "@/features/gym/focus/lib/summary";
 import { ConfirmButton } from "@/features/gym/progress/components/ConfirmButton";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -15,7 +17,11 @@ const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" })
 
 export default async function FocusPage() {
   const { username } = await validateIdentity();
-  const sessions = (await readFocus(username)).slice(0, 10);
+  const all = await readFocus(username);
+  const sessions = all.slice(0, 10);
+  // The clock is read here, on the server, and passed down, so server and client markup match.
+  const asOf = Date.now();
+  const week = weekSummary(all, asOf);
   return (
     <>
       <SetPageTitle title="" />
@@ -30,12 +36,19 @@ export default async function FocusPage() {
           <p className="text-sm text-muted-foreground">One task, one stretch of time.</p>
         </header>
         <p className="text-xs text-muted-foreground">Shared across all your skills on purpose. Focus time is not tied to one subject.</p>
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <FocusTimer />
+        <FocusWeek week={week} />
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <FocusTimer recent={recentTasks(all)} />
           <section aria-labelledby="focus-past" className="space-y-2">
             <h2 id="focus-past" className="font-semibold">Recent sessions</h2>
             {sessions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Your sessions appear here, for example “Read chapter 3, 25 min”.</p>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Your saved sessions will be listed here, newest first.</p>
+                <div className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">Read chapter 3</p>
+                  <p>Example only · 25 min · 2 distractions · Went well</p>
+                </div>
+              </div>
             ) : (
               <ul className="space-y-2">
                 {sessions.map((s) => (

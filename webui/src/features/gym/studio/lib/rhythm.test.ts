@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PATTERNS, SLOTS, barSeconds, describePattern, hitWindow, onsetTimes, scoreTaps } from "./rhythm";
+import { PATTERNS, SLOTS, barSeconds, describePattern, hitWindow, matchTaps, onsetTimes, scoreTaps } from "./rhythm";
+
+test("matchTaps lists each pair and the taps that matched nothing", () => {
+  const match = matchTaps([0, 1], [0.02, 0.5, 1.01]);
+  assert.equal(match.window, 0.18);
+  // Closest pair first: note 1 with tap 2 (0.01 s) before note 0 with tap 0 (0.02 s).
+  assert.deepEqual(match.pairs.map((p) => [p.note, p.tap]), [[1, 2], [0, 0]]);
+  assert.deepEqual(match.extra, [1]);
+  assert.ok(Math.abs(match.pairs[1].offset - 0.02) < 1e-9);
+});
 
 const notes = onsetTimes([0, 4, 8, 12], 60);
 

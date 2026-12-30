@@ -17,6 +17,7 @@ import { transcriptMarkdown } from "../../lib/debrief";
 import type { ExecutiveEqSession, ProgressEntry } from "../../types";
 import { CoachFeedbackPanel } from "./CoachFeedbackPanel";
 import { DebriefPanel } from "./DebriefPanel";
+import { GradeTrail } from "./GradeTrail";
 
 interface ExecutiveEqBoardProps {
   session: ExecutiveEqSession;
@@ -159,6 +160,14 @@ export function ExecutiveEqBoard({
         </Button>
       </header>
 
+      {/* Progress is visible here, not only in the panel below: the last grades from every meeting, oldest first. */}
+      {progress.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-3 py-2">
+          <p className="text-xs font-medium text-muted-foreground">Your coach grades</p>
+          <GradeTrail entries={progress.slice(-10)} />
+        </div>
+      )}
+
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:items-start">
         <div className="min-w-0 space-y-3">
           <div className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm">
@@ -205,7 +214,7 @@ export function ExecutiveEqBoard({
             </Disclosure>
           </div>
 
-          <Card>
+          <Card className="gap-0 py-0">
             <CardContent className="p-0">
               <div className="flex items-center justify-between gap-2 border-b border-border px-3">
                 <h2 className="text-sm font-semibold">Conversation</h2>

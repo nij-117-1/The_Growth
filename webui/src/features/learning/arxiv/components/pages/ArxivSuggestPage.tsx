@@ -3,9 +3,12 @@
  * arXiv suggestions page. The user describes an interest and picks a sort order. The
  * Server Action searches arXiv and returns papers, ranked by the model when it can.
  */
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a "Continue reading" list of the user's
+// saved paper chats (with question counts) sits above the search, so returning to a paper is one tap;
+// the empty results state uses EmptyState with real examples instead of a plain card.
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { useWatch } from "react-hook-form";
@@ -15,13 +18,15 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField } from "@/features/learning/explainer/components/fields";
+import { EmptyState } from "@/features/common/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { suggestPapersAction } from "../../actions/arxiv";
+import { listReadingAction, suggestPapersAction } from "../../actions/arxiv";
 import { parseArxivId } from "../../lib/arxiv-id";
+import type { ReadingItem } from "../../lib/reading-list";
 import { SORT_OPTIONS, SuggestFormSchema, type SuggestFormValues, type SuggestResponse } from "../../types";
+import { ReadingList } from "../ReadingList";
 import { ArxivSuggestResult } from "../results/ArxivSuggestResult";
 
 type SuggestFormInput = z.infer<typeof SuggestFormSchema>;
@@ -101,6 +106,17 @@ export function ArxivSuggestPage() {
   const result = persisted.result;
   const submit = persisted.form.handleSubmit((values) => tool.execute(values));
 
+  const [reading, setReading] = useState<ReadingItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    listReadingAction().then((outcome) => {
+      if (active && outcome.ok) setReading(outcome.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <ExplainerPageShell
       title="arXiv Papers"
@@ -116,7 +132,13 @@ export function ArxivSuggestPage() {
           disabled={tool.isPending}
         />
       }
-      history={<OpenPaperForm />}
+      history={
+        <div className="space-y-4">
+          {/* Desktop shows the list beside the empty results instead, so it is not below the fold. */}
+          <ReadingList items={reading} className={result ? undefined : "lg:hidden"} />
+          <OpenPaperForm />
+        </div>
+      }
       form={
         <form onSubmit={submit} className="space-y-4">
           <InputField
@@ -179,11 +201,13 @@ export function ArxivSuggestPage() {
         result ? (
           <ArxivSuggestResult result={result} />
         ) : (
-          <EmptyResult
-            icon={BookOpen}
-            title="No papers yet"
-            description="Describe an interest, for example “Diffusion models”, and search. Each paper links to its arXiv page and to a reader with chat."
-          />
+          <div className="space-y-4">
+            <ReadingList items={reading} className="max-lg:hidden" />
+            <EmptyState icon={BookOpen} title="No papers yet" className="py-10">
+              Type an interest on the left, for example “Diffusion models”, then choose Suggest papers. You get a short
+              AI note on why each paper may be worth reading, a link to arXiv, and a reader with chat.
+            </EmptyState>
+          </div>
         )
       }
     />

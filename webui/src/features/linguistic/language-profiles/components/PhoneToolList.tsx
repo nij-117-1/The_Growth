@@ -21,7 +21,7 @@ export function PhoneToolList({ sections }: { sections: ToolSection[] }) {
           {group.label && <h3 className="text-sm font-semibold text-muted-foreground">{group.label}</h3>}
           <ul className="divide-y rounded-lg border bg-card">
             {group.tools.map((tool) => (
-              <li key={tool.id}>
+              <li key={tool.href}>
                 <Link
                   href={tool.href}
                   className="flex min-h-16 items-center gap-3 rounded-lg px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted"

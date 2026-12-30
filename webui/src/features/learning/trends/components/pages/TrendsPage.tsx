@@ -7,19 +7,21 @@
 
 import { useCallback } from "react";
 import type { z } from "zod";
-import { useWatch } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import { Newspaper } from "lucide-react";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { ResultHistory } from "@/features/learning/explainer/components/ResultHistory";
 import { useResultHistory } from "@/features/learning/explainer/hooks/useResultHistory";
 import { InputField } from "@/features/learning/explainer/components/fields";
+import { EmptyState } from "@/features/common/components/states";
+import { Button } from "@/components/ui/button";
 import { trendsAction } from "../../actions";
 import { TIME_WINDOWS, TrendsFormSchema, type TrendsFormValues, type TrendsResponse } from "../../types";
+import { recentTopics } from "../../lib/recent-topics";
 import { TrendsResult } from "../results/TrendsResult";
 
 type TrendsFormInput = z.infer<typeof TrendsFormSchema>;
@@ -34,6 +36,7 @@ const DEFAULTS: TrendsFormInput = {
 };
 
 const EXAMPLE_TOPICS = ["Artificial intelligence", "Renewable energy", "Cybersecurity", "Electric vehicles"];
+const TOPIC_CHIPS = 4;
 
 async function runTrends(values: TrendsFormValues): Promise<TrendsResponse> {
   const outcome = await trendsAction(values);
@@ -41,6 +44,10 @@ async function runTrends(values: TrendsFormValues): Promise<TrendsResponse> {
   return outcome.data;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the form is one short column that
+// fits a 1366x768 screen; the topics you searched before come first as one-tap chips (examples only
+// when there is no history); the empty state has a real example you can run in one tap; phone chips
+// wrap instead of scrolling sideways; a thin result offers the next wider time window.
 export function TrendsPage() {
   const persisted = usePersistedForm<TrendsFormInput, TrendsResponse>({
     schema: TrendsFormSchema,
@@ -83,6 +90,16 @@ export function TrendsPage() {
     persisted.form.setValue("time_window", time_window, { shouldDirty: true });
     void submit();
   };
+  const pickTopic = (topic: string) => persisted.form.setValue("topic", topic, { shouldDirty: true, shouldValidate: true });
+  const tryExample = (topic: string) => {
+    persisted.form.setValue("time_window", "w", { shouldDirty: true });
+    pickTopic(topic);
+    void submit();
+  };
+
+  const recent = recentTopics(history.entries, TOPIC_CHIPS);
+  const chipTopics = recent.length > 0 ? recent : EXAMPLE_TOPICS;
+  const chipLabel = recent.length > 0 ? "Recent topics" : "Try a topic";
 
   return (
     <ExplainerPageShell
@@ -103,34 +120,39 @@ export function TrendsPage() {
         <ResultHistory entries={history.entries} onOpen={openEntry} onClear={history.clear} disabled={tool.isPending} />
       }
       form={
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-3">
           <InputField
             label="Topic"
             htmlFor="topic"
             placeholder="e.g. Artificial intelligence"
-            hint="What you want the latest news on"
+            hint="The subject you want the latest news on"
             disabled={tool.isPending}
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
-          <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:py-1" aria-label="Example topics">
-            {EXAMPLE_TOPICS.map((example) => (
-              <button
-                key={example}
-                type="button"
-                disabled={tool.isPending}
-                onClick={() => persisted.form.setValue("topic", example, { shouldDirty: true, shouldValidate: true })}
-                className="min-h-11 rounded-full border border-border bg-card px-3 text-xs max-md:shrink-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
-                {example}
-              </button>
-            ))}
+          <div className="space-y-1.5">
+            <p id="topic-chips-label" className="text-xs font-medium text-muted-foreground">
+              {chipLabel}
+            </p>
+            <div className="flex flex-wrap gap-2" role="group" aria-labelledby="topic-chips-label">
+              {chipTopics.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  disabled={tool.isPending}
+                  onClick={() => pickTopic(topic)}
+                  className="min-h-11 rounded-full border border-border bg-card px-3 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 lg:min-h-8"
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="space-y-2">
-            <p id="time-window-label" className="text-sm font-medium">
+          <div className="space-y-1.5">
+            <p id="time-window-label" className="text-xs font-medium text-muted-foreground">
               Time window
             </p>
-            <div className="grid gap-2 sm:grid-cols-2 max-md:grid-cols-2" role="group" aria-labelledby="time-window-label">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4" role="group" aria-labelledby="time-window-label">
               {TIME_WINDOWS.map((option) => {
                 const selected = option.value === windowValue;
                 return (
@@ -140,31 +162,42 @@ export function TrendsPage() {
                     aria-pressed={selected}
                     disabled={tool.isPending}
                     onClick={() => persisted.form.setValue("time_window", option.value, { shouldDirty: true })}
-                    className={`min-h-11 rounded-md border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
+                    className={`min-h-11 rounded-md border px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
                       selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-accent"
                     }`}
                   >
                     <span className="block font-medium">{option.label}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{option.hint}</span>
+                    <span className="block text-xs text-muted-foreground">{option.hint}</span>
                   </button>
                 );
               })}
             </div>
           </div>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border bg-card p-3 text-sm has-[:disabled]:opacity-50">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              disabled={tool.isPending}
-              {...persisted.form.register("latest_only")}
-            />
-            <span>
-              <span className="block font-medium">Latest news only</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                Adds “latest news” to your search and shows the newest stories first. Turn it off to search your topic exactly as typed.
-              </span>
-            </span>
-          </label>
+          {/* Controlled by the form value, so the box and the note below it always agree. */}
+          <Controller
+            name="latest_only"
+            control={persisted.form.control}
+            render={({ field }) => (
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border bg-card p-2.5 text-sm has-[:disabled]:opacity-50">
+                <input
+                  ref={field.ref}
+                  type="checkbox"
+                  name={field.name}
+                  checked={Boolean(field.value)}
+                  onBlur={field.onBlur}
+                  onChange={(event) => field.onChange(event.target.checked)}
+                  className="mt-1 h-4 w-4 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  disabled={tool.isPending}
+                />
+                <span>
+                  <span className="block font-medium">Latest news only</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Adds “latest news” to the search and lists the newest stories first. Off: search the topic word for word.
+                  </span>
+                </span>
+              </label>
+            )}
+          />
           <FormActions
             isPending={tool.isPending}
             error={tool.error}
@@ -183,11 +216,26 @@ export function TrendsPage() {
             busy={tool.isPending}
           />
         ) : (
-          <EmptyResult
+          <EmptyState
             icon={Newspaper}
             title="No news yet"
-            description="Type a topic, pick a time window, and search. Try “Artificial intelligence” with the past week."
-          />
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 max-w-full whitespace-normal sm:h-9"
+                disabled={tool.isPending}
+                onClick={() => tryExample(EXAMPLE_TOPICS[0])}
+              >
+                Try “{EXAMPLE_TOPICS[0]}” for the past week
+              </Button>
+            }
+          >
+            <p>
+              Pick a topic and a time window. You get a short brief of what changed, the stories behind it, and a line on
+              why each one matters.
+            </p>
+          </EmptyState>
         )
       }
     />

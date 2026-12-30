@@ -7,30 +7,28 @@ const ROUTE = "/learn/milestones";
 const SUBJECT = "E2E Sample Subject Milestones";
 const MILESTONE = "E2E Sample Milestone";
 
+/** The page header line that names the active subject (the navbar also shows it, hidden on some widths). */
+function subjectLine(page: Page) {
+  return page.getByText(new RegExp(`Subject:\\s*${SUBJECT}`));
+}
+
 /**
- * This account may have no active master subject, so the page asks for one first. Adds the fake
- * subject on the Learn page if needed and selects it. Does not call any model.
+ * This account may have no active master subject, so the page shows its empty state first. Adds the
+ * fake subject with the page's own "Add a subject" button, which also selects it. Does not call any model.
  */
 async function ensureActiveSubject(page: Page): Promise<void> {
   await page.goto(ROUTE);
-  const needsSubject = page.getByText("Choose a master subject first", { exact: false });
+  const needsSubject = page.getByText("Choose a subject to start your ladder", { exact: true });
   if (!(await needsSubject.isVisible())) return;
 
-  await page.goto("/learn");
-  await expect(page.getByRole("heading", { name: "Learn", level: 1 })).toBeVisible();
-  let card = page.getByRole("listitem").filter({ hasText: SUBJECT });
-  if ((await card.count()) === 0) {
-    await page.locator("#main-content").getByRole("button", { name: "Add subject" }).click();
-    await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
-    await page.getByLabel("Name").fill(SUBJECT);
-    await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByText("Step 2 of 2")).toBeVisible();
-    await page.getByRole("button", { name: "Skip and add" }).click();
-    card = page.getByRole("listitem").filter({ hasText: SUBJECT });
-    await expect(card.getByRole("heading", { name: SUBJECT })).toBeVisible();
-  }
-  await card.getByRole("button", { name: /Select and continue|Open dashboard/ }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Add a subject", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
+  await page.getByLabel("Name").fill(SUBJECT);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Step 2 of 2")).toBeVisible();
+  await page.getByRole("button", { name: "Skip and add" }).click();
+  // Saving and selecting the subject takes a few seconds on the QA server, then the ladder replaces the empty state.
+  await expect(subjectLine(page)).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe("/learn/milestones", () => {
@@ -43,7 +41,7 @@ test.describe("/learn/milestones", () => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
     await expect(page.getByRole("heading", { name: "Milestones & Portfolio", level: 1 })).toBeVisible();
-    await expect(page.getByText(SUBJECT, { exact: false }).first()).toBeVisible();
+    await expect(subjectLine(page)).toBeVisible();
     await expect(page.getByRole("tab", { name: /^Milestones/ })).toBeVisible();
     await expect(page.getByRole("tab", { name: /^Portfolio/ })).toBeVisible();
     await expectHealthy(page, problems);

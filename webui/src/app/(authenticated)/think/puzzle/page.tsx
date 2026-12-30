@@ -12,7 +12,7 @@ export default function PuzzleRoutePage() {
   return (
     <>
       <SetPageTitle title="Puzzle Generator" />
-      <ToolSessions toolId="practice.puzzle" label="puzzle" picker title="Puzzle Generator" description={metadata.description}>
+      <ToolSessions toolId="practice.puzzle" label="puzzle session">
         <PuzzlePage />
       </ToolSessions>
     </>

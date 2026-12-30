@@ -19,6 +19,8 @@ interface RoleplayPhoneViewProps {
   level: string;
   language: string;
   reached: boolean;
+  /** One line of progress from progressLine(); empty before the first line. */
+  progress: string;
   /** True once the chat has lines: the scene card gives way to a one-line goal strip. */
   started: boolean;
   sheetOpen: boolean;
@@ -34,6 +36,7 @@ export function RoleplayPhoneView({
   level,
   language,
   reached,
+  progress,
   started,
   sheetOpen,
   onSheetOpenChange,
@@ -90,6 +93,12 @@ export function RoleplayPhoneView({
       {sessions?.offline && (
         <p role="status" className="border-b border-border bg-muted px-4 py-2 text-xs">
           Can&apos;t reach the server, so this work is saved on this device only.
+        </p>
+      )}
+
+      {started && progress && (
+        <p role="status" className="border-b border-border px-4 py-1 text-xs text-muted-foreground">
+          {progress}
         </p>
       )}
 

@@ -1,4 +1,5 @@
 "use client";
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: setup is one step with time and thinking time folded into a summary; a progress line shows your average beside the AI's; empty takes list shows tappable real examples.
 /**
  * Extempore: speak on a topic you choose or one the AI gives, hear it back, rate yourself, and
  * compare with an AI rating. Your saved stories are one tab; sending a story here starts a take.
@@ -28,6 +29,15 @@ export function Extempore({ owner, initialStories }: Props) {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [jump, setJump] = useState(0);
 
+  /** If the story being practised is deleted, drop it as the topic and return to the topic step. */
+  const changeStories = (next: Story[]) => {
+    setStories(next);
+    if (topic?.source === "story" && !next.some((story) => story.id === topic.storyId)) {
+      setTopic(null);
+      setJump((count) => count + 1);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div role="tablist" aria-label="Extempore sections" className="flex gap-1 border-b">
@@ -55,7 +65,7 @@ export function Extempore({ owner, initialStories }: Props) {
       <div role="tabpanel" id={`${uid}-stories-panel`} aria-labelledby={`${uid}-stories-tab`} hidden={tab !== "stories"}>
         <StoryBank
           initial={initialStories}
-          onChange={setStories}
+          onChange={changeStories}
           onPractise={(story) => {
             setTopic(storyTopic(story));
             setJump((count) => count + 1);

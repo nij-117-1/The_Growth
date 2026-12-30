@@ -54,6 +54,15 @@ test.describe("/think/cross-examine", () => {
     await expect(page.getByText("Three witnesses. One is lying", { exact: false })).toBeVisible();
   });
 
+  test("a new session explains a round, and the accusation tray says what is missing", async ({ page }) => {
+    await page.goto("/think/cross-examine");
+    await page.getByRole("region", { name: "Your interview sessions" }).locator("header").getByRole("button", { name: "New session", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "How a round goes" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Example, made up for this page", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your accusation" })).toBeHidden();
+    // Not clicked: "New case" calls the AI model. The tray only appears once a case exists.
+  });
+
   test("setting and level choices update, and New case is ready", async ({ page }) => {
     await page.goto("/think/cross-examine");
     await page.getByRole("region", { name: "Your interview sessions" }).locator("header").getByRole("button", { name: "New session", exact: true }).click();

@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, History, RotateCcw, Trash2 } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { TutorResponse } from "../../types";
+import { countUnderstood } from "../../lib/understood";
 
 interface TutorResponseHistoryProps {
   versions: TutorResponse[];
@@ -33,6 +34,7 @@ export function TutorResponseHistory({
   const isFirst = activeIndex <= 0;
   const isLast = activeIndex >= versions.length - 1;
   const versionNumber = activeIndex + 1;
+  const understood = countUnderstood(versions);
 
   const handleReset = () => {
     if (
@@ -57,6 +59,7 @@ export function TutorResponseHistory({
         <span className="text-xs font-medium">Responses</span>
         <span aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
           Version {activeIndex + 1} of {versions.length}
+          {understood > 0 && ` · ${understood} understood`}
         </span>
       </div>
       <div className="flex items-center gap-2">

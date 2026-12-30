@@ -15,6 +15,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 import { unwrapAction } from "@/lib/action-result";
 import { coachReplyAction } from "../actions/coach";
+import { observationsFrom, QUICK_ASKS, recentHistory } from "../lib/training";
 import type { CoachGroundTruth, CoachMessage } from "../types";
 
 /** How long the "clear chat" confirm stays armed before it resets, matching the draft controls. */
@@ -56,7 +57,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
   const logRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const learnerMessages = messages.filter((message) => message.role === "user");
+  const learnerMessages = observationsFrom(messages);
   const busy = sending || scoring;
 
   useEffect(() => {
@@ -71,12 +72,13 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages]);
 
-  const send = async () => {
-    const text = draft.trim();
+  /** Sends the typed note, or a ready-made ask (which leaves the typed note alone). */
+  const send = async (ask?: string) => {
+    const text = ask ?? draft.trim();
     if (!text || busy) return;
     const history = messages;
     setMessages([...history, { role: "user", text }]);
-    setDraft("");
+    if (!ask) setDraft("");
     setSending(true);
     setError(null);
     try {
@@ -86,7 +88,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
           training_focus: session.focus || undefined,
           context_category: session.context || undefined,
           ground_truth: session.groundTruth,
-          history,
+          history: recentHistory(history),
           user_message: text,
         }),
       );
@@ -94,8 +96,8 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
     } catch (err) {
       // Keep the learner's text so they can edit or resend it.
       setMessages(history);
-      setDraft(text);
-      setError(messageOf(err, "The coach could not reply. Your message is kept, so you can send it again."));
+      if (!ask) setDraft(text);
+      setError(messageOf(err, "The coach could not reply. Try again."));
     } finally {
       setSending(false);
       // The Send button was disabled under the focus, which drops it to the page. On desktop, put the cursor back in the field.
@@ -112,7 +114,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
   };
 
   const scoreChat = () => {
-    const observations = learnerMessages.map((message) => message.text).join("\n");
+    const observations = learnerMessages.join("\n");
     if (observations) onScore(observations);
   };
 
@@ -143,7 +145,7 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
 
       {sending ? (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
           Coach is reading your message…
         </p>
       ) : null}
@@ -153,6 +155,22 @@ export function CoachPanel({ session, onScore, scoring, onClear }: CoachPanelPro
           {error}
         </p>
       ) : null}
+
+      <div role="group" aria-label="Ask the coach" className="flex flex-wrap gap-2">
+        {QUICK_ASKS.map((ask, index) => (
+          <Button
+            key={ask.label}
+            type="button"
+            variant="outline"
+            className="min-h-11 flex-1 sm:min-h-8 sm:flex-none"
+            // "Show what I missed" waits for one real observation, so the learner looks first.
+            disabled={busy || (index === 1 && learnerMessages.length === 0)}
+            onClick={() => void send(ask.text)}
+          >
+            {ask.label}
+          </Button>
+        ))}
+      </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="coach_message" className="text-sm font-medium">

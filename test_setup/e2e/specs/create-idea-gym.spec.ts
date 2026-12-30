@@ -34,6 +34,8 @@ test.describe("/create/idea-gym", () => {
   test("Another question swaps the question locally", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/create/idea-gym");
+    // The page reads saved rounds on the server first; wait for the client to be ready before clicking.
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Another question" }).click();
     await expect(page.getByRole("textbox", { name: /Your question/ })).toHaveValue(SECOND_STARTER);
     await expectHealthy(page, problems);
@@ -80,6 +82,30 @@ test.describe("/create/idea-gym", () => {
 
     await page.getByRole("button", { name: "Add to Try it this week" }).click();
     await expect(page.getByRole("button", { name: "Added to Try it this week" })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the past rounds panel offers an example question that fills the box", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/create/idea-gym");
+    await expect(page.getByRole("heading", { name: "Your past rounds" })).toBeVisible();
+    // Empty history offers the example; saved rounds offer "Use this question again" instead.
+    const example = page.getByRole("button", { name: "Use an example question" });
+    const reuse = page.getByRole("button", { name: "Use this question again" }).first();
+    await expect(example.or(reuse)).toBeVisible();
+    await example.or(reuse).click();
+    await expect(page.getByRole("textbox", { name: /Your question/ })).not.toHaveValue("");
+    await expectHealthy(page, problems);
+  });
+
+  test("the empty list example fills the idea box without adding an idea", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/create/idea-gym");
+    await page.getByLabel("No timer", { exact: true }).check();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("button", { name: "Use this example" }).click();
+    await expect(page.getByRole("textbox", { name: "New idea" })).toHaveValue("A bench that doubles as a bookshelf");
+    await expect(page.getByText("0 ideas")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

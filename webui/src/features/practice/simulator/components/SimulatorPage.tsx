@@ -1,5 +1,8 @@
 "use client";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: with no master subject, the page gives a
+// guided step to add one (not a red error); each simulator shows tasks passed across its sessions; the
+// house layout is otherwise unchanged.
 /**
  * Virtual Simulator page. The learner builds simulators for any environment, turns them on or off,
  * and starts as many sessions as they like from the active ones. A session is one attempt at a task
@@ -34,6 +37,8 @@ interface SimulatorPageProps {
   initialSimulators: Simulator[];
   initialRuns: SimRun[];
   initialError: string | null;
+  /** No master subject is active yet. The page explains the next step instead of an error. */
+  needsSubject: boolean;
 }
 
 type SessionView = "task" | "session";
@@ -48,7 +53,7 @@ interface HintState {
 /** The request in flight, so each control can say what it is doing. */
 export type Pending = "start" | "send" | "check" | "hint" | "debrief" | "next" | "other";
 
-export function SimulatorPage({ initialSimulators, initialRuns, initialError }: SimulatorPageProps) {
+export function SimulatorPage({ initialSimulators, initialRuns, initialError, needsSubject }: SimulatorPageProps) {
   const [simulators, setSimulators] = useState<Simulator[]>(initialSimulators);
   const [runs, setRuns] = useState<SimRun[]>(initialRuns);
   const [active, setActive] = useState<SimRun | null>(null);
@@ -58,7 +63,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
   const [startingId, setStartingId] = useState<string | null>(null);
   /** `from` places the message next to the control that failed. */
   const [error, setError] = useState<{ text: string; from: Pending } | null>(
-    initialError ? { text: initialError, from: "other" } : null,
+    initialError && !needsSubject ? { text: initialError, from: "other" } : null,
   );
   const [hint, setHint] = useState<HintState | null>(null);
   /** A short confirmation of a change the user may not see, such as a simulator moving into "Turned off". */
@@ -221,13 +226,27 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
               The environment is AI-generated, so treat it as a close imitation. What you type is sent to an AI model.
             </p>
           </div>
-          {!creating ? (
+          {!creating && !needsSubject ? (
             <Button type="button" variant="outline" onClick={() => setCreating(true)} disabled={busy} className="min-h-11 sm:min-h-9">
               <Plus aria-hidden="true" /> Create your own
             </Button>
           ) : null}
         </header>
       )}
+
+      {needsSubject && !active ? (
+        <section aria-label="Choose a subject first" className="max-w-2xl space-y-3 rounded-xl border border-border bg-card p-4 sm:p-6">
+          <h2 className="text-lg font-semibold">Add a subject first</h2>
+          <p className="text-sm text-muted-foreground">
+            Simulators and their tasks are built around your subject, and your sessions are saved under it. Nothing has been
+            lost: this page only needs a subject to be active.
+          </p>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <li>Use <span className="font-medium">Add subject</span> at the top of the page, or pick one in the subject switcher.</li>
+            <li>Come back here. Built-in simulators and your own will appear.</li>
+          </ol>
+        </section>
+      ) : null}
 
       {error && !taskError && !sendError ? <ErrorNote message={error.text} /> : null}
 
@@ -299,7 +318,7 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError }: 
         </>
       ) : creating ? (
         <CreateSimulatorForm onSaved={simulatorSaved} onClose={() => setCreating(false)} />
-      ) : (
+      ) : needsSubject ? null : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           {simulators.length === 0 && error ? (
             // A failed load leaves the list empty; say so instead of inviting the user to create one.

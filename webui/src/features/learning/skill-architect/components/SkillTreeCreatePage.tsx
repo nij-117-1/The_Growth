@@ -49,6 +49,7 @@ const DEFAULTS: SkillArchitectFormValues = {
   learning_constraints: "",
 };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the sent-data note sits under the Generate button (not in the side panel), and the loading and saving states name the step and keep the answers on screen. Otherwise the layout follows the shared explainer form.
 export function SkillTreeCreatePage() {
   const router = useRouter();
 
@@ -187,8 +188,19 @@ export function SkillTreeCreatePage() {
               disabled={isSaving}
               error={tool.error ?? saveError}
               submitLabel="Generate Skill Tree"
-              submitPendingLabel="Deconstructing skills…"
+              submitPendingLabel="Building your skill tree…"
+              note="Sent to an AI model: your topic and the answers above. The tree is AI-generated, so check anything important against a trusted source."
             />
+            {tool.isPending && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Writing the levels, root skills and proof for each level. This can take a minute. Your answers stay in the form.
+              </p>
+            )}
+            {isSaving && !tool.isPending && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Saving your skill tree. Your answers stay in the form until it is saved.
+              </p>
+            )}
             {pendingSave && !busy && (
               <Button
                 type="button"
@@ -246,10 +258,6 @@ export function SkillTreeCreatePage() {
           </CardContent>
         </Card>
 
-        <p className="px-1 text-xs text-muted-foreground">
-          Privacy: your topic and answers are sent to an AI model to build the tree, and it is AI-generated.
-          Check anything important against a trusted source.
-        </p>
       </aside>
       </div>
     </div>

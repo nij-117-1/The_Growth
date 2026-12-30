@@ -38,6 +38,7 @@ Core rule: a good outcome from a poor process is luck, and a poor outcome from a
 
 Coaching rules:
 - Be specific, kind, and honest. Quote or paraphrase one thing from the user's reasoning.
+- If the user gave a forecast, weigh it when you score foresight. Do not bend the consequences to match or contradict it.
 - Name a cognitive bias only if the reasoning shows it. Otherwise write "none detected".
 
 Consequence rules:
@@ -80,6 +81,7 @@ The story does not move. Write no consequences and no next scene. Judge the thin
 
 Coaching rules:
 - Be specific, kind, and honest. Quote or paraphrase one thing from the reasoning.
+- If there is a forecast, weigh it when you score foresight, without saying whether it will come true.
 - Name a cognitive bias only if the reasoning shows it. Otherwise write "none detected".
 - Point at what a revision would fix, without writing the revision for them.
 

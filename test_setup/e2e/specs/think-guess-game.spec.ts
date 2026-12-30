@@ -3,8 +3,9 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 // Fake account only. "Start game", "Ask", "Guess", "Hint" and "Coach me" call the AI model, so they
-// are checked for presence and enabled state only, never clicked. The in-game controls (Ask, Guess,
-// Hint, Coach me, Give up) only appear once a game exists, so they are not reached here.
+// are checked for presence and enabled state only, never clicked. The in-game controls (the Ask or
+// Guess mode, the send button, starter questions, Hint, Coach me, Give up) only appear once a game
+// exists, so they are not reached here.
 test.describe("/think/guess-game", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, "e2e324");
@@ -35,6 +36,7 @@ test.describe("/think/guess-game", () => {
     await expect(page.getByLabel("Difficulty")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("heading", { name: "How to play" })).toBeVisible();
     await expect(page.getByText("Start a game. The AI hides an answer and gives you the first clue.")).toBeVisible();
+    await expect(page.getByText("Example", { exact: true })).toBeVisible();
     // Visible and enabled, but not clicked: starting a game calls the AI model.
     await expect(page.getByRole("button", { name: "Start game", exact: true })).toBeEnabled();
     await expectHealthy(page, problems);

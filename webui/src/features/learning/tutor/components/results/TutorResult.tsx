@@ -6,7 +6,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Lightbulb, MessageCircleQuestion } from "lucide-react";
+import { CheckCircle2, Lightbulb, MessageCircleQuestion } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +27,10 @@ interface TutorResultProps {
   /** Continues the lesson with the student's answer or request. Omit when no question was stored. */
   onReply?: (reply: string) => void;
   busy?: boolean;
+  /** Marks this lesson as understood. Local only. Omit when the version is not saved yet. */
+  onUnderstood?: () => void;
+  /** Moves the student to the question box to start a new lesson. */
+  onAskNext?: () => void;
 }
 
 function lessonMarkdown(result: TutorResponse): string {
@@ -39,7 +43,7 @@ function lessonMarkdown(result: TutorResponse): string {
   return sections.join("\n\n");
 }
 
-export function TutorResult({ result, onRegenerate, onReply, busy = false }: TutorResultProps) {
+export function TutorResult({ result, onRegenerate, onReply, busy = false, onUnderstood, onAskNext }: TutorResultProps) {
   // Kept until the next version is shown (the parent remounts this), so a failed send loses nothing.
   const [reply, setReply] = useState("");
 
@@ -122,6 +126,28 @@ export function TutorResult({ result, onRegenerate, onReply, busy = false }: Tut
                 </div>
               </form>
             )}
+            {onUnderstood &&
+              (result.understood_at ? (
+                <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background p-3 text-sm">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0 flex-1">Understood. Saved with your responses.</span>
+                  {/* Desktop only: on phones the page's own "Ask a new question" button goes back to the form. */}
+                  {onAskNext && (
+                    <Button type="button" variant="outline" className="hidden h-9 lg:inline-flex" onClick={onAskNext}>
+                      Ask a new question
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={onUnderstood}>
+                    I get it
+                  </Button>
+                  <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                    Marks this lesson as understood. Nothing is sent to the model.
+                  </p>
+                </div>
+              ))}
           </section>
         )}
 

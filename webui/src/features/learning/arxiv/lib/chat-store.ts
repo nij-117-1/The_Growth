@@ -61,6 +61,31 @@ export async function appendTurn(
   });
 }
 
+/** Every saved chat for one user, across master subjects. The caller filters by scope. */
+export async function listChats(owner: string): Promise<PaperChat[]> {
+  const dir = ownerDir(owner);
+  let names: string[];
+  try {
+    names = await fs.readdir(dir);
+  } catch {
+    return [];
+  }
+  const chats = await Promise.all(
+    names
+      .filter((name) => name.endsWith(".json"))
+      .map(async (name) => {
+        try {
+          const raw = JSON.parse(await fs.readFile(path.join(dir, name), "utf8")) as unknown;
+          const parsed = PaperChatSchema.safeParse(raw);
+          return parsed.success && parsed.data.owner === owner ? parsed.data : null;
+        } catch {
+          return null;
+        }
+      }),
+  );
+  return chats.filter((chat): chat is PaperChat => chat !== null);
+}
+
 export async function clearChat(owner: string, paperId: string, scope: MasterSubjectScope): Promise<void> {
   const file = chatFile(owner, paperId, scope);
   await withFileLock(file, async () => {

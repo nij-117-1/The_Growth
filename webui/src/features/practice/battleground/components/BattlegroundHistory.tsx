@@ -1,10 +1,9 @@
 // src/features/practice/battleground/components/BattlegroundHistory.tsx
-/** Finished battles on this device: how many, the average score, and the most recent few. */
+/** Finished battles in this session: totals, the thing to practise, and the latest ones. */
 "use client";
 
-import { History } from "lucide-react";
-import { Disclosure } from "@/features/practice/components/Disclosure";
 import { averageScorePercent } from "../lib/archive";
+import { latestDrill } from "../lib/progress";
 import type { BattleArchiveEntry } from "../types";
 import { TwoTapButton } from "./TwoTapButton";
 
@@ -14,49 +13,54 @@ interface BattlegroundHistoryProps {
 }
 
 export function BattlegroundHistory({ entries, onClear }: BattlegroundHistoryProps) {
-  if (entries.length === 0) return null;
-
-  const scored = entries.filter((entry) => entry.averageScore !== null);
-  const overall = averageScorePercent(scored.map((entry) => ({ score: (entry.averageScore ?? 0) / 100 })));
+  const overall = averageScorePercent(
+    entries.flatMap((entry) => (entry.averageScore === null ? [] : [{ score: entry.averageScore / 100 }])),
+  );
+  const drill = latestDrill(entries);
 
   return (
-    <Disclosure
-      title={
-        <span className="flex items-center gap-1.5">
-          <History className="h-4 w-4 text-primary" />
-          Past battles ({entries.length})
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+      <h2 className="text-sm font-semibold">Past battles ({entries.length})</h2>
+      <p className="text-sm text-muted-foreground">
+        Average score{" "}
+        <span className="text-2xl font-semibold tabular-nums text-foreground">
+          {overall === null ? "—" : `${overall}%`}
         </span>
-      }
-    >
-      <p className="text-xs text-muted-foreground">
-        Finished on this device. Average score across them: {overall === null ? "—" : `${overall}%`}.
-        {entries.length > 10 ? " Showing the latest 10." : ""}
       </p>
-      <ol className="space-y-2">
+      {drill && (
+        <p className="rounded-lg bg-primary/10 p-3 text-sm">
+          <span className="font-medium">Practise next: </span>
+          {drill}
+        </p>
+      )}
+      <ol className="space-y-3">
         {entries.slice(0, 10).map((entry) => (
-          <li key={entry.id} className="rounded-lg bg-muted/50 p-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="font-medium capitalize">{entry.domain}</span>
+          <li key={entry.id} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="min-w-0 break-words font-medium first-letter:uppercase">{entry.domain}</span>
               <span className="tabular-nums text-muted-foreground">
                 {entry.averageScore === null ? "—" : `${entry.averageScore}%`}
               </span>
             </div>
-            <p className="text-xs capitalize text-muted-foreground">
-              {entry.difficulty} · {entry.roundsPlayed} {entry.roundsPlayed === 1 ? "round" : "rounds"} ·{" "}
-              {new Date(entry.endedAt).toLocaleDateString()}
+            <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${entry.averageScore ?? 0}%` }} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              <span className="capitalize">{entry.difficulty}</span> · {entry.roundsPlayed}{" "}
+              {entry.roundsPlayed === 1 ? "round" : "rounds"} · {new Date(entry.endedAt).toLocaleDateString()}
             </p>
-            <p className="mt-1 break-words text-xs">{entry.outcome}</p>
+            <p className="break-words text-xs">{entry.outcome}</p>
           </li>
         ))}
       </ol>
-      <div className="flex justify-end">
-        <TwoTapButton
-          label="Clear history"
-          armedLabel={`Tap again to clear all ${entries.length} past battles`}
-          variant="ghost"
-          onConfirm={onClear}
-        />
-      </div>
-    </Disclosure>
+      {entries.length > 10 && <p className="text-xs text-muted-foreground">Showing the latest 10.</p>}
+      <TwoTapButton
+        label="Clear history"
+        armedLabel={`Tap again to clear all ${entries.length} past battles`}
+        variant="ghost"
+        onConfirm={onClear}
+        className="h-auto min-h-11 whitespace-normal sm:h-auto lg:min-h-8"
+      />
+    </div>
   );
 }

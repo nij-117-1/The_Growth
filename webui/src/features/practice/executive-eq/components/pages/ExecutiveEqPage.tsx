@@ -68,6 +68,7 @@ async function runHint(request: HintRequest): Promise<HintState> {
   return { hint: response.hint, forStatement: request.npc_last_statement };
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the coach grades sit in a strip under the meeting title, so progress is seen without opening the panel below; the coach panel's empty state shows a fixed example review (labelled as not AI); the coach's loading and error use the shared state blocks; cards drop their default padding so the conversation starts at the top.
 export function ExecutiveEqPage() {
   const persisted = usePersistedForm<ScenarioFormValues, ScenarioResponse>({
     schema: ScenarioFormSchema,
@@ -313,7 +314,7 @@ export function ExecutiveEqPage() {
           onStop={start.cancel}
           onBack={() => setShowSetup(false)}
         />
-        <div className="mx-auto w-full max-w-3xl px-4 pb-6">
+        <div className="mx-auto w-full max-w-2xl px-4 pb-6">
           <SaveToggle on={account.on} busy={account.busy} error={account.error} onChange={(on) => {
             if (!on) progress.setValue(account.items.map(({ at, grade, status }) => ({ at, grade, status })).reverse());
             void account.setSaving(on);

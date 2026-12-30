@@ -14,7 +14,8 @@ async function ensureActiveSubject(page: Page): Promise<void> {
     await page.locator("#main-content").getByRole("button", { name: "Add subject" }).click();
     await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
     await page.getByLabel("Name").fill(SUBJECT);
-    await page.getByRole("button", { name: "Next" }).click();
+    // exact: the Next.js dev-tools logo button also contains "Next" in its name.
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
     await page.getByRole("button", { name: "Skip and add" }).click();
     card = page.getByRole("listitem").filter({ hasText: SUBJECT });

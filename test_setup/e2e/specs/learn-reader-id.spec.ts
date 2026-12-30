@@ -22,13 +22,15 @@ async function ensureActiveSubject(page: Page): Promise<void> {
     await page.locator("#main-content").getByRole("button", { name: "Add subject" }).click();
     await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
     await page.getByLabel("Name").fill(SUBJECT);
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
-    await page.getByRole("button", { name: "Skip and add" }).click();
+    await page.getByRole("button", { name: "Skip and add", exact: true }).click();
     card = page.getByRole("listitem").filter({ hasText: SUBJECT });
     await expect(card.getByRole("heading", { name: SUBJECT })).toBeVisible();
   }
-  await card.getByRole("button", { name: /Select and continue|Open dashboard/ }).click();
+  // Already the active subject: the scope is read on the server, so no click is needed.
+  if ((await card.getByRole("button", { name: "Open dashboard" }).count()) > 0) return;
+  await card.getByRole("button", { name: "Select and continue" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
 }
 

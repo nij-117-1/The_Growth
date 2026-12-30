@@ -54,6 +54,18 @@ test.describe("/learn/pareto-topics/new", () => {
     await expectHealthy(page, problems);
   });
 
+  test("an example chip fills the field and goal, and hides once the field has text", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/learn/pareto-topics/new");
+    const examples = page.getByRole("group", { name: "Examples" });
+    await examples.getByRole("button", { name: "Data analysis" }).click();
+    await expect(page.getByLabel("Field or subject")).toHaveValue("Data analysis");
+    await page.getByRole("button", { name: "More options" }).click();
+    await expect(page.getByLabel("Your goal")).toHaveValue("Get a first job as an analyst");
+    await expect(examples).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+
   test("the Generate button is shown and enabled, but not pressed", async ({ page }) => {
     // Not exercised: "Generate topics" calls the AI model, so this only checks it is available.
     await page.goto("/learn/pareto-topics/new");

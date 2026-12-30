@@ -182,9 +182,86 @@ export function CourseResult({
     onRemove(index);
   }
 
+  // A failed chapter is reported next to the write button (on phones that bar is at the bottom of the screen).
+  const errorBlock = error ? (
+    <div ref={errorRef} role="alert" className="mt-2 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <span>{error}</span>
+    </div>
+  ) : null;
+
+  // The next step lives at the top of the result. On desktop it stays in view while the chapters scroll;
+  // on phones it sits in a bar at the bottom of the screen (see `max-lg:` classes).
+  const nextBlock = hasNext ? (
+    <section
+      aria-labelledby="course-next-heading"
+      className="rounded-xl border bg-card p-4 shadow-sm max-lg:order-last max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:rounded-none max-lg:border-x-0 max-lg:border-b-0 max-lg:bg-background/95 max-lg:p-0 max-lg:pt-3 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:shadow-none max-lg:backdrop-blur lg:sticky lg:top-3 lg:z-10"
+    >
+      <p className="break-words">
+        <span id="course-next-heading" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Up next · chapter {nextIndex + 1} of {total}
+        </span>
+        <span className="block font-semibold">{entries[nextIndex].title}</span>
+      </p>
+
+      <details className="group mt-1" open={nextRequest.length > 0}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden lg:min-h-8">
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+          {nextRequest.trim() ? "Your note for this chapter" : "Add a note for this chapter (optional)"}
+        </summary>
+        <div className="pt-1">
+          <label htmlFor="next-chapter-request" className="text-sm font-medium">
+            What do you expect in the next chapter? <span className="font-normal text-muted-foreground">(optional)</span>
+          </label>
+          <Textarea
+            id="next-chapter-request"
+            rows={2}
+            maxLength={LEARNER_REQUEST_MAX}
+            value={nextRequest}
+            onChange={(event) => onNextRequestChange(event.target.value)}
+            disabled={writingNext}
+            aria-describedby="next-chapter-request-count"
+            placeholder="e.g. Show a small code example and compare it with the previous chapter"
+            className="mt-1.5 scroll-mb-28 text-base md:text-sm"
+          />
+          <p id="next-chapter-request-count" className="mt-1 text-right text-xs text-muted-foreground">
+            {nextRequest.length}/{LEARNER_REQUEST_MAX}
+          </p>
+        </div>
+      </details>
+
+      <div className="mt-2 flex gap-2">
+        <Button onClick={onNext} disabled={busyNow} className="h-11 min-w-0 flex-1 gap-2 md:h-8 md:flex-none">
+          {writingNext ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden /> : <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />}
+          <span className="truncate">{writingNext ? "Writing chapter…" : `Write chapter ${nextIndex + 1}`}</span>
+        </Button>
+        <Button variant="outline" onClick={() => onSkip(nextIndex)} disabled={busyNow} className="h-11 gap-2 md:h-8">
+          <SkipForward className="h-4 w-4" aria-hidden />
+          Skip<span className="max-md:sr-only"> this chapter</span>
+        </Button>
+      </div>
+      <p role={writingNext ? "status" : undefined} className="mt-1.5 text-xs text-muted-foreground">
+        {writingNext
+          ? `Writing chapter ${nextIndex + 1}. Your note and the outline are sent to an AI model.`
+          : "Sent to an AI model: topic, level, style, the outline and your note."}
+      </p>
+      {errorBlock}
+    </section>
+  ) : (
+    <div className="space-y-2">
+      <p className="text-center text-sm text-muted-foreground">
+        {skippedCount > 0
+          ? "Every chapter is read or skipped. Read a skipped chapter from the outline whenever you like."
+          : "You have reached the last chapter of this outline."}
+      </p>
+      {errorBlock}
+    </div>
+  );
+
   return (
-    <div className="space-y-4 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0">
-      <Card className="max-md:shrink-0">
+    <div className="flex flex-col gap-4">
+      {nextBlock}
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ListOrdered className="h-4 w-4 text-primary" />
@@ -403,66 +480,6 @@ export function CourseResult({
         return null;
       })}
 
-      {error && (
-        <div ref={errorRef} role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {hasNext ? (
-        <Card className="max-md:contents">
-          <CardContent className="space-y-3 pt-6 max-md:contents">
-            <div>
-              <label htmlFor="next-chapter-request" className="text-sm font-medium">
-                What do you expect in the next chapter? <span className="font-normal text-muted-foreground">(optional)</span>
-              </label>
-              <Textarea
-                id="next-chapter-request"
-                rows={2}
-                maxLength={LEARNER_REQUEST_MAX}
-                value={nextRequest}
-                onChange={(event) => onNextRequestChange(event.target.value)}
-                disabled={writingNext}
-                aria-describedby="next-chapter-request-count"
-                placeholder="e.g. Show a small code example and compare it with the previous chapter"
-                className="mt-1.5 scroll-mb-28 text-base md:text-sm"
-              />
-              <p id="next-chapter-request-count" className="mt-1 text-right text-xs text-muted-foreground">
-                {nextRequest.length}/{LEARNER_REQUEST_MAX}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:flex-nowrap max-md:border-t max-md:border-border max-md:bg-background/95 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop-blur">
-              <Button
-                onClick={onNext}
-                disabled={busyNow}
-                className="h-auto min-h-11 max-w-full gap-2 py-2 text-left whitespace-normal max-md:min-w-0 max-md:flex-1 md:min-h-8"
-              >
-                {writingNext ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" /> : <ArrowRight className="h-4 w-4 shrink-0" />}
-                <span className="max-md:line-clamp-2">
-                  {writingNext
-                    ? "Writing chapter…"
-                    : readCount === 0
-                      ? `Write chapter ${nextIndex + 1}: ${entries[nextIndex].title}`
-                      : `Write next chapter: ${entries[nextIndex].title}`}
-                </span>
-              </Button>
-              <Button variant="outline" onClick={() => onSkip(nextIndex)} disabled={busyNow} className="h-11 sm:h-11 gap-2 max-md:h-auto max-md:min-h-11 md:h-8">
-                <SkipForward className="h-4 w-4" aria-hidden />
-                <span>
-                  Skip<span className="max-md:sr-only"> this chapter</span>
-                </span>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          {skippedCount > 0
-            ? "Every chapter is read or skipped. Read a skipped chapter from the outline whenever you like."
-            : "You have reached the last chapter of this outline."}
-        </p>
-      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 // src/features/learning/tutor/components/pages/TutorPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a lesson closes with "I get it" (saved locally, no model call) and then "Ask a new question"; the empty state offers example questions that fill the box; the version bar counts understood lessons. Form and result layout otherwise follow the shared shell.
 /**
  * Adaptive Tutor tool page. Ask a question, get an explanation at your level,
  * then answer the tutor's question under it. Every turn is kept as a version.
@@ -17,7 +18,8 @@ import { DraftStatus } from "@/features/learning/explainer/components/DraftStatu
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormSection } from "@/components/ui/form-layout";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
+import { Button } from "@/components/ui/button";
 import {
   CustomSelectField,
   InputField,
@@ -27,7 +29,7 @@ import { TutorFormSchema, type TutorFollowUp, type TutorResponse } from "../../t
 import { tutorExplainAction } from "../../actions/explain";
 import { useResponseVersions } from "../../hooks/useResponseVersions";
 import { usePromptTemplates } from "../../hooks/usePromptTemplates";
-import { learningStyleOptions } from "../../lib/options";
+import { EXAMPLE_QUESTIONS, learningStyleOptions } from "../../lib/options";
 import { STARTER_PERSONAS } from "../../lib/personas";
 import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { SystemPromptSelector } from "../fields/SystemPromptSelector";
@@ -94,6 +96,7 @@ export function TutorPage() {
     push: pushVersion,
     goTo: goToVersion,
     removeAt: removeVersion,
+    markAt: markVersion,
     reset: resetVersions,
   } = versions;
 
@@ -168,6 +171,21 @@ export function TutorPage() {
     [persisted.form]
   );
 
+  // Closing a lesson only changes the saved list. Nothing is sent to the model.
+  const markLessonUnderstood = () => {
+    if (activeIndex < 0) return;
+    markVersion(activeIndex, new Date().toISOString());
+  };
+
+  const askNextQuestion = () => {
+    persisted.form.setFocus("user_query");
+  };
+
+  // An example only fills the question box, so the student still chooses when to send it.
+  const useExample = (question: string) => {
+    persisted.form.setValue("user_query", question, { shouldDirty: true, shouldValidate: true });
+  };
+
   const errors = persisted.form.formState.errors;
   const displayed = activeVersion ?? persisted.result;
 
@@ -179,6 +197,8 @@ export function TutorPage() {
       busyLabel="Preparing your lesson…"
       onStop={tool.cancel}
       hasResult={Boolean(displayed)}
+      // On phones this button goes back to the question box, so it names the next step.
+      backLabel="Ask a new question"
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -285,15 +305,34 @@ export function TutorPage() {
               result={displayed}
               onRegenerate={sourceQuery ? () => runFromActive(activeVersion?.source_follow_up) : undefined}
               onReply={sourceQuery ? handleReply : undefined}
+              onUnderstood={activeVersion ? markLessonUnderstood : undefined}
+              onAskNext={askNextQuestion}
               busy={tool.isPending}
             />
           </div>
         ) : (
-          <EmptyResult
+          <EmptyState
             icon={Presentation}
             title="No lesson yet"
-            description='Ask a question to get an explanation at your level, a memory hook, and one question to answer. For example: "Why does water boil at 100°C?"'
-          />
+            action={
+              <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Example questions">
+                {EXAMPLE_QUESTIONS.map((question) => (
+                  <Button
+                    key={question}
+                    type="button"
+                    variant="outline"
+                    className="h-11 whitespace-normal text-left sm:h-9"
+                    disabled={tool.isPending}
+                    onClick={() => useExample(question)}
+                  >
+                    {question}
+                  </Button>
+                ))}
+              </div>
+            }
+          >
+            Ask one question. You get an explanation at your level, a memory hook, and one question to answer back.
+          </EmptyState>
         )
       }
     />

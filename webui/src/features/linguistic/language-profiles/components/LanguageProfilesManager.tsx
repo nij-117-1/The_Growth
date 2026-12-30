@@ -1,6 +1,7 @@
 "use client";
 
 // src/features/linguistic/language-profiles/components/LanguageProfilesManager.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a "Your tools use" summary first (the pair in use, its level and goal, or a clear not-chosen state); level and goal on every row; a visible "Use this pair" action on inactive rows, since phones have no hover; a live preview of the pair in the editor. Layout and the save, switch and undo behaviour are unchanged.
 /**
  * Manage language profiles. Each profile is a native and target language pair. The active profile
  * is used by every language tool, so the user sets languages once here.
@@ -28,7 +29,9 @@ import {
   removeProfileFromState,
   validateProfile,
 } from "../lib/profiles";
+import { learningText, pairText } from "../lib/present";
 import type { LanguageProfile, LanguageProfilesState } from "../types";
+import { CurrentPairSummary } from "./CurrentPairSummary";
 import { LanguageField } from "./LanguageField";
 
 interface ProfileDraft {
@@ -285,6 +288,16 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                 customPlaceholder="e.g. Swahili"
                 disabled={busy}
               />
+              {/* Not a live region: it changes on every keystroke, so screen readers would be flooded. */}
+              {draft.nativeLanguage.trim() && draft.targetLanguage.trim() && (
+                <p className="text-sm text-muted-foreground">
+                  Your tools will use{" "}
+                  <span dir="auto" className="font-medium text-foreground">
+                    {pairText(draft.nativeLanguage.trim(), draft.targetLanguage.trim())}
+                  </span>
+                  .
+                </p>
+              )}
 
               {error && (
                 <p role="alert" className="text-sm text-destructive">
@@ -330,6 +343,8 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
               {error}
             </p>
           )}
+          <CurrentPairSummary profile={activeProfile} chosen={state.chosen} />
+          <h2 className="pt-2 text-sm font-semibold max-md:pt-0">Your pairs</h2>
           <Card>
             <CardContent className="p-0">
               <ul aria-label="Language profiles" className="divide-y">
@@ -347,13 +362,18 @@ export function LanguageProfilesManager({ initialState }: { initialState: Langua
                       >
                         <span className="min-w-0 flex-1 space-y-1">
                           <span dir="auto" className="block truncate font-semibold">{profile.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{describePair(profile)}</span>
+                          <span dir="auto" className="block truncate text-xs text-muted-foreground">
+                            {describePair(profile)}
+                          </span>
+                          <span className="line-clamp-2 block text-xs break-words text-muted-foreground">{learningText(profile)}</span>
                         </span>
-                        {active && (
-                          <span className="flex items-center gap-1 text-xs font-semibold text-primary">
+                        {active ? (
+                          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
                             <Check className="size-4" aria-hidden />
                             Active
                           </span>
+                        ) : (
+                          <span className="shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium">Use this pair</span>
                         )}
                       </button>
                       <Button

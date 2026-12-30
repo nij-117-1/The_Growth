@@ -17,9 +17,12 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
+import { Button } from "@/components/ui/button";
 import { CustomSelectField, InputField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { formatOptions } from "../../lib/options";
+import { type ResourceStarter } from "../../lib/starters";
+import { ExampleStarters } from "../starters/ExampleStarters";
 import {
   ResourceSuggestorFormSchema,
   SEARCH_MODES,
@@ -58,6 +61,12 @@ const MODE_NOTES: Record<SearchMode, string> = {
   llm: "Sends your background, target topic, format and preferences to the AI model for your account. Nothing is searched. Failed runs keep your inputs.",
 };
 
+/** Says what is really happening: web mode has two model steps around a search. */
+const BUSY_LABEL: Record<SearchMode, string> = {
+  web: "Searching the web, then the AI picks from the results. This can take a minute. Your inputs stay here.",
+  llm: "The AI is writing your list from its own knowledge. This can take a minute. Your inputs stay here.",
+};
+
 /** Module-level so the tool hook keeps a stable `run` function. */
 async function runSuggest(input: ResourceSuggestorRunInput): Promise<SuggestRunOutput> {
   const { refinement, ...form } = input;
@@ -71,6 +80,7 @@ function newRunId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one-tap example starts that fill the fields (on phones above the form; on desktop in the empty result panel, so the form fits a 768px window), a compact two-button search switch instead of two tall cards, loading text that names the real steps for each search mode, and an empty state that says what comes back, since phones never see the result column before the first run.
 export function ResourceSuggestorPage() {
   const persisted = usePersistedForm<ResourceSuggestorFormInput, ResourceSuggestorResponse>({
     schema: ResourceSuggestorFormSchema,
@@ -110,6 +120,14 @@ export function ResourceSuggestorPage() {
 
   const submit = persisted.form.handleSubmit((values) => tool.execute(values));
 
+  /** Fills the fields from an example. It only sets values; the person still presses the button. */
+  function fillStarter(starter: ResourceStarter) {
+    const { setValue } = persisted.form;
+    setValue("background_subject", starter.background_subject, { shouldDirty: true, shouldValidate: true });
+    setValue("target_topic", starter.target_topic, { shouldDirty: true, shouldValidate: true });
+    setValue("preferred_format", starter.preferred_format, { shouldDirty: true });
+  }
+
   function refine(refinement: RefinementId) {
     void persisted.form.handleSubmit((values) => tool.execute({ ...values, refinement }))();
   }
@@ -136,7 +154,7 @@ export function ResourceSuggestorPage() {
       description="Skip the hunt for good material: say what you know and what you want to learn, and get a short ordered list of where to start."
       hasResult={Boolean(result)}
       busy={tool.isPending}
-      busyLabel="Finding resources… this can take a while. You can keep this page open."
+      busyLabel={BUSY_LABEL[activeMode.value]}
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -147,6 +165,10 @@ export function ResourceSuggestorPage() {
       }
       form={
         <form onSubmit={submit} className="space-y-4">
+          {/* Phones only: on desktop the examples sit in the empty result panel, so the form stays short. */}
+          <div className="lg:hidden">
+            <ExampleStarters onPick={fillStarter} disabled={tool.isPending} />
+          </div>
           <InputField
             label="What you already know"
             htmlFor="background_subject"
@@ -188,23 +210,22 @@ export function ResourceSuggestorPage() {
             <p id="search-mode-label" className="text-sm font-medium">
               How to find resources
             </p>
-            <div className="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby="search-mode-label">
+            {/* One line per choice: the note under the button says what is sent for the chosen one. */}
+            <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="search-mode-label">
               {SEARCH_MODES.map((mode) => {
                 const selected = mode.value === searchMode;
                 return (
-                  <button
+                  <Button
                     key={mode.value}
                     type="button"
+                    variant="outline"
                     aria-pressed={selected}
                     disabled={tool.isPending}
                     onClick={() => persisted.form.setValue("search_mode", mode.value, { shouldDirty: true })}
-                    className={`min-h-11 rounded-md border p-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
-                      selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-accent"
-                    }`}
+                    className="min-w-0 justify-center whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-semibold dark:aria-pressed:border-primary dark:aria-pressed:bg-primary/20"
                   >
-                    <span className="block font-medium">{mode.label}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{mode.hint}</span>
-                  </button>
+                    {mode.label}
+                  </Button>
                 );
               })}
             </div>
@@ -237,11 +258,18 @@ export function ResourceSuggestorPage() {
             busy={tool.isPending}
           />
         ) : (
-          <EmptyResult
+          <EmptyState
             icon={BookMarked}
-            title="No resources yet"
-            description="Fill in the form and generate to see resources here. Try: “Python for data science” to “Deep learning”, or “Statistics basics” to “Causal inference”."
-          />
+            title="Your reading path appears here"
+            action={<ExampleStarters onPick={fillStarter} disabled={tool.isPending} centered />}
+          >
+            <p>
+              You get a short path summary, 5 to 8 resources in the order to use them (each with why it fits, how long it takes, its level and how to get it), and next steps.
+            </p>
+            <p className="mt-2 text-xs">
+              Example shape: for “Statistics basics” to “Causal inference”, start with a short regression refresher, then one book with exercises.
+            </p>
+          </EmptyState>
         )
       }
     />

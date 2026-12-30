@@ -166,7 +166,7 @@ export function DebateBoard({
               title={canJudge ? "Get the judge's verdict" : "Needs one argument from each side."}
               aria-describedby={canJudge ? undefined : "debate_judge_hint"}
               onClick={() => {
-                if (window.confirm(`End the debate on "${session.topic}" and get the verdict? You cannot add more after this.`)) {
+                if (window.confirm(`End the debate on "${session.topic}" and get the verdict? The arguments are sent to the AI model to judge. You cannot add more after this.`)) {
                   onJudge();
                 }
               }}
@@ -216,8 +216,8 @@ export function DebateBoard({
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <p className="min-w-0 break-words text-xs font-semibold text-muted-foreground">{turn.speaker}</p>
-                    <ListenButton text={turn.text} label="argument" />
+                    <p className="min-w-0 break-words text-xs font-semibold text-foreground/80">{turn.speaker}</p>
+                    <ListenButton text={turn.text} label={`${turn.speaker} argument`} className="text-foreground/80" />
                   </div>
                   <MarkdownContent content={turn.text} size="compact" listen={false} layout="prose" className="max-w-none text-foreground [&_div]:leading-relaxed" />
                 </div>
@@ -254,7 +254,7 @@ export function DebateBoard({
               <div className="flex gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm">
                 <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-primary">Your opponent asks</p>
+                  <p className="text-xs font-medium text-foreground">Your opponent asks (AI-written)</p>
                   <MarkdownContent content={question} size="compact" listen={false} className="font-medium" />
                 </div>
               </div>

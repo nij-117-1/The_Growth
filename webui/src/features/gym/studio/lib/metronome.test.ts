@@ -1,7 +1,7 @@
 /** Run from webui/: node /tmp/opencode/run-test.cjs src/features/gym/studio/lib/metronome.test.ts */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { beatSeconds, clickFor } from "./metronome";
+import { beatSeconds, clampBpm, clickFor, MAX_BPM, MIN_BPM, tempoName } from "./metronome";
 
 /** Which bar numbers (1-based) are silent for each "Silent bars" setting, over 8 bars of 4 beats. */
 function silentBars(silentEvery: number, beatsPerBar = 4, bars = 8): number[] {
@@ -70,4 +70,34 @@ test("beat length in seconds from the tempo", () => {
   for (const [bpm, seconds] of cases) {
     assert.equal(beatSeconds(bpm), seconds, `${bpm} bpm`);
   }
+});
+
+test("speeds are kept inside the slider range and made whole", () => {
+  assert.equal(clampBpm(10), MIN_BPM);
+  assert.equal(clampBpm(400), MAX_BPM);
+  assert.equal(clampBpm(80.4), 80);
+  assert.equal(clampBpm(79.5), 80);
+  assert.equal(clampBpm(Number.NaN), MIN_BPM);
+  assert.equal(clampBpm(120), 120);
+});
+
+test("the tempo marking changes at the usual boundaries", () => {
+  const cases: [bpm: number, name: string][] = [
+    [40, "Largo"],
+    [59, "Largo"],
+    [60, "Adagio"],
+    [75, "Adagio"],
+    [76, "Andante"],
+    [107, "Andante"],
+    [108, "Moderato"],
+    [119, "Moderato"],
+    [120, "Allegro"],
+    [155, "Allegro"],
+    [156, "Presto"],
+    [208, "Presto"],
+  ];
+  for (const [bpm, name] of cases) {
+    assert.equal(tempoName(bpm).name, name, `${bpm} bpm`);
+  }
+  assert.equal(tempoName(80).gloss, "walking pace");
 });

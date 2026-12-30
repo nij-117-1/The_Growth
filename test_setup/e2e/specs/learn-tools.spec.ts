@@ -30,7 +30,7 @@ test.describe("/learn/tools", () => {
     const problems = watchPage(page);
     await page.goto("/learn/tools");
     await page.getByRole("searchbox", { name: "Or search tools" }).fill("news");
-    await expect(page.getByRole("status")).toHaveText(/^\d+ matching tools?$/);
+    await expect(page.locator('p[role="status"]')).toHaveText(/^\d+ matching tools?$/);
     await expect(page.locator('main a[href="/learn/trends"]:has(h3)')).toBeVisible();
     await expect(page.getByRole("button", { name: "Clear search" })).toBeVisible();
     await page.getByRole("button", { name: "Clear search" }).click();
@@ -56,7 +56,7 @@ test.describe("/learn/tools", () => {
     const goal = page.getByRole("button", { name: "Understand a topic" });
     await goal.click();
     await expect(goal).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("status")).toHaveText(/tools? for “Understand a topic”, best first/);
+    await expect(page.locator('p[role="status"]')).toHaveText(/tools? for “Understand a topic”, best first/);
     await expect(page.getByRole("list").first().getByRole("link").first()).toHaveAttribute(
       "href",
       "/chat/agents?agent=builtin-explain",
@@ -64,6 +64,23 @@ test.describe("/learn/tools", () => {
     await page.getByRole("button", { name: "Show all tools" }).click();
     await expect(goal).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("heading", { level: 2, name: "Plan", exact: true })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the page says which subject the tools use, or invites one", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/learn/tools");
+    await expect(page.getByText(/The tools use .+ as background\.|No master subject yet\./)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Change subject|Choose a subject/ })).toHaveAttribute("href", "/learn#subjects");
+    await expectHealthy(page, problems);
+  });
+
+  test("the directory's jump links go to their group", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/learn/tools");
+    await page.getByRole("navigation", { name: "Jump to a group" }).getByRole("link", { name: "Remember", exact: true }).click();
+    await expect(page).toHaveURL(/#remember$/);
+    await expect(page.getByRole("heading", { level: 2, name: "Remember", exact: true })).toBeInViewport();
     await expectHealthy(page, problems);
   });
 
@@ -75,7 +92,7 @@ test.describe("/learn/tools", () => {
     await expect(goal).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("searchbox", { name: "Or search tools" }).fill("roadmap");
     await expect(goal).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByRole("status")).toHaveText(/matching tools?$/);
+    await expect(page.locator('p[role="status"]')).toHaveText(/matching tools?$/);
     await expectHealthy(page, problems);
   });
 });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rowsFor, weakest, weekTrend, type StudioRow } from "@/features/gym/studio/lib/results";
+import { rowsFor, weakest, weekTrend, type StudioRow } from "../../../../../features/gym/studio/lib/results";
 
 const TODAY = "2026-12-27";
 const row = (activity: string, correct: number, total: number, day = TODAY): StudioRow => ({ day, activity, correct, total });

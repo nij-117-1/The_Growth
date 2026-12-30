@@ -2,16 +2,18 @@
 
 /** One practice: read the brief, talk for a few turns, get short feedback. */
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ErrorState, LoadingState } from "@/features/common/components/states";
 import { SafetyNote } from "@/features/gym/feel/components/SafetyNote";
 import { suggestsDanger } from "@/features/gym/feel/lib/safety";
 import { PACKS, type PackId } from "../../types";
 import { feedbackAction, replyAction } from "../actions";
 import type { Scenario } from "../scenarios";
 import { OWN_ID, SITUATION_LIMITS, type FeedbackResult, type SavedFeedback, type TalkMessage } from "../types";
+import { CopyLine } from "./CopyLine";
 import { FeedbackText } from "./FeedbackText";
 
 interface PracticeProps {
@@ -19,11 +21,15 @@ interface PracticeProps {
   /** Null for a situation the person describes. */
   scenario: Scenario | null;
   field: string;
+  /** The one thing to change from the last saved feedback for this situation, if any. */
+  lastNote?: string;
   onBack: () => void;
   onSaved: (item: SavedFeedback) => void;
 }
 
-export function Practice({ pack, scenario, field, onBack, onSaved }: PracticeProps) {
+type Step = "reply" | "finish";
+
+export function Practice({ pack, scenario, field, lastNote, onBack, onSaved }: PracticeProps) {
   const [who, setWho] = useState("");
   const [detail, setDetail] = useState("");
   const [started, setStarted] = useState(false);
@@ -32,6 +38,7 @@ export function Practice({ pack, scenario, field, onBack, onSaved }: PracticePro
   const [result, setResult] = useState<FeedbackResult | null>(null);
   const [concern, setConcern] = useState(false);
   const [error, setError] = useState("");
+  const [failedStep, setFailedStep] = useState<Step | null>(null);
   const [busy, setBusy] = useState("");
   const [leaving, setLeaving] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -48,38 +55,49 @@ export function Practice({ pack, scenario, field, onBack, onSaved }: PracticePro
     concern || suggestsDanger([who, detail, draft, ...messages.filter((m) => m.from === "you").map((m) => m.text)].join("\n"));
   const talk = { pack, scenarioId: scenario?.id ?? OWN_ID, who: scenario ? "" : who, detail };
 
-  const run = (label: string, work: () => Promise<void>) => {
+  /** `work` returns an error message to show, or null when it worked. */
+  const run = (label: string, step: Step, work: () => Promise<string | null>) => {
     setError("");
+    setFailedStep(null);
     setBusy(label);
     startTransition(async () => {
+      let problem: string | null;
       try {
-        await work();
+        problem = await work();
       } catch {
-        setError("Something went wrong. Your text is kept. Try again.");
+        problem = "Something went wrong. Your text is kept.";
+      }
+      if (problem) {
+        setError(problem);
+        setFailedStep(step);
       }
     });
   };
 
   const send = () => {
     if (pending || !draft.trim()) return;
-    run("Waiting for a reply…", async () => {
+    run("Waiting for a reply…", "reply", async () => {
       const next: TalkMessage[] = [...messages, { from: "you", text: draft.trim() }];
       const answer = await replyAction({ ...talk, messages: next });
-      if (!answer.ok) return setError(answer.error);
+      if (!answer.ok) return answer.error;
       setMessages([...next, { from: "them", text: answer.data.reply }]);
       setDraft("");
       if (answer.data.safetyConcern) setConcern(true);
+      return null;
     });
   };
 
   const finish = () =>
-    run("Writing your feedback…", async () => {
+    run("Writing your feedback…", "finish", async () => {
       const answer = await feedbackAction({ ...talk, messages });
-      if (!answer.ok) return setError(answer.error);
+      if (!answer.ok) return answer.error;
       setResult(answer.data);
       if (answer.data.safetyConcern) setConcern(true);
       if (answer.data.saved) onSaved(answer.data.saved);
+      return null;
     });
+
+  const retry = () => (failedStep === "finish" ? finish() : send());
 
   const back = () => {
     if (messages.length > 0 && !result && !leaving) return setLeaving(true);
@@ -92,6 +110,7 @@ export function Practice({ pack, scenario, field, onBack, onSaved }: PracticePro
     setResult(null);
     setConcern(false);
     setError("");
+    setFailedStep(null);
     setLeaving(false);
   };
 
@@ -113,6 +132,13 @@ export function Practice({ pack, scenario, field, onBack, onSaved }: PracticePro
           {scenario?.goal ?? "Say who is there and what is happening. You speak first."} The AI plays the other person.
         </p>
       </header>
+
+      {lastNote && !started && (
+        <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm break-words">
+          <span className="font-medium">Last time, one thing to change: </span>
+          {lastNote}
+        </p>
+      )}
 
       <div className="rounded-lg border bg-muted p-3 text-sm">
         <p>{PACKS[pack].safety}</p>
@@ -203,15 +229,11 @@ export function Practice({ pack, scenario, field, onBack, onSaved }: PracticePro
         </div>
       )}
 
-      <p role="status" className={pending ? "flex items-center gap-2 text-sm text-muted-foreground" : "sr-only"}>
-        {pending ? (
-          <>
-            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            {busy}
-          </>
-        ) : result ? "Feedback ready." : messages.length ? "Reply ready." : ""}
+      {pending && <LoadingState label={busy} />}
+      <p role="status" className="sr-only">
+        {!pending && (result ? "Feedback ready." : messages.length ? "Reply ready." : "")}
       </p>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && !pending && <ErrorState message={error} onRetry={retry} />}
 
       {result && (
         <section aria-labelledby="feedback-heading" className="space-y-3 rounded-xl border bg-card p-4">
@@ -222,8 +244,9 @@ export function Practice({ pack, scenario, field, onBack, onSaved }: PracticePro
           <p className="text-xs text-muted-foreground">
             {result.saved ? "Saved. The chat itself is not saved." : "This feedback was not saved. Copy anything you want to keep."}
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button type="button" className="h-11" onClick={again}>Practise again</Button>
+            <CopyLine text={result.feedback.betterLine} label="Copy better line" />
             <Button type="button" variant="outline" className="h-11" onClick={onBack}>Choose another situation</Button>
           </div>
         </section>

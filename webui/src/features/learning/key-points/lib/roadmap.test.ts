@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isRoadmapState, roadmapToMarkdown } from "./roadmap";
+import { isRoadmapState, roadmapProgress, roadmapToMarkdown, splitByUnderstood } from "./roadmap";
 import type { KeyPointsState } from "../types";
 
 const saved: KeyPointsState = {
@@ -50,4 +50,22 @@ test("copy text: a point with no opened detail has no practical example line", (
   const text = roadmapToMarkdown(saved);
   const firstPoint = text.slice(text.indexOf("### 1."), text.indexOf("### 2."));
   assert.doesNotMatch(firstPoint, /Practical example/);
+});
+
+test("progress: counts ticks and points at the first one not yet understood", () => {
+  const points = [{ understood: true }, {}, { understood: false }, { understood: true }];
+  assert.deepEqual(roadmapProgress(points), { understood: 2, total: 4, nextIndex: 1 });
+});
+
+test("progress: when every point is ticked there is no next point", () => {
+  assert.deepEqual(roadmapProgress([{ understood: true }, { understood: true }]), { understood: 2, total: 2, nextIndex: null });
+});
+
+test("progress: an empty map has nothing to do", () => {
+  assert.deepEqual(roadmapProgress([]), { understood: 0, total: 0, nextIndex: null });
+});
+
+test("split: still-to-learn and ticked indexes keep roadmap order and original numbers", () => {
+  const points = [{ understood: true }, {}, { understood: true }, {}];
+  assert.deepEqual(splitByUnderstood(points), { open: [1, 3], done: [0, 2] });
 });

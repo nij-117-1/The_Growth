@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { recordRoundAction } from "../actions";
-import type { Activity } from "../lib/exercises";
+import { EXERCISES, type Activity } from "../lib/exercises";
 import { MAX_LEVEL, nextLevel } from "../lib/levels";
+import type { RecentRound } from "../lib/next";
 import type { Score } from "../lib/score";
 
 export const focusOnMount = (node: HTMLElement | null) => node?.focus();
@@ -63,11 +64,39 @@ export function useRounds(activity: Activity, initialLevel: number) {
   return { level, outcome, save, finish, clear: () => setOutcome(null), retry: () => outcome && send(outcome) };
 }
 
+/** The last few rounds as score bars, newest first. Text carries the meaning; the bar is decoration. */
+export function RecentRounds({ rounds, latestLabel = "last" }: { rounds: RecentRound[]; latestLabel?: string }) {
+  if (rounds.length === 0) return <p className="text-sm text-muted-foreground">No rounds yet. Your first round sets your level.</p>;
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">Recent rounds</p>
+      <ul className="space-y-1.5">
+        {rounds.map((round, i) => {
+          const pct = round.total > 0 ? Math.round((round.correct / round.total) * 100) : 0;
+          return (
+            <li key={i} className="grid grid-cols-[8.5rem_1fr] items-center gap-3 text-sm">
+              <span className="tabular-nums whitespace-nowrap">
+                {round.correct} of {round.total}
+                {i === 0 && <span className="text-muted-foreground"> ({latestLabel})</span>}
+              </span>
+              <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function Result({
   outcome,
   level,
   save,
   labels,
+  history,
+  next,
   onRetry,
   onAgain,
 }: {
@@ -76,11 +105,16 @@ export function Result({
   save: "saving" | "saved" | "failed";
   /** A label for each mark, for example the place or position. */
   labels?: string[];
+  /** Earlier rounds of this drill, newest first. The round just finished is added on top here. */
+  history?: RecentRound[];
+  /** The drill to try next, shown as a link. Left out where there is no drill to suggest. */
+  next?: Activity;
   onRetry: () => void;
   onAgain: () => void;
 }) {
   const { score, ms } = outcome;
   const change = level > outcome.level ? `Up to level ${level}.` : level < outcome.level ? `Down to level ${level}.` : `Staying at level ${level}${level === MAX_LEVEL ? ", the top level" : ""}.`;
+  const nextInfo = next ? EXERCISES[next] : null;
   return (
     <div className="space-y-4">
       <div role="status">
@@ -90,6 +124,7 @@ export function Result({
         <p className="text-sm text-muted-foreground">
           Recall took {Math.max(1, Math.round(ms / 1000))}s. {change}
         </p>
+        {save === "saved" && <p className="text-xs text-muted-foreground">Saved to your progress.</p>}
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
         {score.marks.map((mark, i) => (
@@ -106,6 +141,7 @@ export function Result({
         ))}
       </ul>
       {score.extra.length > 0 && <p className="break-words text-sm text-muted-foreground">Not on the list: {score.extra.join(", ")}</p>}
+      <RecentRounds rounds={[{ correct: score.correct, total: score.total }, ...(history ?? [])].slice(0, 5)} latestLabel="just now" />
       {save === "failed" && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
           This result could not be saved.
@@ -114,9 +150,16 @@ export function Result({
           </Button>
         </div>
       )}
-      <Button className="h-11 w-full sm:w-auto" onClick={onAgain} disabled={save === "saving"}>
-        {save === "saving" ? "Saving…" : "Again"}
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button className="h-11 w-full sm:w-auto" onClick={onAgain} disabled={save === "saving"}>
+          {save === "saving" ? "Saving…" : "Again"}
+        </Button>
+        {nextInfo && (
+          <Link href={nextInfo.href} className={buttonVariants({ variant: "outline", className: "h-11 w-full sm:w-auto" })}>
+            Next: {nextInfo.title}
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

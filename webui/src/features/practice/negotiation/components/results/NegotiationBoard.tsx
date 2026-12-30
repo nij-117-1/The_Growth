@@ -1,7 +1,7 @@
 // src/features/practice/negotiation/components/results/NegotiationBoard.tsx
 /**
  * The negotiation on screen: the brief, the chat with the opponent, and the coach. The coach sits
- * beside the chat, not inside it. The composer has two actions:
+ * under the chat card, not inside it. The composer has two actions:
  *  - Send: the message goes to the opponent, who replies in the chat.
  *  - Ask coach first: the draft goes to the coach only. The NPC does not see it, and the text
  *    stays in the box so the trainee can revise and try again.
@@ -20,6 +20,8 @@ import { Disclosure } from "@/features/practice/components/Disclosure";
 import type { NegotiationSession } from "../../types";
 import { NegotiationReport } from "./NegotiationReport";
 import { CoachPanel } from "./CoachPanel";
+import { nextStep } from "../../lib/next-step";
+import { briefLine } from "../../lib/brief-line";
 
 const OUTCOMES = ["We reached a deal", "No deal, I walked away", "Stopped before agreeing"];
 
@@ -72,6 +74,11 @@ export function NegotiationBoard({
   // Show the message as soon as it is sent. The box holds the same text until the reply arrives.
   const messages = turnPending ? [...session.log, { role: "user" as const, content: draft.trim() }] : session.log;
   const canSend = draft.trim().length > 0 && !isBusy && !session.complete;
+  const guidance = nextStep({
+    complete: session.complete,
+    sentMessages: session.history.filter((item) => item.role === "user").length,
+    draft,
+  });
 
   const submitToNpc = () => {
     if (canSend) onSubmitToNpc(draft.trim());
@@ -142,40 +149,39 @@ export function NegotiationBoard({
               </Button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5 text-xs capitalize max-lg:hidden">
-            <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.difficulty}</Badge>
-            <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Stakes: {scenario.stakes}</Badge>
-            <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.domain}</Badge>
-            <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Opponent: {scenario.opponent_style}</Badge>
-          </div>
-          {/* Your brief stays open; the scenario and opponent details are one tap away, so the chat is reachable sooner. */}
-          <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
+          {/* The chat and composer come first on a laptop screen. The goal is one line here; the full brief is one tap away. */}
+          <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm">
             <p className="text-xs font-semibold text-muted-foreground">You: {scenario.your_role}</p>
-            <div>
-              <p className="font-medium">Goal:</p>
-              <MarkdownContent size="compact" content={scenario.your_goal} listen={false} className="text-sm" />
+            <p className="line-clamp-1 break-words">
+              <span className="font-medium">Goal: </span>
+              {briefLine(scenario.your_goal)}
+            </p>
+            {scenario.your_walk_away && (
+              <p className="line-clamp-1 break-words text-muted-foreground">
+                <span className="font-medium text-foreground">Walk-away point: </span>
+                {briefLine(scenario.your_walk_away)}
+              </p>
+            )}
+          </div>
+          <Disclosure title="Full brief: goal, walk-away point, constraints and the other side" className="max-lg:[&>summary]:min-h-11">
+            <div className="flex flex-wrap gap-1.5 text-xs capitalize">
+              <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.difficulty}</Badge>
+              <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Stakes: {scenario.stakes}</Badge>
+              <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.domain}</Badge>
+              <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Opponent: {scenario.opponent_style}</Badge>
             </div>
-            <div className="text-muted-foreground max-lg:hidden">
-              <p className="font-medium text-foreground">Constraints:</p>
-              <MarkdownContent size="compact" content={scenario.your_constraints} listen={false} className="text-sm text-muted-foreground" />
+            <div>
+              <p className="font-medium">Goal</p>
+              <MarkdownContent size="compact" content={scenario.your_goal} listen={false} className="text-sm" />
             </div>
             {scenario.your_walk_away && (
               <div>
-                <p className="font-medium">Walk away if:</p>
+                <p className="font-medium">Walk-away point</p>
                 <MarkdownContent size="compact" content={scenario.your_walk_away} listen={false} className="text-sm" />
               </div>
             )}
-          </div>
-          <Disclosure title="Background and issues on the table" className="max-lg:[&>summary]:min-h-11">
-            {/* Phones and tablets keep the brief short, so the settings and constraints move in here. */}
-            <div className="space-y-2 lg:hidden">
-              <div className="flex flex-wrap gap-1.5 text-xs capitalize">
-                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.difficulty}</Badge>
-                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Stakes: {scenario.stakes}</Badge>
-                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">{scenario.domain}</Badge>
-                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">Opponent: {scenario.opponent_style}</Badge>
-              </div>
-              <p className="font-medium">Your constraints:</p>
+            <div className="text-muted-foreground">
+              <p className="font-medium text-foreground">Your constraints</p>
               <MarkdownContent size="compact" content={scenario.your_constraints} listen={false} className="text-sm text-muted-foreground" />
             </div>
             <MarkdownContent size="compact" content={scenario.context} listen={false} className="text-muted-foreground" />
@@ -206,7 +212,7 @@ export function NegotiationBoard({
               messages={messages}
               isPending={turnPending}
               emptyDescription={`${scenario.opponent_role} opens the conversation below.`}
-              className="max-lg:h-[min(45dvh,28rem)] max-lg:min-h-48"
+              className="max-lg:h-[min(45dvh,28rem)] max-lg:min-h-48 lg:h-[min(44dvh,24rem)]"
             />
 
             {session.complete ? (
@@ -298,6 +304,7 @@ export function NegotiationBoard({
                   voice={!turnPending}
                   className="min-h-20 resize-none bg-transparent"
                 />
+                {guidance && <p className="text-sm text-muted-foreground">{guidance}</p>}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="hidden text-xs text-muted-foreground [@media(pointer:fine)]:block">
                     Enter sends. Ctrl+Enter asks the coach first. The coach is private.

@@ -7,10 +7,10 @@ import { z } from "zod";
 
 /** Time windows the user can pick. Values match SearXNG's time_range letters. */
 export const TIME_WINDOWS = [
-  { value: "d", label: "Past day", hint: "The last 24 hours" },
-  { value: "w", label: "Past week", hint: "The last 7 days" },
-  { value: "m", label: "Past month", hint: "The last 30 days" },
-  { value: "y", label: "Past year", hint: "The last 12 months" },
+  { value: "d", label: "Past day", hint: "24 hours" },
+  { value: "w", label: "Past week", hint: "7 days" },
+  { value: "m", label: "Past month", hint: "30 days" },
+  { value: "y", label: "Past year", hint: "12 months" },
 ] as const;
 
 export const TimeWindowSchema = z.enum(["d", "w", "m", "y"]);

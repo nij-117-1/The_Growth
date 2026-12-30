@@ -1,14 +1,18 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one "Today's drill" button sits at the top instead of a list of equal cards; the five common tools and the links elsewhere are compact rows in a side column on desktop (stacked on phones); the studio's own tools stay as cards.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exercisesFor } from "@/features/gym/catalog";
 import { FieldForm } from "@/features/gym/studio/components/FieldForm";
-import { ToolCards } from "@/features/gym/studio/components/ToolCards";
+import { StartToday } from "@/features/gym/studio/components/StartToday";
+import { ToolCards, ToolRows } from "@/features/gym/studio/components/ToolCards";
 import { COMMON_TOOLS, commonId } from "@/features/gym/studio/exercises";
 import { TodayMusic } from "@/features/gym/studio/components/TodayMusic";
 import { readStudioResults } from "@/features/gym/studio/data";
+import { drillForDay } from "@/features/gym/studio/lib/daily-drill";
 import { ANY_STUDIO, BROWSER_TOOLS, RELATED_TOOLS, findStudio } from "@/features/gym/studio/studios";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { dateKey } from "@/features/tools/tasks/lib/dates";
 
 type Props = { params: Promise<{ studio: string }> };
 
@@ -21,6 +25,8 @@ export default async function StudioToolsPage({ params }: Props) {
   const studio = findStudio((await params).studio);
   if (!studio) notFound();
   const any = studio.slug === ANY_STUDIO;
+  // Read on the server and passed down, so the markup does not depend on the client's clock.
+  const today = dateKey(new Date());
   const results = studio.slug === "music" ? await readStudioResults() : null;
   const related = RELATED_TOOLS[studio.slug];
   const commonIds = new Set<string>(COMMON_TOOLS.map((tool) => commonId(studio.slug, tool.key)));
@@ -31,8 +37,10 @@ export default async function StudioToolsPage({ params }: Props) {
       .map((e) => ({ title: e.title, blurb: e.blurb, href: `/gym/x/${e.id}`, minutes: e.minutes })),
   ];
   const common = COMMON_TOOLS.map((tool) => ({ title: tool.title, blurb: tool.blurb, href: `/gym/x/${commonId(studio.slug, tool.key)}`, minutes: tool.minutes }));
+  const drill = COMMON_TOOLS.find((tool) => tool.key === "drill");
+  const todaysDrill = drillForDay(studio.drills, today);
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <SetPageTitle title="" />
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">{any ? "Your field" : studio.name}</h1>
@@ -44,23 +52,30 @@ export default async function StudioToolsPage({ params }: Props) {
         </Link>
       </nav>
       {any && <FieldForm />}
-      {results && <TodayMusic history={{ rows: results.rows, today: results.today }} />}
-      {own.length > 0 && (
-        <section aria-labelledby="own-tools" className="space-y-3">
-          <h2 id="own-tools" className="text-lg font-semibold">{studio.name} tools</h2>
-          <ToolCards items={own} />
-        </section>
-      )}
-      {related && (
-        <section aria-labelledby="related-tools" className="space-y-3">
-          <h2 id="related-tools" className="text-lg font-semibold">Elsewhere in the app</h2>
-          <ToolCards items={related} />
-        </section>
-      )}
-      <section aria-labelledby="common-tools" className="space-y-3">
-        <h2 id="common-tools" className="text-lg font-semibold">{any ? "Five tools for your field" : "Also for any craft"}</h2>
-        <ToolCards items={common} />
-      </section>
+      <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="min-w-0 space-y-6">
+          {results && <TodayMusic history={{ rows: results.rows, today: results.today }} />}
+          {!results && todaysDrill && <StartToday example={todaysDrill} href={`/gym/x/${commonId(studio.slug, "drill")}`} minutes={drill?.minutes ?? 10} studio={any ? "your field" : studio.name} />}
+          {own.length > 0 && (
+            <section aria-labelledby="own-tools" className="space-y-3">
+              <h2 id="own-tools" className="text-lg font-semibold">{studio.name} tools</h2>
+              <ToolCards items={own} />
+            </section>
+          )}
+        </div>
+        <aside className="min-w-0 space-y-6">
+          <section aria-labelledby="common-tools" className="space-y-3">
+            <h2 id="common-tools" className="text-lg font-semibold">{any ? "Five tools for your field" : "Also for any craft"}</h2>
+            <ToolRows items={common} label={any ? "Five tools for your field" : "Also for any craft"} />
+          </section>
+          {related && (
+            <section aria-labelledby="related-tools" className="space-y-3">
+              <h2 id="related-tools" className="text-lg font-semibold">Elsewhere in the app</h2>
+              <ToolRows items={related} label="Elsewhere in the app" />
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

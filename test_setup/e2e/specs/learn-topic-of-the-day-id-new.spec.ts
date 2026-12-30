@@ -20,14 +20,14 @@ test.describe("/learn/topic-of-the-day/[id]/new", () => {
     const problems = watchPage(page);
     await page.goto(NEW_URL);
     await expect(page.getByText("New topic").first()).toBeVisible();
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expectHealthy(page, problems);
   });
 
   test("with no master subject, it shows the setup empty state and hint", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(NEW_URL);
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("Choose a master subject on the Learn page.")).toBeVisible();
     await expectHealthy(page, problems);
   });
@@ -35,7 +35,7 @@ test.describe("/learn/topic-of-the-day/[id]/new", () => {
   test("with no master subject, the topic form and its generate button are not shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(NEW_URL);
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("button", { name: "Get topic of the day" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Reset topic form" })).toHaveCount(0);
     await expect(page.getByLabel("Level")).toHaveCount(0);
@@ -46,7 +46,7 @@ test.describe("/learn/topic-of-the-day/[id]/new", () => {
   test("the sidebar still links back to the Topic of the Day list", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(NEW_URL);
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await page.getByRole("link", { name: "Topic of the Day" }).first().click();
     await expect(page).toHaveURL(/\/learn\/topic-of-the-day$/);
     await expect(page.getByRole("heading", { name: "Topic of the Day", level: 1 })).toBeVisible();

@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
+import { hitRate } from "../lib/forecast";
 import { averageOverall } from "../lib/progress";
 import type { ForesightHistoryEntry } from "../types";
 
@@ -26,6 +27,7 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
   if (history.length === 0) return null;
 
   const average = averageOverall(history);
+  const foreseen = hitRate(history);
   const recent = history.slice(0, 5);
   const opened = history.find((entry) => entry.scenarioId === openId) ?? null;
 
@@ -50,9 +52,9 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-sm">
+        <div className="grid grid-cols-3 gap-2 text-sm">
           <div className="rounded-lg bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">Scenarios finished</p>
+            <p className="text-xs text-muted-foreground">Finished</p>
             <p className="text-xl font-bold tabular-nums">{history.length}</p>
           </div>
           <div className="rounded-lg bg-muted/50 p-3">
@@ -60,6 +62,12 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
             <p className="text-xl font-bold tabular-nums">
               {average?.toFixed(1)}
               <span className="text-sm font-normal text-muted-foreground">/10</span>
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3">
+            <p className="text-xs text-muted-foreground">Seen coming</p>
+            <p className="text-xl font-bold tabular-nums">
+              {foreseen === null ? <span aria-label="No ticks yet">–</span> : `${foreseen}%`}
             </p>
           </div>
         </div>
@@ -85,11 +93,11 @@ export function ForesightProgress({ history, onClear, onPractiseFocus }: Foresig
           <p className="text-xs font-medium text-muted-foreground">Recent</p>
           <ul className="space-y-1.5 text-sm">
             {recent.map((entry) => (
-              <li key={entry.scenarioId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span className="min-w-0 flex-1 truncate capitalize max-sm:basis-full" title={entry.title}>
+              <li key={entry.scenarioId} className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border pt-1.5">
+                <span className="min-w-0 basis-full truncate capitalize" title={entry.title}>
                   {entry.title}
                 </span>
-                <span className="flex flex-wrap items-center justify-end gap-x-2 tabular-nums text-muted-foreground max-sm:w-full max-sm:flex-nowrap max-sm:justify-between">
+                <span className="flex w-full items-center justify-between gap-x-2 tabular-nums text-muted-foreground">
                   {entry.average.toFixed(1)}/10 · {entry.archetype}
                   {entry.transcript && (
                     <Button

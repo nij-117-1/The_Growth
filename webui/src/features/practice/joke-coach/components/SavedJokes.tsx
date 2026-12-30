@@ -34,7 +34,14 @@ const SOURCE_LABEL: Record<SavedJoke["source"], string> = {
   own: "Yours",
 };
 
-export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
+interface SavedJokesProps {
+  /** Opens the joke in Work on a joke. */
+  onUse: (joke: string) => void;
+  /** Opens the joke in Practice, so the person can rehearse it straight away. */
+  onPractise: (joke: string) => void;
+}
+
+export function SavedJokes({ onUse, onPractise }: SavedJokesProps) {
   const [jokes, setJokes] = useState<SavedJoke[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -139,6 +146,14 @@ export function SavedJokes({ onUse }: { onUse: (joke: string) => void }) {
               <Button type="button" className="h-11 gap-1.5 sm:h-11 lg:h-8" onClick={() => onUse(joke.joke)}>
                 <PenLine className="h-4 w-4" aria-hidden />
                 Work on it
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 sm:h-11 lg:h-8"
+                onClick={() => onPractise(joke.joke)}
+              >
+                Practice telling it
               </Button>
               <Button
                 type="button"

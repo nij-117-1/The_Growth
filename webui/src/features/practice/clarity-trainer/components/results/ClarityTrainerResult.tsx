@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import type { ClarityAttempt, ClarityRound, GoldStandard } from "../../types";
 import { compareAttempts } from "../../lib/compare";
 import { countWords, targetWords } from "../../lib/words";
+import { findFillers, markFillers } from "../../lib/cuts";
 import { SpeakingTimer } from "../SpeakingTimer";
 import { AnalysisDetails, ChangeSummary, CoachReport } from "./CoachReport";
 
@@ -102,6 +103,8 @@ export function ClarityTrainerResult({
   const words = countWords(draft);
   const target = targetWords(scenario.ideal_length_seconds);
   const overTarget = target > 0 && words > target * 1.2;
+  // Filler words are found on this device as the user types, so the cuts are visible before a model call.
+  const fillers = findFillers(draft);
 
   // Below the wide-screen breakpoint the feedback sits under the writing box, so bring it into view
   // after each new attempt. Wide screens already show it beside the box, so they do not scroll.
@@ -240,6 +243,21 @@ export function ClarityTrainerResult({
               disabled={isPending}
               className="min-h-32 resize-y bg-transparent max-lg:text-base"
             />
+            {draft.trim() && (
+              <p className="text-xs text-muted-foreground" data-testid="clarity-fillers">
+                {fillers.length === 0 ? (
+                  "No filler words found."
+                ) : (
+                  <>
+                    Filler words to cut:{" "}
+                    <span className="font-medium text-foreground">
+                      {fillers.map((item) => `${item.word} ×${item.count}`).join(", ")}
+                    </span>
+                    . Checked on this device, not by AI.
+                  </>
+                )}
+              </p>
+            )}
             {target > 0 && <SpeakingTimer key={attempts.length} targetSeconds={scenario.ideal_length_seconds} />}
             {/* Keyboard hint only: phones and tablets have no Ctrl or Cmd key. */}
             <p className="hidden text-xs text-muted-foreground lg:block">
@@ -304,6 +322,21 @@ export function ClarityTrainerResult({
                 />
 
                 {previous && <ChangeSummary change={compareAttempts(previous, latest)} />}
+
+                <Disclosure title="Your answer, filler words marked">
+                  <p className="whitespace-pre-wrap break-words leading-relaxed">
+                    {markFillers(latest.response).map((part, index) =>
+                      part.filler ? (
+                        <mark key={index} className="rounded bg-warning/20 px-0.5 text-foreground">
+                          {part.text}
+                        </mark>
+                      ) : (
+                        <span key={index}>{part.text}</span>
+                      ),
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Marked on this device from a fixed list of filler words.</p>
+                </Disclosure>
 
                 <AnalysisDetails evaluation={latest.evaluation} />
 

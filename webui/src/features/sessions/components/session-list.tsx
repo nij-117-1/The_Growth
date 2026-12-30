@@ -1,13 +1,15 @@
 // src/features/sessions/components/session-list.tsx
 /**
- * Main-page session table for picker tools. The user picks a session here
- * before the tool form appears. Each row opens the session; the icon buttons
- * rename, duplicate or delete it. Delete uses a two-tap confirm.
+ * Main-page session list for picker tools. The user picks a session here
+ * before the tool form appears. The last opened session comes first, marked
+ * "Continue". Each row opens the session; the icon buttons rename, duplicate
+ * or delete it. Delete uses a two-tap confirm.
  */
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one heading, a "continue" row instead of a table.
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Copy, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { VoiceInput } from "@/features/voice";
@@ -24,6 +26,8 @@ function formatUpdated(iso: string): string {
 
 interface SessionListProps {
   label: string;
+  /** The app's name. Shown as the page heading, with the list heading under it. */
+  title?: string;
   /** What the tool is for. */
   description?: string | null;
   sessions: SessionMeta[];
@@ -39,6 +43,7 @@ interface SessionListProps {
 
 export function SessionList({
   label,
+  title,
   description,
   sessions,
   activeId,
@@ -76,21 +81,30 @@ export function SessionList({
     setConfirmDeleteId(null);
   }
 
+  // The session to carry on with comes first.
+  const ordered = [...sessions].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId));
+  const ListHeading = title ? "h2" : "h1";
+
   return (
     <section
       aria-labelledby="session-list-heading"
-      className="mx-auto w-full max-w-4xl space-y-4 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0"
+      className="mx-auto w-full max-w-4xl space-y-5 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0"
     >
-      <header className="flex flex-col gap-3 max-md:contents sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 border-border max-md:contents sm:flex-row sm:items-end sm:justify-between sm:gap-6 md:border-b md:pb-4">
         <div className="min-w-0 space-y-1">
-          <h2 id="session-list-heading" className="text-xl font-bold tracking-tight sm:text-2xl">
+          {title && <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>}
+          <ListHeading
+            id="session-list-heading"
+            className={title ? "sr-only" : "text-2xl font-semibold tracking-tight"}
+          >
             Your {label} sessions
-          </h2>
+          </ListHeading>
           {description && <p className="max-w-2xl text-sm text-foreground">{description}</p>}
-          <p className={cn("max-w-2xl text-sm text-muted-foreground", description && "max-sm:hidden")}>
-            Pick a session to continue, or start a new one. Each session keeps its own inputs and results, and
-            follows you to any device.
-          </p>
+          {!description && (
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Pick up where you left off or start a new one. Each session keeps its own inputs and results, on every device.
+            </p>
+          )}
         </div>
         <Button
           type="button"
@@ -109,24 +123,15 @@ export function SessionList({
         </p>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div
-          aria-hidden
-          className="hidden grid-cols-[minmax(0,1fr)_12rem_8.5rem] gap-3 border-b border-border bg-muted/40 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:grid"
-        >
-          <span>Name</span>
-          <span>Last used</span>
-          <span className="text-right">Actions</span>
-        </div>
-
+      <div>
         {sessions.length === 0 && (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
             No sessions yet. Start a new one to begin.
           </p>
         )}
 
-        <ul role="list" className="divide-y divide-border">
-          {sessions.map((session) => {
+        <ul role="list" className="space-y-2">
+          {ordered.map((session) => {
             const isEditing = editingId === session.id;
             const confirming = confirmDeleteId === session.id;
             const isLast = session.id === activeId;
@@ -135,13 +140,13 @@ export function SessionList({
               <li
                 key={session.id}
                 className={cn(
-                  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:grid-cols-[minmax(0,1fr)_12rem_8.5rem]",
-                  isLast && "bg-primary/5"
+                  "flex items-center gap-2 rounded-xl border bg-card py-1.5 pr-2 pl-3 transition-colors focus-within:border-ring hover:border-primary/50 sm:pr-3",
+                  isLast ? "border-primary/50 bg-primary/5 py-3" : "border-border"
                 )}
               >
                 {isEditing ? (
                   <form
-                    className="col-span-2 flex items-center gap-2 sm:col-span-3"
+                    className="flex min-w-0 flex-1 items-center gap-2"
                     onSubmit={(event) => {
                       event.preventDefault();
                       commitRename();
@@ -176,26 +181,30 @@ export function SessionList({
                       type="button"
                       disabled={busy}
                       onClick={() => onOpen(session.id)}
-                      className="flex min-h-11 min-w-0 flex-col items-start justify-center rounded-md px-1 text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                      className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                     >
-                      <span className="flex w-full min-w-0 items-center gap-2 max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-0.5">
-                        <span className="truncate text-sm font-medium max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words">
-                          {session.name}
-                        </span>
-                        {isLast && (
-                          <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                            Last opened
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex w-full min-w-0 items-center gap-2 max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-0.5">
+                          <span className={cn("truncate text-sm font-medium group-hover:underline max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words", isLast && "text-base font-semibold")}>
+                            {session.name}
                           </span>
-                        )}
+                          {isLast && (
+                            <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+                              Last opened
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          Used <time dateTime={session.updatedAt}>{formatUpdated(session.updatedAt)}</time>
+                        </span>
                       </span>
-                      <span className="text-xs text-muted-foreground sm:hidden">
-                        Used {formatUpdated(session.updatedAt)}
-                      </span>
+                      {isLast && (
+                        <span aria-hidden className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground max-sm:hidden">
+                          Continue
+                          <ArrowRight className="size-4" />
+                        </span>
+                      )}
                     </button>
-
-                    <time dateTime={session.updatedAt} className="hidden text-sm text-muted-foreground sm:block">
-                      {formatUpdated(session.updatedAt)}
-                    </time>
 
                     <Button
                       type="button"

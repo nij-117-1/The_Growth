@@ -127,10 +127,10 @@ export function ToolTabsHub({ basePath, tabs, title }: ToolTabsHubProps) {
             <div className="relative">
               <TabsList
                 ref={listRef}
-                className="h-9 w-full flex-wrap max-md:h-[3.25rem]! max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto"
+                className="h-10! w-full flex-wrap gap-1 rounded-xl border border-border bg-muted/50 p-1 max-md:h-[3.375rem]! max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto md:w-fit"
               >
                 {tabs.map((tab) => (
-                  <TabsTrigger key={tab.value} value={tab.value} className="max-md:h-11 max-md:flex-none max-md:px-4">
+                  <TabsTrigger key={tab.value} value={tab.value} className="h-full rounded-lg px-4 data-active:border-primary/30 data-active:bg-card data-active:font-semibold md:flex-none dark:data-active:border-primary/40 dark:data-active:bg-primary/15 max-md:h-11 max-md:flex-none">
                     {tab.label}
                   </TabsTrigger>
                 ))}

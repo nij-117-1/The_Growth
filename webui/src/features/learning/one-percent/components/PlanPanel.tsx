@@ -82,7 +82,7 @@ export function PlanPanel({
   if (!plan) {
     return (
       <Card>
-        <CardContent className="space-y-4 pt-6 max-md:pt-0">
+        <CardContent className="space-y-4 pt-0">
           <div className="space-y-1">
             <p className="font-medium">No plan yet</p>
             <p className="text-sm text-muted-foreground">
@@ -259,7 +259,7 @@ function AskCoach({
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6 max-md:pt-0">
+      <CardContent className="space-y-3 pt-0">
         <label htmlFor="op-revise" className="text-sm font-medium">
           Ask the coach to change the plan
         </label>
@@ -318,7 +318,7 @@ function ProposalReview({
 
   return (
     <Card className="border-primary/40">
-      <CardContent className="space-y-4 pt-6 max-md:pt-0">
+      <CardContent className="space-y-4 pt-0">
         <div className="space-y-1">
           <p className="text-sm font-medium">The coach proposes these changes</p>
           <div className="text-sm text-muted-foreground">

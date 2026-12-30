@@ -48,7 +48,9 @@ export function SimulatorLibrary({
 
   function card(simulator: Simulator) {
     const isBuiltin = simulator.source === "builtin";
-    const count = runs.filter((run) => run.simulator.id === simulator.id).length;
+    const own = runs.filter((run) => run.simulator.id === simulator.id);
+    const count = own.length;
+    const passed = own.reduce((sum, run) => sum + run.tasksPassed, 0);
     return (
       <li key={simulator.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4">
         <div className="space-y-1">
@@ -56,7 +58,7 @@ export function SimulatorLibrary({
           <p className="text-xs text-muted-foreground">
             {simulator.field}
             {isBuiltin ? "" : " · Yours"}
-            {count ? ` · ${count} ${count === 1 ? "session" : "sessions"}` : ""}
+            {count ? ` · ${count} ${count === 1 ? "session" : "sessions"} · ${passed} ${passed === 1 ? "task" : "tasks"} passed` : ""}
           </p>
           <p className="text-sm break-words">{simulator.summary}</p>
         </div>
@@ -88,6 +90,7 @@ export function SimulatorLibrary({
                 armedLabel={`Tap again to delete ${simulator.name}`}
                 onConfirm={() => onDelete(simulator)}
                 disabled={busy}
+                className="min-h-11 sm:min-h-9"
               />
             </>
           ) : null}

@@ -69,6 +69,31 @@ export function makeValue(kind: Kind, level: Level, tag: string, year: number, r
   }
 }
 
+/** A fixed sample for the start card. It is never asked in a round. */
+export function exampleValue(kind: Kind, tag: string): Value {
+  switch (kind) {
+    case "number":
+      return { kind, n: 42 };
+    case "price":
+      return { kind, amount: 350, currency: currencyFor(tag) };
+    case "time":
+      return { kind, hour: 15, minute: 30 };
+    case "date":
+      return { kind, month: 5, day: 3, year: null };
+    case "phone":
+      return { kind, groups: ["555", "0134"] };
+  }
+}
+
+/** What the learner types for the sample above, in words, for the start card. */
+export const EXAMPLE_ANSWER: Record<Kind, string> = {
+  number: "42",
+  price: "350",
+  time: "15:30",
+  date: "the month and the day",
+  phone: "5550134",
+};
+
 /** The text given to the voice, also shown as the written form after answering. */
 export function spokenText(value: Value, tag: string): string {
   switch (value.kind) {

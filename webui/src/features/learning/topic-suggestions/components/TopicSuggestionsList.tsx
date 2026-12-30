@@ -17,9 +17,11 @@ import { useMasterSubjects } from "@/features/master-subject/hooks/use-master-su
 import { cn } from "@/lib/utils";
 import { clearDoneAction, editTopicReasonAction, loadTopicsAction, removeTopicAction, toggleTopicAction } from "../actions";
 import { TOPIC_LIMITS } from "../options";
+import { nextUp, topicProgress } from "../lib/next";
 import type { ActionResult, SavedTopic } from "../types";
 import { GenerateTopicsView } from "./GenerateTopicsView";
 import { TopicHandoffs } from "./TopicHandoffs";
+import { UpNextCard } from "./UpNextCard";
 
 const NETWORK_ERROR = "Could not reach the server. Try again.";
 
@@ -56,7 +58,9 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
   // The subject the list was last loaded for. The server rendered the first list, so it is not fetched again.
   const loadedFor = useRef<string | null | undefined>(undefined);
 
-  const doneCount = topics.filter((topic) => topic.done).length;
+  const progress = topicProgress(topics);
+  const doneCount = progress.done;
+  const upNext = nextUp(topics);
   const noSubject = subjectsLoaded && activeId === null;
 
   const visible = useMemo(() => {
@@ -166,6 +170,10 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
 
   return (
     <div className="space-y-6">
+      {/* The next step leads when there is a list; the suggest form follows it. */}
+      {noSubject || !upNext ? null : (
+        <UpNextCard topic={upNext} remaining={progress.total - progress.done} busy={busyIds.has(upNext.id)} onDone={() => toggle(upNext.id)} />
+      )}
       {noSubject ? null : (
         <GenerateTopicsView
           onAdded={(next) => {
@@ -186,9 +194,22 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {!noSubject && topics.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {doneCount} of {topics.length} done
-            </p>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                {doneCount} of {topics.length} done
+              </span>
+              <span
+                role="progressbar"
+                aria-label="Topics done"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress.percent}
+                aria-valuetext={`${doneCount} of ${topics.length} done`}
+                className="h-2 w-24 overflow-hidden rounded-full bg-muted"
+              >
+                <span className="block h-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${progress.percent}%` }} />
+              </span>
+            </div>
           ) : null}
           {!noSubject && doneCount > 0 ? (
             <Button
@@ -205,7 +226,8 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
 
       {noSubject ? (
         <Card className="items-center gap-2 p-8 text-center">
-          <p className="text-sm text-muted-foreground">Choose a master subject to see its topic list.</p>
+          <p className="font-semibold">Pick a master subject first</p>
+          <p className="text-sm text-muted-foreground">Each master subject keeps its own topic list. Choose one on the Learn page to start.</p>
           <Link href="/learn" className={cn(buttonVariants({ variant: "outline" }), "mt-2 h-11 sm:h-11 md:h-8")}>
             Go to Learning
           </Link>
@@ -214,10 +236,17 @@ export function TopicSuggestionsList({ initialTopics }: { initialTopics: SavedTo
         <Card className="items-center gap-2 p-8 text-center">
           <ListChecks className="size-8 text-muted-foreground" />
           <p className="font-semibold">Your list is empty</p>
-          <p className="text-sm text-muted-foreground">Type a subject above, such as &quot;Cybersecurity&quot;, and add the topics you want to study.</p>
+          <p className="text-sm text-muted-foreground">
+            Suggest topics above, then tap Add on the ones you want. For example, a subject like &quot;Cybersecurity&quot; can give &quot;Web application security&quot; and &quot;Phishing defence&quot;.
+          </p>
         </Card>
       ) : (
         <div className="space-y-3">
+          {upNext ? null : (
+            <p role="status" className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+              Every topic is ticked. Clear done to tidy the list, or suggest more above.
+            </p>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

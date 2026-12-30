@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanSnap, type SnapResult } from "./snap";
+import { cleanSnap, linesAsText, snapNextStep, type SnapResult } from "./snap";
 
 const line = (original: string) => ({ original, reading: "", meaning: "m", action: "", uncertain: false });
 const term = (text: string) => ({ text, reading: "", meaning: "m" });
@@ -81,4 +81,24 @@ test("an empty result stays empty and keeps its other fields", () => {
   assert.deepEqual(out.objects, []);
   assert.equal(out.unreadableNote, "No text");
   assert.equal(out.textIsTarget, true);
+});
+
+test("the next step names what is still missing, in order", () => {
+  assert.equal(snapNextStep({ pairChosen: false, hasPhoto: false }), "Next: choose a language pair.");
+  assert.equal(snapNextStep({ pairChosen: false, hasPhoto: true }), "Next: choose a language pair.");
+  assert.equal(snapNextStep({ pairChosen: true, hasPhoto: false }), "Next: take a photo or choose one.");
+  assert.equal(snapNextStep({ pairChosen: true, hasPhoto: true }), "");
+});
+
+test("copied lines keep each line with its reading and meaning, and skip empty parts", () => {
+  const text = linesAsText([
+    { original: "出口", reading: "deguchi", meaning: "exit" },
+    { original: "  ", reading: "", meaning: "" },
+    { original: "入口", reading: "", meaning: "entrance" },
+  ]);
+  assert.equal(text, "出口\ndeguchi\nexit\n\n入口\nentrance");
+});
+
+test("copying no lines gives an empty string", () => {
+  assert.equal(linesAsText([]), "");
 });

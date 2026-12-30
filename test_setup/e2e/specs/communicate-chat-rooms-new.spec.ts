@@ -24,6 +24,7 @@ test.describe("/communicate/chat-rooms/new", () => {
     await expect(page.getByLabel("Topic (optional)")).toBeVisible();
     await expect(page.getByLabel("Your name here")).toHaveValue("e2e045");
     await expect(page.getByLabel("Avatar")).toHaveValue("🙂");
+    await page.getByText("Add a profile or a goal (optional)").click();
     await expect(page.getByLabel("Your profile (optional)")).toBeVisible();
     await expect(page.getByLabel("What you want from this room (optional)")).toBeVisible();
     await expectHealthy(page, problems);

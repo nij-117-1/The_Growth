@@ -397,6 +397,7 @@ export function SubtopicLister({ learned: initialLearned }: { learned: LearnedTo
     // Keyed so a topic handed in from the result page reopens the form (matters on phones).
     <ExplainerPageShell
       key={incoming}
+      hideHeading
       title="Break down a topic"
       description="Turn one topic, or what you have finished, into the next pieces to study, in order."
       headerAction={

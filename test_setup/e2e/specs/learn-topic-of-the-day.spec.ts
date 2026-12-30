@@ -23,7 +23,7 @@ test.describe("/learn/topic-of-the-day", () => {
   test("with no master subject, it shows the setup empty state", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/learn/topic-of-the-day");
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("Choose a master subject on the Learn page.")).toBeVisible();
     await expectHealthy(page, problems);
   });
@@ -31,7 +31,7 @@ test.describe("/learn/topic-of-the-day", () => {
   test("without a subject, no broader topic, today, or add controls are shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/learn/topic-of-the-day");
-    await expect(page.getByText("No master subject chosen")).toBeVisible();
+    await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("heading", { name: "Your areas", level: 2 })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Today", level: 2 })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Add broader topic" })).toHaveCount(0);

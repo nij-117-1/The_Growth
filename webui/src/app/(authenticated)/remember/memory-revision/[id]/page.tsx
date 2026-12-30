@@ -22,18 +22,14 @@ export default async function MemoryRevisionDetailPage({ params }: RevisionPageP
   const { id } = await params;
   const [{ set, asOf }, queue] = await Promise.all([getMemorySetAction(id), loadDueQueueAction()]);
 
-  const header = (
-    <header className="space-y-1">
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Spaced Revision</h1>
-      <p className="max-w-2xl text-sm text-muted-foreground">Revise one saved set and mark how well you remember it.</p>
-    </header>
-  );
-
   if (!set) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-6">
+      <div className="w-full max-w-3xl space-y-6">
         <SetPageTitle title="Spaced Revision" />
-        {header}
+        <header className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Spaced Revision</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">Revise one saved set and mark how well you remember it.</p>
+        </header>
         <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-8 text-center">
           <BookMarked className="size-8 text-muted-foreground" aria-hidden />
           <p className="font-semibold">Set not found</p>
@@ -49,7 +45,6 @@ export default async function MemoryRevisionDetailPage({ params }: RevisionPageP
   return (
     <>
       <SetPageTitle title={set.title} />
-      {header}
       {/* The key resets the client state when the learner moves to the next due set. */}
       <RevisionDetail key={set.id} initialSet={set} asOf={asOf} initialQueue={queue} />
     </>

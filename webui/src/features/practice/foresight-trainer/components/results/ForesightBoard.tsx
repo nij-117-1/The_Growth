@@ -1,8 +1,8 @@
 // src/features/practice/foresight-trainer/components/results/ForesightBoard.tsx
 /**
- * The running scenario. The main column follows the order of play: what your last decision caused,
- * the current scene, then the decision (pick an option or write one, say why, then ask the coach or
- * commit). Coach feedback sits beside it on wide screens and below it on phones.
+ * The running scenario: the scene rail, what your last decision caused, then the current scene beside
+ * the decision (pick or write an option, forecast, say why, ask the coach or commit). Coach feedback
+ * sits under the story on wide screens and under the decision on phones.
  */
 "use client";
 
@@ -16,10 +16,12 @@ import { VoiceTextarea } from "@/features/voice";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import { CUSTOM_OPTION_ID, isReadyToCommit, missingForCommit, storyMarkdown } from "../../lib/session";
-import { CUSTOM_CHOICE_MAX, REASONING_MAX } from "../../types";
-import type { ChoiceOption, Consequences, ForesightSession, ReviewRating } from "../../types";
+import { CUSTOM_CHOICE_MAX, FORECAST_MAX, REASONING_MAX } from "../../types";
+import type { ChoiceOption, ForesightSession, ReviewRating } from "../../types";
 import { CoachPanel } from "./ForesightFeedbackPanel";
 import { ForesightReport } from "./ForesightReport";
+import { RealityCheck } from "./RealityCheck";
+import { SceneRail } from "./SceneRail";
 
 /** Which request is in flight, if any. The composer is locked while one is. */
 export type PendingAction = "review" | "commit" | "report" | null;
@@ -34,6 +36,7 @@ interface ForesightBoardProps {
   onStopReview: () => void;
   onCommit: () => void;
   onRate: (rating: ReviewRating) => void;
+  onMarkSeen: (index: number | null) => void;
   onRetryReport: () => void;
   onPractiseFocus: (focus: string) => void;
 }
@@ -80,26 +83,6 @@ function OptionCard({
   );
 }
 
-/** What the last committed decision caused. This is the payoff, so it leads the next scene. */
-function Aftermath({ consequences }: { consequences: Consequences }) {
-  const list = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
-  const content = [
-    `**Right away**\n\n${list(consequences.immediate_effects)}`,
-    `**Later**\n\n${list(consequences.delayed_effects)}`,
-    `**What you could not see:** ${consequences.hidden_reveal}`,
-    `**New complication:** ${consequences.new_complication}`,
-  ].join("\n\n");
-
-  return (
-    <Card className="border-primary/40">
-      <CardContent className="space-y-2 p-4 sm:p-5">
-        <h2 className="text-sm font-semibold">What your decision caused</h2>
-        <MarkdownContent content={content} layout="prose" size="compact" listen={false} />
-      </CardContent>
-    </Card>
-  );
-}
-
 export function ForesightBoard({
   session,
   pending,
@@ -110,10 +93,11 @@ export function ForesightBoard({
   onStopReview,
   onCommit,
   onRate,
+  onMarkSeen,
   onRetryReport,
   onPractiseFocus,
 }: ForesightBoardProps) {
-  const { scenario, scene, options, draft, complete, consequences, sceneNumber } = session;
+  const { scenario, scene, options, draft, complete, sceneNumber } = session;
   const busy = pending !== null;
   const customSelected = draft.optionId === CUSTOM_OPTION_ID;
   const ready = isReadyToCommit(draft) && !busy;
@@ -127,31 +111,31 @@ export function ForesightBoard({
   const past = complete ? session.log : session.log.slice(0, -1);
 
   return (
-    <div id="foresight-turn" className={cn("grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]", anchor)}>
-      <div className="min-w-0 space-y-4">
-        {complete && (
-          <ForesightReport
-            session={session}
-            pending={pending === "report"}
-            busy={busy}
-            error={reportError}
-            onRetry={onRetryReport}
-            onPractiseFocus={onPractiseFocus}
-          />
-        )}
+    <div id="foresight-turn" className={cn("space-y-4", anchor)}>
+      <SceneRail session={session} />
+      <RealityCheck session={session} onMarkSeen={onMarkSeen} disabled={pending === "report"} />
+      {complete && (
+        <ForesightReport
+          session={session}
+          pending={pending === "report"}
+          busy={busy}
+          error={reportError}
+          onRetry={onRetryReport}
+          onPractiseFocus={onPractiseFocus}
+        />
+      )}
 
-        {consequences && <Aftermath consequences={consequences} />}
-
+      <div className={cn("grid items-start gap-4 lg:grid-cols-2", !complete && "lg:grid-rows-[auto_1fr]")}>
         {!complete && (
-          <Card>
+          <Card className="min-w-0 lg:col-start-1 lg:row-start-1">
             <CardContent className="space-y-3 p-4 sm:p-5">
               <h2 className="text-sm font-semibold">
                 Scene {sceneNumber} of {scenario.max_scenes}
               </h2>
               <MarkdownContent content={scene.scene_narrative} layout="prose" className="text-base sm:text-sm" />
               {scene.time_pressure && (
-                <p className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm text-warning">
-                  <Timer className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <p className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm">
+                  <Timer className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
                   <span>{scene.time_pressure}</span>
                 </p>
               )}
@@ -160,7 +144,7 @@ export function ForesightBoard({
         )}
 
         {!complete && (
-          <Card>
+          <Card className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <CardContent className="space-y-4 p-4 sm:p-5">
               <fieldset disabled={busy} className="min-w-0 space-y-2">
                 <legend className="mb-2 text-base font-semibold">{scene.decision_point}</legend>
@@ -199,9 +183,26 @@ export function ForesightBoard({
               </fieldset>
 
               <div className="space-y-1.5">
-                <Label htmlFor="foresight_reasoning">Why? What happens next?</Label>
+                <Label htmlFor="foresight_forecast">Your forecast: what happens next? (optional)</Label>
+                <p id="foresight-forecast-hint" className="text-xs text-muted-foreground">
+                  Name one or two things you expect. After you commit, you tick what you saw coming.
+                </p>
+                <VoiceTextarea
+                  id="foresight_forecast"
+                  aria-describedby="foresight-forecast-hint"
+                  value={draft.forecast ?? ""}
+                  maxLength={FORECAST_MAX}
+                  onChange={(event) => onDraftChange({ forecast: event.target.value })}
+                  placeholder="The client will… Then my team will…"
+                  disabled={busy}
+                  className="min-h-16 bg-transparent max-lg:text-base"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="foresight_reasoning">Why this choice?</Label>
                 <p id="foresight-reasoning-hint" className="text-xs text-muted-foreground">
-                  Two or three sentences: who is affected, what could backfire, and what follows.
+                  Two or three sentences: who is affected and what could backfire.
                 </p>
                 <VoiceTextarea
                   id="foresight_reasoning"
@@ -209,7 +210,7 @@ export function ForesightBoard({
                   value={draft.reasoning}
                   maxLength={REASONING_MAX}
                   onChange={(event) => onDraftChange({ reasoning: event.target.value })}
-                  placeholder="I expect… The risk is… After that…"
+                  placeholder="Because… The risk is…"
                   disabled={busy}
                   className="min-h-24 bg-transparent max-lg:text-base"
                 />
@@ -280,14 +281,15 @@ export function ForesightBoard({
           </Card>
         )}
 
-        {past.length > 0 && (
-          <Disclosure title="Story so far" className="bg-card">
-            <MarkdownContent content={storyMarkdown(past)} layout="prose" size="compact" listen={false} />
-          </Disclosure>
-        )}
+        <div className={cn("min-w-0 space-y-4", !complete ? "lg:col-start-1 lg:row-start-2" : "lg:col-span-2")}>
+          <CoachPanel session={session} onRate={onRate} />
+          {past.length > 0 && (
+            <Disclosure title="Story so far" className="bg-card">
+              <MarkdownContent content={storyMarkdown(past)} layout="prose" size="compact" listen={false} />
+            </Disclosure>
+          )}
+        </div>
       </div>
-
-      <CoachPanel session={session} onRate={onRate} />
     </div>
   );
 }

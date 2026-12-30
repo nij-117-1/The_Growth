@@ -86,7 +86,7 @@ export function CoachChat({
 
   return (
     <Card className="flex flex-col lg:sticky lg:top-4">
-      <CardContent className="flex flex-col gap-4 pt-6 max-md:gap-3 max-md:px-3 max-md:pt-0">
+      <CardContent className="flex flex-col gap-4 pt-0 max-md:gap-3 max-md:px-3">
         <div
           ref={logRef}
           tabIndex={0}

@@ -65,11 +65,14 @@ async function playTurn({ session: game, kind, text }: Turn): Promise<Move["appl
   if (kind === "ask") {
     const reply = unwrapAction(await askAction({ mystery_item, category, question: text }));
     const content = reply.is_guess
-      ? "That names an answer, so it counts as a guess. Press **Guess** to lock it in."
+      ? "That names an answer, so it counts as a guess. Switch to **Guess** and send it to lock it in."
       : `**${ASK_LABELS[reply.answer]}** ${reply.explanation}`;
+    // Only a real yes, no, or partly answer is a fact. A guess or an unclear reply is not.
+    const fact = !reply.is_guess && reply.answer !== "unclear" ? { question: text, answer: reply.answer } : null;
     return (current) => ({
       ...current,
-      asked: reply.is_guess || reply.answer === "unclear" ? current.asked : [...(current.asked ?? []), text],
+      asked: fact ? [...(current.asked ?? []), text] : current.asked,
+      facts: fact ? [...(current.facts ?? []), fact] : current.facts,
       log: [...current.log, said(text), say(content)],
     });
   }
@@ -120,6 +123,9 @@ const DEFAULTS: GameStartFormValues = {
   vocabulary_theme: "",
 };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: Ask and Guess are a visible mode with one send button
+// (asking is free, guessing uses a try; no more "?" guessing), a facts-so-far list and tries strip replace the
+// transcript as the way to see progress, starter questions are one tap, and the empty state shows a worked example.
 export function GuessGamePage() {
   const persisted = usePersistedForm<GameStartFormValues, GameStartResponse>({
     schema: GameStartFormSchema,
@@ -152,6 +158,7 @@ export function GuessGamePage() {
         solved: false,
         revealed: false,
         asked: [],
+        facts: [],
         seen: input.seen,
         log: [{ role: "assistant", content: `**First clue:** ${result.first_hint}` }],
       });
@@ -322,19 +329,28 @@ export function GuessGamePage() {
           />
         ) : (
           <Card>
-            <CardContent className="space-y-3 p-5 sm:p-6">
+            <CardContent className="space-y-4 p-5 sm:p-6">
               <h2 className="flex items-center gap-2 text-base font-semibold">
                 <Gamepad2 className="h-5 w-5 text-muted-foreground" aria-hidden />
                 How to play
               </h2>
               <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
                 <li>Start a game. The AI hides an answer and gives you the first clue.</li>
-                <li>
-                  Narrow it down with yes/no questions, such as “Is it older than 1990?”. Questions and hints are
-                  free.
-                </li>
+                <li>Ask yes/no questions. Questions and hints are free.</li>
                 <li>Guess when you are ready. Only guesses use up tries, and each one tells you how warm you are.</li>
               </ol>
+              <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Example</p>
+                <p>
+                  <span className="font-medium">Ask:</span> Is it alive today? <span className="text-muted-foreground">→ Yes.</span>
+                </p>
+                <p>
+                  <span className="font-medium">Ask:</span> Does it live in water? <span className="text-muted-foreground">→ Yes.</span>
+                </p>
+                <p>
+                  <span className="font-medium">Guess:</span> Octopus <span className="text-muted-foreground">→ Correct!</span>
+                </p>
+              </div>
               <p className="text-sm text-muted-foreground">
                 Tip: a good question rules out about half of what is left.
               </p>

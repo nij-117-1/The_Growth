@@ -8,11 +8,16 @@ export const metadata: Metadata = {
   description: "Practise thinking sideways with riddles, hints when you are stuck, and feedback on every guess.",
 };
 
-export default function RiddleRoutePage() {
+const SESSION_ID = /^[\w-]{1,64}$/;
+
+export default async function RiddleRoutePage({ searchParams }: PageProps<"/think/riddle">) {
+  const { session } = await searchParams;
+  const initialSessionId = typeof session === "string" && SESSION_ID.test(session) ? session : undefined;
   return (
     <>
       <SetPageTitle title="Riddle Generator" />
-      <ToolSessions toolId="practice.riddle" label="riddle" picker title="Riddle Generator" description={metadata.description}>
+      {/* No picker: the page opens on the last riddle. Other sessions are in the session switcher. */}
+      <ToolSessions toolId="practice.riddle" label="riddle" initialSessionId={initialSessionId}>
         <RiddlePage />
       </ToolSessions>
     </>

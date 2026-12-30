@@ -1,6 +1,8 @@
 // src/app/(authenticated)/communicate/chat-rooms/[roomId]/edit/page.tsx
 /** Change a room's topic, people, jobs, and turn settings. */
 import { notFound } from "next/navigation";
+import { Pencil } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
 import { RoomForm } from "@/features/chat-rooms/components/room-form";
 import { roomAgentOptions } from "@/features/chat-rooms/lib/room-agents";
 import { getRoom } from "@/features/chat-rooms/lib/room-store";
@@ -23,10 +25,9 @@ export default async function EditChatRoomPage({ params }: { params: Promise<{ r
     .filter((p) => !options.some((o) => o.id === p.id))
     .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, about: p.about, kind: "agent" as const }));
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <SetPageTitle title={`Edit ${room.title}`} />
-      <h1 className="text-xl font-semibold">Edit room</h1>
-      <p className="text-sm text-muted-foreground">Change a room&apos;s topic, people, jobs, and turn settings.</p>
+      <PageHeader icon={Pencil} title="Edit room" description="Change a room's topic, people, jobs, and turn settings." />
       <RoomForm options={[...options, ...kept]} room={room} defaultUserName={identity.username} />
     </div>
   );

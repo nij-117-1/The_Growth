@@ -119,7 +119,7 @@ export function ReaderPanel({ pdf, marks, outline, chat, tab, onTab, onJump, onO
       <TabsContent value="marks" className="min-h-0 flex-1 overflow-y-auto">
         {marks.length === 0 && (
           <p className="p-2 text-sm text-muted-foreground">
-            Nothing marked yet. Select some text to highlight it, or use the pen or note tool.
+            Nothing marked yet. Select a sentence, such as the first line of a paragraph, and tap the highlighter. Or use the pen or note tool.
           </p>
         )}
         <ul className="space-y-1">

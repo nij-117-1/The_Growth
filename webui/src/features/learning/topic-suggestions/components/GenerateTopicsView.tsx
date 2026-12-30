@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LoadingState } from "@/features/common/components/states";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { keepTopicsAction, suggestTopicsAction } from "../actions";
 import { useLocalDraft } from "../hooks/useLocalDraft";
-import { TOPIC_DRAFT_KEY, TOPIC_FORM_DEFAULTS, TOPIC_LEVELS, TOPIC_LIMITS } from "../options";
+import { EXAMPLE_SUBJECTS, TOPIC_DRAFT_KEY, TOPIC_FORM_DEFAULTS, TOPIC_LEVELS, TOPIC_LIMITS } from "../options";
 import { normalizeDraft } from "../lib/normalize";
 import { describeAppend, keyOf } from "../lib/topics";
 import type { SavedTopic, TopicCandidate, TopicFormValues, TopicLevel, TopicRecommendation } from "../types";
@@ -106,6 +107,23 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
               {busy ? "Finding topics…" : "Suggest topics"}
             </Button>
           </div>
+          {form.broaderTopic.trim() === "" && batch.length === 0 && !busy ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs text-muted-foreground">Try an example:</span>
+              {EXAMPLE_SUBJECTS.map((example) => (
+                <Button
+                  key={example}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 rounded-full px-3 text-xs sm:h-11 md:h-7"
+                  onClick={() => update("broaderTopic", example)}
+                >
+                  {example}
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <OptionalFields label="More options (sharper suggestions)">
@@ -171,9 +189,13 @@ export function GenerateTopicsView({ onAdded }: { onAdded: (topics: SavedTopic[]
           {error}
         </p>
       ) : null}
-      <p role="status" className="sr-only">
-        {busy ? "Finding topics" : batch.length > 0 ? `${batch.length} suggestions ready` : ""}
-      </p>
+      {busy ? (
+        <LoadingState label="Finding topics. Your entries are with the AI model, so this can take a moment." />
+      ) : (
+        <p role="status" className="sr-only">
+          {batch.length > 0 ? `${batch.length} suggestions ready` : ""}
+        </p>
+      )}
 
       {batch.length > 0 ? (
         <section ref={revealBatch} aria-labelledby="ts-suggested" className="space-y-2 border-t pt-3 max-md:scroll-mt-36">

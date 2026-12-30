@@ -28,12 +28,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
 import Link from "next/link";
 import { toast } from "sonner";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { roadmapAsMarkdown } from "../lib/export";
-import { ArrowLeft, ArrowRight, Copy, List, MapPinned, MoreHorizontal, Network, ScrollText, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, List, MapPinned, MoreHorizontal, Network, ScrollText, Trash2 } from "lucide-react";
 import type { Roadmap, RoadmapMainPoint, RoadmapSubtopic } from "../types";
 import { deleteRoadmapAction, saveRoadmapAction } from "../actions/crud";
 import { expandTopicAction } from "../actions/expand";
@@ -44,7 +44,8 @@ import {
   renameNodeAction,
   toggleNodeAction,
 } from "../actions/node-ops";
-import { computeProgress, nextOpenPath, nextOpenTitle } from "../lib/progress";
+import { computeProgress, nextOpenNode, nextOpenPath } from "../lib/progress";
+import { NextUpCard } from "./NextUpCard";
 import {
   detachAtPath,
   insertAtPath,
@@ -101,6 +102,7 @@ function subscribeView(onChange: () => void): () => void {
   };
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: an "Up next" card with the milestone and a Mark done button sits above the list, so the next step is one tap away; the sticky bar shows only the subject and progress.
 export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   const router = useRouter();
   const roadmapId = initialRoadmap.id;
@@ -176,7 +178,7 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
   }, [focus]);
 
   const progress = useMemo(() => computeProgress(roadmap), [roadmap]);
-  const nextTitle = useMemo(() => nextOpenTitle(roadmap), [roadmap]);
+  const next = useMemo(() => nextOpenNode(roadmap), [roadmap]);
   // The master subject the roadmap was made under (or the active one, for older roadmaps).
   const masterSubjectName = useMemo(() => {
     const id = roadmap.masterSubjectId ?? activeId;
@@ -586,16 +588,16 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
         </CardContent>
       </Card>
 
+      {/* The next step, with its milestone and the one action that moves the path forward. */}
+      <NextUpCard
+        next={next}
+        total={progress.total}
+        onMarkDone={next ? () => ops.toggle(next.path) : undefined}
+        onShow={continueNext}
+      />
+
       <div className="sticky top-[var(--navbar-height,4rem)] z-20 rounded-lg border border-border bg-background/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <p className="mb-1 truncate text-xs font-medium">
-          {roadmap.subject}
-          {progress.total > 0 && (
-            <span className="font-normal text-muted-foreground">
-              {" · "}
-              {nextTitle ? `Next: ${nextTitle}` : "All points done"}
-            </span>
-          )}
-        </p>
+        <p className="mb-1 truncate text-xs font-medium">{roadmap.subject}</p>
         <ProgressBar done={progress.done} total={progress.total} percent={progress.percent} />
       </div>
 
@@ -622,31 +624,22 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             <Network className="h-4 w-4" /> Mind map
           </Button>
         </div>
-        {/* Phones: a bar in the thumb zone, holding the save state and undo next to Continue. */}
-        <div className="md:flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:space-y-2 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-          <div className="flex max-h-[30dvh] flex-col gap-2 overflow-y-auto empty:hidden md:hidden">
-            {saveStatus}
-          </div>
-          {undoNotice && (
-            <div role="status" className="flex items-center justify-between gap-2 text-sm md:hidden">
-              <span className="min-w-0 truncate">Removed &ldquo;{undoNotice.label}&rdquo;.</span>
-              <Button type="button" variant="outline" className="h-11" onClick={undoRemoval}>
-                Undo
-              </Button>
+        {/* Phones: a bottom bar for save problems and undo. It appears only when there is something to show. */}
+        {(isSaving || saveFailed || undoNotice) && (
+          <div className="md:flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:space-y-2 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+            <div className="flex max-h-[30dvh] flex-col gap-2 overflow-y-auto empty:hidden md:hidden">
+              {saveStatus}
             </div>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            className="h-11 sm:h-11 gap-2 max-md:w-full md:h-9"
-            disabled={!nextTitle}
-            onClick={continueNext}
-            aria-label={nextTitle ? `Continue at ${nextTitle}` : "Continue (all points done)"}
-          >
-            Continue
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Button>
-        </div>
+            {undoNotice && (
+              <div role="status" className="flex items-center justify-between gap-2 text-sm md:hidden">
+                <span className="min-w-0 truncate">Removed &ldquo;{undoNotice.label}&rdquo;.</span>
+                <Button type="button" variant="outline" className="h-11" onClick={undoRemoval}>
+                  Undo
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {undoNotice && (
@@ -672,11 +665,10 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
           </div>
 
           {roadmap.main_topics.length === 0 ? (
-            <EmptyResult
-              icon={MapPinned}
-              title="No main points yet"
-              description="Add a main point manually, or restart with AI-generated points from the create flow."
-            />
+            <EmptyState icon={MapPinned} title="No main points yet">
+              Add a main point above, for example <span className="font-medium text-foreground">“Design basics”</span>. Then
+              open it to add subpoints, or let AI suggest them.
+            </EmptyState>
           ) : (
             <ol className="space-y-2 sm:space-y-3">
               {roadmap.main_topics.map((point, index) => (
@@ -704,11 +696,9 @@ export function RoadmapDetailPage({ initialRoadmap }: RoadmapDetailPageProps) {
             submitLabel="Add main point"
             onSubmit={addMainPoint}
           />
-          <EmptyResult
-            icon={MapPinned}
-            title="No main points yet"
-            description="Add a main point to start the map."
-          />
+          <EmptyState icon={MapPinned} title="No main points yet">
+            Add a main point to start the map, for example <span className="font-medium text-foreground">“Design basics”</span>.
+          </EmptyState>
         </>
       ) : (
         <RoadmapMindMap

@@ -50,6 +50,16 @@ test.describe("/communicate/everyday-talk", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the empty conversation shows an example, and the start hint names what is still missing", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/communicate/everyday-talk");
+    await expect(page.getByText("Example, not from the AI:")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("To start, add what it is about and your opening words.")).toBeVisible();
+    await page.getByLabel("Your opening words").fill("Hi");
+    await expect(page.getByText("To start, add what it is about.")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("the practise-holding-a-no option can be ticked and unticked", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/communicate/everyday-talk");

@@ -30,7 +30,8 @@ test.describe("/learn/topic-suggestions", () => {
     // Either the empty state or a populated list must appear; the seeded account decides which.
     await expect(empty.or(list)).toBeVisible();
     if (await empty.isVisible()) {
-      await expect(page.getByText("Type a subject above, such as", { exact: false })).toBeVisible();
+      await expect(page.getByText("Suggest topics above, then tap Add", { exact: false })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Cybersecurity", exact: true })).toBeVisible();
     }
   });
 
@@ -57,8 +58,10 @@ test.describe("/learn/topic-suggestions", () => {
   test("the Break down a topic tab opens and its suggest button is off until there is input", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/learn/topic-suggestions");
+    // Wait for hydration so the tab click is handled by the client router.
+    await page.waitForLoadState("networkidle");
     await page.getByRole("tab", { name: "Break down a topic" }).click();
-    await expect(page.getByRole("heading", { name: "Break down a topic", level: 1 })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Break down a topic" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByLabel("Topic to break down (optional)")).toBeVisible();
     await page.getByRole("button", { name: "More options" }).click();
     await expect(page.getByLabel("What you know so far (optional)")).toBeVisible();

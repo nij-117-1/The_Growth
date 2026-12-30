@@ -58,6 +58,19 @@ test("an empty reading is allowed, a missing tip is not", () => {
   assert.equal(SituationSchema.safeParse(withoutTip).success, false);
 });
 
+test("a reply may carry an answer to say back, and old sets without one still load", () => {
+  const withAnswer = { ...valid(), replies: [{ ...line("Bitte?"), answer: line("Ein Kaffee, bitte.", "A coffee, please.") }, ...lines("r", 3)] };
+  const parsed = SituationSchema.safeParse(withAnswer);
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.success && parsed.data.replies[0].answer?.meaning, "A coffee, please.");
+  assert.equal(SituationSchema.safeParse(valid()).success, true);
+});
+
+test("an answer with empty text is rejected", () => {
+  const data = { ...valid(), replies: [{ ...line("Bitte?"), answer: line("  ") }, ...lines("r", 3)] };
+  assert.equal(SituationSchema.safeParse(data).success, false);
+});
+
 test("values are trimmed before the length check", () => {
   const data = { ...valid(), tip: "  Bow.  " };
   const parsed = SituationSchema.parse(data);

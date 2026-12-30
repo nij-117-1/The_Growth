@@ -1,4 +1,8 @@
 // src/features/learning/key-points/components/KeyPointsPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: after the map is made, the points still to learn
+// come first with a "Next up" pointer and a progress bar, ticked points fold into one group at the bottom, the empty
+// state offers example topics that fill the form in one tap, and the tick button keeps one fixed label.
+// Still the same two-pass flow, form and saved sessions. Only the explanation is generated on request.
 /**
  * Key Points tool page. Two passes: first the summary and the main point of
  * each concept (fast), then detail for only the concepts the learner expands.
@@ -7,6 +11,7 @@
 "use client";
 
 import { useState } from "react";
+import { Wand2 } from "lucide-react";
 import type { z } from "zod";
 import { AtoZRequestSchema } from "@/features/learning/explainer/types";
 import type { KeyPointsState } from "../types";
@@ -17,7 +22,8 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { InputField, CustomSelectField } from "@/features/learning/explainer/components/fields";
 import { KeyPointsResult } from "./KeyPointsResult";
 import { expertiseLevelOptions, roadmapStyleOptions } from "@/features/learning/explainer/lib/options";
@@ -30,6 +36,9 @@ type KeyPointsFormValues = z.infer<typeof AtoZRequestSchema>;
 export const KEY_POINTS_TOOL_ID = "learning.key-points";
 
 const STORAGE_KEY = "learning.explainer.atozpointer.v1";
+
+/** Starting topics for the empty state. Tapping one only fills the form, so no model call happens yet. */
+const EXAMPLE_TOPICS = ["UI vs UX differences", "Photosynthesis basics", "How vaccines work"];
 
 const DEFAULTS: KeyPointsFormValues = {
   topic: "UI vs UX differences",
@@ -189,6 +198,26 @@ export function KeyPointsPage() {
             submitPendingLabel="Mapping…"
             note="AI-generated. Your topic and settings are sent to an AI model."
           />
+          {!state && (
+            <div className="space-y-2 pt-1">
+              <p className="text-xs font-medium text-muted-foreground">Or start with one of these</p>
+              <div className="flex flex-wrap gap-2">
+                {EXAMPLE_TOPICS.map((example) => (
+                  <Button
+                    key={example}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={working}
+                    onClick={() => persisted.form.setValue("topic", example, { shouldDirty: true, shouldValidate: true })}
+                    className="min-h-11 md:min-h-8"
+                  >
+                    {example}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </form>
       }
       result={
@@ -204,10 +233,15 @@ export function KeyPointsPage() {
             onRegenerate={() => void persisted.form.handleSubmit(onGenerate)()}
           />
         ) : (
-          <EmptyResult
-            title="No roadmap yet"
-            description='Fill in the form to see the main points of your topic. For example, "UI vs UX differences" gives a summary and a list of points you can open one by one.'
-          />
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col items-center gap-3 py-8 text-center sm:py-12">
+              <Wand2 className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+              <p className="text-sm font-medium">No main points yet</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                Enter a topic and choose Show main points. You get a short summary and a list you can work through one point at a time.
+              </p>
+            </CardContent>
+          </Card>
         )
       }
     />

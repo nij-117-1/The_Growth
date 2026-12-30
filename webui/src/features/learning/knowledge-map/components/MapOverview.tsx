@@ -62,11 +62,15 @@ export function MapOverview({ root, busy, notice, locked, onSelect, onSynthesise
         <p className="text-sm">
           {stats.yours} of {stats.total} points are yours. {stats.toExplore} still to explore.
         </p>
+        <div role="img" aria-label={`${stats.yours} of ${stats.total} points are yours`} className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.total ? Math.round((stats.yours / stats.total) * 100) : 0}%` }} />
+        </div>
         <p className="text-xs text-muted-foreground">
           Select a point to ask the tutor, break it into subpoints, or take notes. Dashed points were suggested or imported.
         </p>
       </div>
-      {root.subtopics.length === 0 && (
+      {/* A blank map shows its own start card in the page, so the button appears here only when the root already has notes. */}
+      {root.subtopics.length === 0 && root.notes.trim() !== "" && (
         <Button type="button" className="h-11 sm:h-11 w-full gap-2 md:h-9" onClick={() => onSelect(root.id)}>
           <Sparkles className="size-4" aria-hidden /> Write what you know
         </Button>

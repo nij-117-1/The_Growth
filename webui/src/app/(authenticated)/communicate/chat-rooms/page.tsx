@@ -21,7 +21,6 @@ export default async function ChatRoomsPage() {
   return (
     <div className="space-y-4">
       <SetPageTitle title="Chat rooms" />
-      <h1 className="text-xl font-semibold">Chat rooms</h1>
       <RoomsList rooms={items} />
     </div>
   );

@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Dices, Sparkles } from "lucide-react";
+import { ChevronDown, Dices, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -110,45 +110,66 @@ export function SceneForm(props: SceneFormProps) {
           </Button>
         </div>
 
-        <form
-          className="space-y-2 border-t border-border pt-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!disabled) props.onGenerate(hint.trim());
-          }}
-        >
-          <InputField
-            className="h-11 md:h-8"
-            label="Or describe your own (optional)"
-            htmlFor="scenario_hint"
-            placeholder="e.g. returning a broken kettle"
-            hint="Sent to the AI model, which writes the scene. Empty gives a new one."
-            maxLength={HINT_MAX}
-            value={hint}
-            onChange={(event) => props.onHintChange(event.target.value)}
-            disabled={disabled}
-          />
-          <Button type="submit" variant="outline" className="h-11 w-full md:h-8" disabled={disabled}>
-            <Sparkles aria-hidden="true" />
-            {props.generating ? "Writing the scene…" : "Create scene with AI"}
-          </Button>
-        </form>
+        <details className="group border-t border-border pt-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 [&::-webkit-details-marker]:hidden">
+            Describe your own with AI
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+          </summary>
+          <form
+            className="space-y-2 pt-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!disabled) props.onGenerate(hint.trim());
+            }}
+          >
+            <InputField
+              className="h-11 md:h-8"
+              label="Or describe your own (optional)"
+              htmlFor="scenario_hint"
+              placeholder="e.g. returning a broken kettle"
+              hint="Sent to the AI model, which writes the scene. Empty gives a new one."
+              maxLength={HINT_MAX}
+              value={hint}
+              onChange={(event) => props.onHintChange(event.target.value)}
+              disabled={disabled}
+            />
+            <Button type="submit" variant="outline" className="h-11 w-full md:h-8" disabled={disabled}>
+              <Sparkles aria-hidden="true" />
+              {props.generating ? "Writing the scene…" : "Create scene with AI"}
+            </Button>
+          </form>
+        </details>
         {props.status && !props.error && (
           <p role="status" className="text-xs text-muted-foreground">{props.status}</p>
         )}
         {props.error && <p role="alert" className="text-xs text-destructive">{props.error}</p>}
       </div>
 
-      <TextareaField
-        label="Who you are talking to"
-        htmlFor="system_prompt"
-        placeholder="e.g. You are a grumpy Parisian waiter."
-        hint="Edit freely. Sent to the AI with every line; changes apply from your next one."
-        maxLength={PERSONA_MAX}
-        value={props.persona}
-        onChange={(event) => props.onPersonaChange(event.target.value)}
-        disabled={disabled}
-      />
+      <details className="group rounded-lg border border-border bg-card p-3" open={!props.persona.trim() || undefined}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 space-y-0.5">
+            <span className="block">Character</span>
+            {props.persona.trim() && (
+              <span dir="auto" className="block truncate text-xs font-normal text-muted-foreground group-open:hidden">
+                {props.persona.trim()}
+              </span>
+            )}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+        </summary>
+        <div className="pt-2">
+          <TextareaField
+            label="Who you are talking to"
+            htmlFor="system_prompt"
+            placeholder="e.g. You are a grumpy Parisian waiter."
+            hint="Edit freely. Sent to the AI with every line; changes apply from your next one."
+            maxLength={PERSONA_MAX}
+            value={props.persona}
+            onChange={(event) => props.onPersonaChange(event.target.value)}
+            disabled={disabled}
+          />
+        </div>
+      </details>
       <div className="space-y-1.5">
         <Label htmlFor="level" className="text-sm font-medium">Your level</Label>
         <Select value={props.level} onValueChange={(value) => props.onLevelChange(value as CefrLevel)} disabled={disabled}>

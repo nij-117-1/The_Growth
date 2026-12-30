@@ -14,6 +14,11 @@ export type Level = (typeof LEVELS)[number];
 export const HOURS_OPTIONS = ["2 to 3", "5", "10 or more"] as const;
 export type HoursOption = (typeof HOURS_OPTIONS)[number];
 
+/** The words shown for a stored hours value. The stored value itself does not change. */
+export function hoursLabel(hours: HoursOption): string {
+  return `${hours} hours`;
+}
+
 /** The plan's sections. The ids are stable: revisions and diffs match sections by id. */
 export const PLAN_SECTIONS = [
   { id: "top_practice", title: "What the top 1% do here" },

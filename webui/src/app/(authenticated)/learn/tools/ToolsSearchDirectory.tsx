@@ -1,5 +1,9 @@
 "use client";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the goal picks and search come first and
+// the full directory is compact two-column rows (no big cards, no second pill row of group jumps); the
+// search field keeps a visible label on phones; the finder states which subject the tools will use (page.tsx).
+
 /**
  * Finder for the Learning tools hub. Pick a goal to see the few tools that serve it, or search by
  * name, description, or everyday words (see tool-goals.ts). With neither, the full grouped
@@ -13,20 +17,14 @@ import Link from "next/link";
 import { ArrowRight, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ToolsDirectory } from "@/features/learning/components/ToolsDirectory";
 import { learningSections } from "@/features/learning/lib/learning-sections";
-import type { LearningTool } from "@/features/learning/lib/learning-tools";
-import type { ToolSection } from "@/features/learning/lib/tool-section";
 import { TOOL_GOALS, TOOL_KEYWORDS } from "@/features/learning/lib/tool-goals";
 import { tutorChatTools } from "@/features/learning/lib/tutor-chat-tools";
 import { cn } from "@/lib/utils";
+import { ToolDirectory } from "./ToolDirectory";
+import { countTools, filterSections, searchTerms } from "./tool-search";
 
 const allTools = learningSections.flatMap((section) => section.tools);
-
-function matchesAllTerms(tool: LearningTool, terms: string[]): boolean {
-  const haystack = `${tool.title} ${tool.description} ${TOOL_KEYWORDS[tool.href] ?? ""}`.toLowerCase();
-  return terms.every((term) => haystack.includes(term));
-}
 
 export function ToolsSearchDirectory() {
   const [query, setQuery] = useState("");
@@ -35,22 +33,10 @@ export function ToolsSearchDirectory() {
   const goalsId = useId();
   const trimmed = query.trim();
 
-  const terms = useMemo(
-    () => trimmed.toLowerCase().split(/\s+/).filter(Boolean),
-    [trimmed]
-  );
+  const terms = useMemo(() => searchTerms(trimmed), [trimmed]);
+  const sections = useMemo(() => filterSections(learningSections, terms, TOOL_KEYWORDS), [terms]);
 
-  const sections = useMemo<ToolSection[]>(() => {
-    if (terms.length === 0) return learningSections;
-    return learningSections
-      .map((section) => ({
-        ...section,
-        tools: section.tools.filter((tool) => matchesAllTerms(tool, terms)),
-      }))
-      .filter((section) => section.tools.length > 0);
-  }, [terms]);
-
-  const matchCount = sections.reduce((total, section) => total + section.tools.length, 0);
+  const matchCount = countTools(sections);
   const searching = terms.length > 0;
   // Typing wins over a chosen goal, so search always covers every tool.
   const goal = searching ? undefined : TOOL_GOALS.find((entry) => entry.id === goalId);
@@ -87,7 +73,7 @@ export function ToolsSearchDirectory() {
       </section>
 
       <div className="space-y-2 max-md:sticky max-md:top-(--navbar-height) max-md:z-30 max-md:order-first max-md:-mx-4 max-md:bg-background max-md:px-4 max-md:py-2">
-        <label htmlFor={inputId} className="text-sm font-medium max-md:sr-only">
+        <label htmlFor={inputId} className="text-sm font-medium">
           Or search tools
         </label>
         <div className="relative max-w-xl">
@@ -110,7 +96,7 @@ export function ToolsSearchDirectory() {
               type="button"
               aria-label="Clear search"
               onClick={() => setQuery("")}
-              className="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-8 md:right-1"
+              className="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:right-1 md:size-8"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -167,7 +153,7 @@ export function ToolsSearchDirectory() {
           </Button>
         </div>
       ) : (
-        <ToolsDirectory sections={sections} compactOnPhone />
+        <ToolDirectory sections={sections} />
       )}
     </div>
   );

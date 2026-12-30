@@ -13,6 +13,8 @@ export const ContextSettingSchema = z.enum(contextSettings);
 export const complexityLevels = ["beginner", "intermediate", "advanced", "native-level"] as const;
 export const ComplexityLevelSchema = z.enum(complexityLevels);
 
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export const SentenceFormSchema = z.object({
   target_language: z.string().trim().min(1, "Target language is required").max(100),
   native_language: z.string().trim().min(1, "Native language is required").max(100).default("English"),
@@ -23,9 +25,17 @@ export type SentenceFormValues = z.infer<typeof SentenceFormSchema>;
 
 /** What the server action receives: the form plus the learner's own calendar date. */
 export const SentenceRunSchema = SentenceFormSchema.extend({
-  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  today: z.string().regex(DATE_PATTERN).optional(),
 });
 export type SentenceRunValues = z.infer<typeof SentenceRunSchema>;
+
+/** Marks one stored sentence as said from memory. `date` and `target_sentence` find it. */
+export const PractiseRunSchema = z.object({
+  date: z.string().regex(DATE_PATTERN),
+  target_sentence: z.string().trim().min(1).max(1000),
+  today: z.string().regex(DATE_PATTERN).optional(),
+});
+export type PractiseRunValues = z.infer<typeof PractiseRunSchema>;
 
 const VariationSchema = z.union([
   z.string().transform((sentence) => ({ sentence, meaning: "" })),
@@ -46,6 +56,8 @@ export const SentenceResponseSchema = z.object({
   grammatical_highlight: z.string().default(""),
   cultural_context: z.string().default(""),
   substitution_options: z.array(VariationSchema).default([]),
+  /** The day (YYYY-MM-DD) the learner said this sentence from memory and marked it. Empty if not yet. */
+  practised_on: z.string().default(""),
 });
 export type SentenceResponse = z.output<typeof SentenceResponseSchema>;
 

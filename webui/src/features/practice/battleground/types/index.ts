@@ -160,6 +160,9 @@ export const BattleDebriefRequestSchema = z.object({
 });
 export type BattleDebriefRequest = z.infer<typeof BattleDebriefRequestSchema>;
 
+/** How well the player expected a move to do, chosen before committing it. */
+export type BattleCall = "low" | "even" | "high";
+
 /** One finished round, kept for the history list. */
 export interface BattleRoundRecord {
   round: number;
@@ -168,6 +171,8 @@ export interface BattleRoundRecord {
   score: number;
   /** Stored from v3 on, so the report can include the critique. Older records may lack it. */
   feedback?: string;
+  /** The player's own call on the move. Optional; it is never sent to the model. */
+  call?: BattleCall;
 }
 
 /** Result of a server call: either the data, or a message the user can read. */
@@ -183,6 +188,8 @@ export interface BattleArchiveEntry {
   averageScore: number | null;
   outcome: string;
   endedAt: string;
+  /** First thing to practise, taken from the after-action review. */
+  drill?: string;
 }
 
 /** Client-side state for one battle. Saved in local storage between visits. */
@@ -206,6 +213,8 @@ export interface BattlegroundSession {
   isActive: boolean;
   terminationReason: string;
   draft: string;
+  /** The call chosen for the move being written. */
+  call?: BattleCall;
   /** After-action review as Markdown. Optional: older saved battles do not have it. */
   debrief?: string;
 }

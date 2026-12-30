@@ -40,12 +40,14 @@ test.describe("/create/studio/chord-player", () => {
   test("an unknown chord is reported as skipped", async ({ page }) => {
     await page.goto("/create/studio/chord-player");
     await page.getByLabel("Chords, separated by spaces").fill("C Xq");
-    await expect(page.getByRole("status")).toContainText("Skipped: Xq");
-    await expect(page.getByRole("status")).toContainText("Try names like C, Am, G7 or Dm7");
+    const skipped = page.getByRole("status").filter({ hasText: "Skipped" });
+    await expect(skipped).toContainText("Skipped: Xq");
+    await expect(skipped).toContainText("Try names like C, Am, G7 or Dm7");
   });
 
   test("Play switches to Stop and back", async ({ page }) => {
     await page.goto("/create/studio/chord-player");
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Play", exact: true }).click();
     await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Stop", exact: true }).click();
@@ -63,5 +65,32 @@ test.describe("/create/studio/chord-player", () => {
     await page.goto("/create/studio/chord-player");
     await page.getByRole("navigation", { name: "Back" }).getByRole("link", { name: "← Music" }).click();
     await expect(page).toHaveURL(/\/create\/studio\/music/);
+  });
+
+  test("an empty line offers examples, and Put back restores a cleared line", async ({ page }) => {
+    await page.goto("/create/studio/chord-player");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Clear" }).click();
+    await expect(page.getByText("Nothing to play yet.")).toBeVisible();
+    await page.getByRole("button", { name: /^Jazz:/ }).click();
+    await expect(page.getByLabel("Chords, separated by spaces")).toHaveValue("Dm7 G7 Cmaj7");
+    await page.getByRole("button", { name: "Clear" }).click();
+    await page.getByRole("button", { name: "Put back" }).click();
+    await expect(page.getByLabel("Chords, separated by spaces")).toHaveValue("Dm7 G7 Cmaj7");
+  });
+
+  test("tapping a chord block lights it while it sounds", async ({ page }) => {
+    await page.goto("/create/studio/chord-player");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Hear Am" }).click();
+    await expect(page.getByRole("button", { name: "Hear Am" })).toHaveAttribute("aria-current", "step");
+  });
+
+  test("Repeat can be switched on and off", async ({ page }) => {
+    await page.goto("/create/studio/chord-player");
+    const repeat = page.getByRole("checkbox", { name: "Repeat" });
+    await expect(repeat).not.toBeChecked();
+    await repeat.check();
+    await expect(repeat).toBeChecked();
   });
 });

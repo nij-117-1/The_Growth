@@ -87,4 +87,25 @@ test.describe("/think/maths", () => {
     await question.getByRole("button", { name: "Stop without saving" }).click();
     await expect(page.getByRole("button", { name: "Find my starting point" })).toBeVisible();
   });
+
+  test("a paused round is still there after a reload", async ({ page }) => {
+    await page.goto("/think/maths");
+    await page.getByRole("button", { name: /Multiplying/ }).click();
+    const question = page.getByRole("region", { name: "Question" });
+    await question.getByLabel(/Your answer/).fill("42");
+    await question.getByRole("button", { name: "Pause, finish later" }).click();
+    await page.reload();
+    await page.getByRole("button", { name: "Resume" }).click();
+    await expect(question.getByLabel(/Your answer/)).toHaveValue("42");
+    await question.getByRole("button", { name: "Stop without saving" }).click();
+    await expect(page.getByRole("button", { name: "Resume" })).toHaveCount(0);
+  });
+
+  test("the first step can be shown before answering", async ({ page }) => {
+    await page.goto("/think/maths");
+    await page.getByRole("button", { name: /Dividing/ }).click();
+    const question = page.getByRole("region", { name: "Question" });
+    await question.getByRole("button", { name: "Show me the first step" }).click();
+    await expect(question.getByText("First step:")).toBeVisible();
+  });
 });

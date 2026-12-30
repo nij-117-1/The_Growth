@@ -15,6 +15,7 @@ import {
   CoachFormSchema,
   HOURS_OPTIONS,
   LEVELS,
+  hoursLabel,
   type CoachForm,
   type HoursOption,
   type Level,
@@ -167,7 +168,7 @@ export function StartForm({ initial, submitLabel, busyLabel, onSubmit, onCancel 
                 onClick={() => set("hours_per_week", hours)}
                 className={chipClass(values.hours_per_week === hours)}
               >
-                {hours}
+                {hoursLabel(hours)}
               </button>
             ))}
           </div>

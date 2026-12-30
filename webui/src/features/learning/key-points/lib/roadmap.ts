@@ -13,6 +13,30 @@ export function isRoadmapState(value: unknown): value is KeyPointsState {
   );
 }
 
+/** How far the learner has got through the map. `nextIndex` is the first point not yet understood. */
+export interface RoadmapProgress {
+  understood: number;
+  total: number;
+  nextIndex: number | null;
+}
+
+export function roadmapProgress(points: { understood?: boolean }[]): RoadmapProgress {
+  const nextIndex = points.findIndex((point) => !point.understood);
+  return {
+    understood: points.filter((point) => point.understood).length,
+    total: points.length,
+    nextIndex: nextIndex === -1 ? null : nextIndex,
+  };
+}
+
+/** Point indexes split into those still to learn and those ticked, each kept in roadmap order. */
+export function splitByUnderstood(points: { understood?: boolean }[]): { open: number[]; done: number[] } {
+  const open: number[] = [];
+  const done: number[] = [];
+  points.forEach((point, index) => (point.understood ? done : open).push(index));
+  return { open, done };
+}
+
 /** Plain-text copy of the roadmap, including any details the learner has opened. */
 export function roadmapToMarkdown(state: KeyPointsState): string {
   const points = state.knowledge_roadmap

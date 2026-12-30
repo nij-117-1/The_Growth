@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { AppHub, type HubLink } from "@/features/gym/components/AppHub";
-import { TrainerList } from "@/features/gym/think/components/TrainerList";
+import { exercisesFor } from "@/features/gym/catalog";
+import { readPracticeLog } from "@/features/gym/practice/lib/store";
+import { ThinkHub, type ToolLink } from "@/features/gym/think/components/ThinkHub";
+import { setDays } from "@/features/gym/think/lib/hub";
 import { readProgress } from "@/features/gym/think/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -8,7 +10,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 export const metadata: Metadata = { title: "Think | Mind Gym" };
 
 const MORE = "More practice tools";
-const EXTRAS: HubLink[] = [
+const EXTRAS: ToolLink[] = [
   { title: "Maths", blurb: "Learn topic by topic, with a short starting check.", href: "/think/maths", group: "Learn and apply" },
   { title: "Focus session", blurb: "One task, a timer, and a short look back.", href: "/think/focus-session", group: "Learn and apply" },
   { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/personal/decisions", group: "Learn and apply" },
@@ -26,13 +28,22 @@ const EXTRAS: HubLink[] = [
 
 export default async function ThinkPage() {
   const { username } = await validateIdentity();
-  const progress = await readProgress(username);
+  const [progress, log] = await Promise.all([
+    readProgress(username),
+    // The practice strip is extra: a log that cannot be read must not take the page down.
+    readPracticeLog(username).catch(() => null),
+  ]);
+  const exercises: ToolLink[] = exercisesFor("think").map((e) => ({
+    title: e.title,
+    blurb: e.blurb,
+    href: `/gym/x/${e.id}`,
+    group: e.group ?? "",
+    minutes: e.minutes,
+  }));
   return (
     <>
       <SetPageTitle title="" />
-      <AppHub app="think" extras={EXTRAS}>
-        <TrainerList progress={progress} />
-      </AppHub>
+      <ThinkHub progress={progress} days={log && setDays(log, new Date())} tools={[...exercises, ...EXTRAS]} />
     </>
   );
 }

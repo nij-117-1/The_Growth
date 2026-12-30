@@ -16,26 +16,22 @@ interface MapsHubPageProps {
   trees: SkillArchitectTreeSummary[];
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the page uses the shared titled tab header
+// (title and the active tab's description on the left, switcher on the right) instead of a sticky tab
+// bar, which covered the description on desktop. Map cards show progress (yours and to explore), and
+// the empty state shows a worked example with three steps.
 export function MapsHubPage({ maps, trees }: MapsHubPageProps) {
   return (
-    <div className="space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Maps &amp; Skills</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Grow a knowledge map from what you know, or break a domain into a skill tree.
-        </p>
-      </header>
-      <ToolTabsHub
+    <ToolTabsHub
       basePath="/learn/knowledge-map"
+      title="Maps & Skills"
       tabs={[
         {
           value: "maps",
           label: "Knowledge Maps",
+          description: "See what you already know about a topic, and where it runs out. Write it in your own words and the map grows from it.",
           content: (
-            <div className="mx-auto w-full max-w-5xl space-y-4">
-              <p className="text-sm text-muted-foreground">
-                See what you already know about a topic, and where it runs out. Write it in your own words and the map grows from it.
-              </p>
+            <div className="mx-auto w-full max-w-5xl">
               <KnowledgeMapListPage initialMaps={maps} />
             </div>
           ),
@@ -43,6 +39,7 @@ export function MapsHubPage({ maps, trees }: MapsHubPageProps) {
         {
           value: "skills",
           label: "Skill Trees",
+          description: "Break a domain into a level-by-level progression of root skills.",
           content: (
             <div className="mx-auto w-full max-w-5xl">
               <SkillTreeListPage initialTrees={trees} />
@@ -50,7 +47,6 @@ export function MapsHubPage({ maps, trees }: MapsHubPageProps) {
           ),
         },
       ]}
-      />
-    </div>
+    />
   );
 }

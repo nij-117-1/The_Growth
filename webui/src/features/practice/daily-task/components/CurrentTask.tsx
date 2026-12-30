@@ -44,7 +44,7 @@ export function CurrentTask({ task, busy, onFinish }: Props) {
       </fieldset>
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className={buttonClass} disabled={busy || !feel} onClick={() => onFinish("done", feel, note)}>
+        <Button type="button" size="lg" className={buttonClass} disabled={busy || !feel} onClick={() => onFinish("done", feel, note)}>
           Done
         </Button>
         <Button type="button" variant="ghost" className={buttonClass} disabled={busy} onClick={() => onFinish("skipped", null, note)}>

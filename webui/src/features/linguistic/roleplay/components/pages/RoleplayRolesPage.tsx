@@ -20,11 +20,13 @@ import {
   listRoleplayRolesAction,
   updateRoleplayRoleAction,
 } from "../../actions/roles";
-import { freeName, HINT_MAX, PERSONA_MAX, ROLE_NAME_MAX, roleKey, roleLabel } from "../../lib/scene";
+import { characterFrom, freeName, goalFrom, HINT_MAX, PERSONA_MAX, ROLE_NAME_MAX, roleKey, roleLabel } from "../../lib/scene";
 import { RoleSaveSchema, type RoleRecord, type RoleSaveValues } from "../../types";
 
 const EMPTY_FORM: RoleSaveValues = { name: "", prompt: "" };
 const UNREACHABLE = "Could not reach the server. Please try again.";
+/** One-tap ideas for the empty list. Each one asks the AI to draft a persona; nothing is saved until the learner does. */
+const EXAMPLE_IDEAS = ["a strict job interviewer", "a chatty neighbour"] as const;
 
 type FieldErrors = Partial<Record<keyof RoleSaveValues, string>>;
 
@@ -88,12 +90,12 @@ export function RoleplayRolesPage() {
     }
   };
 
-  const generate = async () => {
+  const generate = async (wanted: string = idea) => {
     clearMessages();
     setView("form");
     setPending("generate");
     try {
-      const result = await generateRoleplayRoleAction({ idea: idea.trim() });
+      const result = await generateRoleplayRoleAction({ idea: wanted.trim() });
       if (!result.ok) return setActionError(result.error);
       const taken = (roles ?? []).map((role) => roleKey(role.name));
       setBeforeDraft(form);
@@ -243,6 +245,30 @@ export function RoleplayRolesPage() {
                 {pending === "generate" ? <Loader2 className="motion-safe:animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
                 {pending === "generate" ? "Writing…" : "Draft with AI"}
               </Button>
+              {roles?.length === 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-xs text-muted-foreground">Or try an example idea:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {EXAMPLE_IDEAS.map((example) => (
+                      <Button
+                        key={example}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-11 md:h-8"
+                        disabled={busy}
+                        onClick={() => {
+                          setIdea(example);
+                          void generate(example);
+                        }}
+                      >
+                        <Sparkles aria-hidden />
+                        Draft with AI: {example}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {beforeDraft && (beforeDraft.name || beforeDraft.prompt) && (
                 <Button
                   type="button"
@@ -349,11 +375,11 @@ export function RoleplayRolesPage() {
             ) : roles.length === 0 ? (
               <div className="space-y-2 py-6 text-center">
                 <p className="text-sm font-medium">No personas saved yet</p>
-                <p className="mx-auto max-w-sm text-sm text-muted-foreground md:mb-0">
-                  Try an idea such as “a strict job interviewer” or “a chatty neighbour” with Draft with AI, then save it.
+                <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+                  Pick an idea and the AI drafts a character you can edit. Nothing is saved until you save it.
                 </p>
-                <Button type="button" className="h-11 md:hidden" onClick={() => setView("form")}>
-                  Write a persona
+                <Button type="button" variant="ghost" className="h-11 md:hidden" onClick={() => setView("form")}>
+                  Write my own
                 </Button>
               </div>
             ) : (
@@ -365,7 +391,10 @@ export function RoleplayRolesPage() {
                     <li key={key} className="space-y-2 py-3 first:pt-0 last:pb-0">
                       <div className="min-w-0">
                         <p dir="auto" className="break-words text-sm font-medium">{label}</p>
-                        <p dir="auto" className="line-clamp-2 break-words text-sm text-muted-foreground">{role.prompt}</p>
+                        {goalFrom(role.prompt) && (
+                          <p dir="auto" className="break-words text-xs text-muted-foreground">Goal: {goalFrom(role.prompt)}</p>
+                        )}
+                        <p dir="auto" className="line-clamp-2 break-words text-sm text-muted-foreground">{characterFrom(role.prompt)}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button asChild size="sm" className="h-11 md:h-8">

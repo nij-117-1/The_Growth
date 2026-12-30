@@ -13,12 +13,12 @@ test.describe("/think/numbers", () => {
     await signIn(page, "e2e326");
   });
 
-  test("the page loads with its title, blurb, back link and start button", async ({ page }) => {
+  test("the page loads with its title, blurb, breadcrumb and start button", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/think/numbers");
     await expect(page.getByRole("heading", { level: 1, name: "Number Sense" })).toBeVisible();
     await expect(page.getByText("Mental maths and quick estimates.", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "← Think" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Think Drills" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Start 6 questions" })).toBeEnabled();
     await expectHealthy(page, problems);
   });

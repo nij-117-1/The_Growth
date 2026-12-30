@@ -6,20 +6,22 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ListChecks, Plus, Sparkles } from "lucide-react";
+import { Check, CircleCheck, ListChecks, Plus, Sparkles } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/features/common/components/states";
 import { cn } from "@/lib/utils";
 import { useLearningTaskList } from "../hooks/useLearningTaskList";
 import { sortTasks, TASK_TITLE_MAX, validateTaskTitle, type TaskSortMode } from "../lib/learning-tasks";
 import { LearningTaskRow } from "./LearningTaskRow";
 
 const SAVE_FAILED_TEXT = "Your last change wasn't saved. The list was reloaded.";
+const EXAMPLE_TASK = "Build a small REST API with FastAPI and a SQLite database.";
 
 const FILTERS: ReadonlyArray<{ value: "all" | "open" | "done"; label: string }> = [
   { value: "all", label: "All" },
@@ -34,6 +36,7 @@ interface EditDraft {
   saving: boolean;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one "Next up" task with a single Mark complete action sits above the add box; the all-done state points to generating the next set; the no-subject state is an empty state with a button to the Learn page; the empty list offers an example that fills the box without adding it.
 export function LearningTaskListPage() {
   const state = useLearningTaskList();
   const doneCount = state.tasks.filter((task) => task.done).length;
@@ -43,22 +46,37 @@ export function LearningTaskListPage() {
   const [newTitle, setNewTitle] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const addInputRef = useRef<HTMLInputElement>(null);
   const visibleTasks = sortTasks(
     state.tasks.filter((task) => (filter === "all" ? true : filter === "done" ? task.done : !task.done)),
     sort,
   );
   if (state.noSubject) {
     return (
-      <div className="w-full">
-        <p className="text-sm text-muted-foreground">
-          Choose a master subject on the{" "}
-          <Link href="/learn" className="font-medium underline underline-offset-4">Learn page</Link> first. Your tasks are saved under it.
-        </p>
-      </div>
+      <EmptyState
+        icon={ListChecks}
+        title="No master subject yet"
+        action={
+          <Link href="/learn" className={cn(buttonVariants({ size: "sm" }), "h-11 sm:h-11 md:h-8 max-md:h-11")}>
+            Go to the Learn page
+          </Link>
+        }
+      >
+        <p>Choose a master subject on the Learn page first. Your tasks are saved under it, so each subject keeps its own list.</p>
+      </EmptyState>
     );
   }
   const reorderOn = sort === "saved" && filter === "all";
   const editOrphaned = edit !== null && !state.tasks.some((task) => task.id === edit.id);
+  // The first task still open, in saved order: the one to do next.
+  const nextTask = state.tasks.find((task) => !task.done);
+  const allDone = state.tasks.length > 0 && !nextTask;
+
+  function fillExample() {
+    setNewTitle(EXAMPLE_TASK);
+    setAddError(null);
+    addInputRef.current?.focus();
+  }
 
   async function saveEdit() {
     if (!edit) return;
@@ -135,6 +153,36 @@ export function LearningTaskListPage() {
         </div>
       ) : null}
 
+      {nextTask && state.loaded && !state.error ? (
+        <section aria-labelledby="next-task-heading" className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h2 id="next-task-heading" className="text-xs font-semibold uppercase tracking-wide text-foreground">
+              Next up
+            </h2>
+            <p className="break-words text-sm font-semibold">{nextTask.title}</p>
+          </div>
+          <Button type="button" className="h-11 sm:h-11 md:h-8 max-md:h-11 max-md:w-full md:w-auto" onClick={() => void state.toggle(nextTask.id)}>
+            <Check />
+            Mark complete
+          </Button>
+        </section>
+      ) : null}
+      {allDone && state.loaded && !state.error ? (
+        <section aria-labelledby="all-done-heading" role="status" className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+          <CircleCheck className="size-5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h2 id="all-done-heading" className="text-sm font-semibold">
+              All {state.tasks.length} tasks done
+            </h2>
+            <p className="text-sm text-muted-foreground">Ready for the next set? Generate tasks toward your goal.</p>
+          </div>
+          <Link href="/learn/tasks/new" className={cn(buttonVariants({ size: "sm" }), "h-11 sm:h-11 md:h-8 max-md:h-11 max-md:w-full md:w-auto")}>
+            <Sparkles />
+            Generate the next set
+          </Link>
+        </section>
+      ) : null}
+
       {state.saveFailure ? (
         <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
           <div className="min-w-0 space-y-1">
@@ -188,6 +236,7 @@ export function LearningTaskListPage() {
         >
           <div className="flex gap-2">
             <Input
+              ref={addInputRef}
               aria-label="Add your own task"
               placeholder="Add your own task"
               value={newTitle}
@@ -222,8 +271,14 @@ export function LearningTaskListPage() {
             <div className="space-y-1">
               <h2 className="font-semibold">No tasks yet</h2>
               <p className="text-sm text-muted-foreground">
-                Generate a few tasks toward your goal and keep the ones you want, or type your own above. For example: "Build a small REST API with FastAPI and a SQLite database."
+                Generate a few tasks toward your goal and keep the ones you want, or type your own above.
               </p>
+            </div>
+            <div className="flex flex-col items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+              <p className="text-muted-foreground">Example: “{EXAMPLE_TASK}”</p>
+              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-11 md:h-7 max-md:h-11" onClick={fillExample}>
+                Use this example
+              </Button>
             </div>
             {generateLink}
           </CardContent>

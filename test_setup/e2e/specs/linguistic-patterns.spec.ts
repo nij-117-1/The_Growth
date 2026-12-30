@@ -80,6 +80,16 @@ test.describe("/linguistic/patterns", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the starter topics are shown and stay disabled until a pair is chosen", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto(ROUTE);
+    await expect(page.getByText("Or start with a common one")).toBeVisible({ timeout: 20_000 });
+    for (const label of ["Ask for something", "Say what I like", "Ask where something is", "Ask for the bill", "Say sorry or thank you"]) {
+      await expect(page.getByRole("button", { name: label, exact: true })).toBeDisabled();
+    }
+    await expectHealthy(page, problems);
+  });
+
   test("a fake topic can be typed into the optional field", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
@@ -146,6 +156,8 @@ test.describe("/linguistic/patterns", () => {
     }
     await expect(page.getByRole("status").filter({ hasText: "Drill finished: 3 of 3 right." })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole("button", { name: "Drill again" })).toBeVisible();
+    // Not clicked: Next pattern asks an AI model. No language pair is chosen for this account, so it is disabled.
+    await expect(page.getByRole("button", { name: "Next pattern" })).toBeDisabled();
     await expectHealthy(page, problems);
   });
 

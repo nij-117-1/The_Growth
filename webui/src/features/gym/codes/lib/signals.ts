@@ -4,7 +4,7 @@
  */
 import { createRng, type Rng } from "../../think/lib/rng";
 import { readyScene } from "./cases";
-import { encrypt, LINES, solutionSteps, type Cipher, type CodeKind, type Level } from "./ciphers";
+import { CODE_KINDS, encrypt, LINES, solutionSteps, type Cipher, type CodeKind, type Level } from "./ciphers";
 
 export const SET_SIZE = 8;
 
@@ -34,11 +34,13 @@ export interface Signal {
   coded: boolean;
   /** Why it is coded or clean, shown after marking. */
   why: string[];
+  /** The code used, when coded. */
+  kind?: CodeKind;
 }
 
 function codedSignal(rng: Rng, kind: CodeKind): Signal {
   const cipher: Cipher = { kind, plaintext: readyScene(kind, rng.int(0, 999)).message, shift: kind === "caesar" ? rng.int(1, 25) : 0 };
-  return { text: encrypt(cipher), coded: true, why: solutionSteps(cipher) };
+  return { text: encrypt(cipher), coded: true, why: solutionSteps(cipher), kind };
 }
 
 /** A report with the same routine lines a first-letter message uses, in an order that spells nothing. */
@@ -54,7 +56,8 @@ export function buildSet(seed: number, level: Level): Signal[] {
   const signals: Signal[] = [];
   const add = (make: () => Signal) => {
     let next = make();
-    while (signals.some((s) => s.text === next.text)) next = make();
+    // No repeated text, and no hidden message twice: solving one would give the other away.
+    while (signals.some((s) => s.text === next.text || (next.kind && s.why.at(-1) === next.why.at(-1)))) next = make();
     signals.push(next);
   };
   const kinds = rng.shuffle(SIGNAL_KINDS[level]);
@@ -84,30 +87,84 @@ export function score(signals: readonly Signal[], flagged: readonly boolean[]): 
   return total;
 }
 
+export interface SetDetail {
+  level: Level;
+  /** For each code that appeared: how many messages, and how many were flagged. */
+  kinds: Partial<Record<CodeKind, { seen: number; caught: number }>>;
+}
+
+export function setDetail(signals: readonly Signal[], flagged: readonly boolean[], level: Level): SetDetail {
+  const kinds: SetDetail["kinds"] = {};
+  signals.forEach(({ kind }, i) => {
+    if (!kind) return;
+    const before = kinds[kind] ?? { seen: 0, caught: 0 };
+    kinds[kind] = { seen: before.seen + 1, caught: before.caught + (flagged[i] ? 1 : 0) };
+  });
+  return { level, kinds };
+}
+
+export interface RecentSet {
+  level: Level;
+  right: number;
+  total: number;
+}
+
 export interface SignalRecord extends Score {
   /** Sets already counted, newest last. */
   done: string[];
+  /** The latest sets, newest last. Absent in records saved before this was kept. */
+  recent?: RecentSet[];
+  kinds?: SetDetail["kinds"];
 }
+
+export const RECENT_SETS = 12;
 
 export function normalizeRecord(value: unknown): SignalRecord {
   const raw = (value && typeof value === "object" ? value : {}) as Partial<SignalRecord>;
   const count = (n: unknown) => (typeof n === "number" && n > 0 ? Math.floor(n) : 0);
-  return {
+  const record: SignalRecord = {
     hits: count(raw.hits),
     misses: count(raw.misses),
     falseAlarms: count(raw.falseAlarms),
     cleared: count(raw.cleared),
     done: Array.isArray(raw.done) ? raw.done.filter((id) => typeof id === "string").slice(-200) : [],
   };
+  const recent = (Array.isArray(raw.recent) ? raw.recent : [])
+    .filter((set) => set && [1, 2, 3].includes(set.level) && count(set.total) > 0)
+    .map((set) => ({ level: set.level, right: Math.min(count(set.right), count(set.total)), total: count(set.total) }));
+  if (recent.length) record.recent = recent.slice(-RECENT_SETS);
+  const kinds: SetDetail["kinds"] = {};
+  for (const kind of CODE_KINDS) {
+    const seen = count(raw.kinds?.[kind]?.seen);
+    if (seen) kinds[kind] = { seen, caught: Math.min(count(raw.kinds?.[kind]?.caught), seen) };
+  }
+  if (Object.keys(kinds).length) record.kinds = kinds;
+  return record;
 }
 
-export function addSet(record: SignalRecord, id: string, result: Score): SignalRecord {
+export function addSet(record: SignalRecord, id: string, result: Score & Partial<SetDetail>): SignalRecord {
   if (record.done.includes(id)) return record;
-  return {
+  const next: SignalRecord = {
+    ...record,
     hits: record.hits + result.hits,
     misses: record.misses + result.misses,
     falseAlarms: record.falseAlarms + result.falseAlarms,
     cleared: record.cleared + result.cleared,
     done: [...record.done, id].slice(-200),
   };
+  if (result.level) {
+    const right = result.hits + result.cleared;
+    const total = right + result.misses + result.falseAlarms;
+    next.recent = [...(record.recent ?? []), { level: result.level, right, total }].slice(-RECENT_SETS);
+  }
+  if (result.kinds) {
+    next.kinds = { ...record.kinds };
+    for (const kind of CODE_KINDS) {
+      const add = result.kinds[kind];
+      if (!add) continue;
+      const before = next.kinds[kind] ?? { seen: 0, caught: 0 };
+      next.kinds[kind] = { seen: before.seen + add.seen, caught: before.caught + add.caught };
+    }
+  }
+  return next;
 }

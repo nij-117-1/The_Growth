@@ -22,6 +22,14 @@ export const BiasFormSchema = z.object({
 });
 export type BiasFormValues = z.infer<typeof BiasFormSchema>;
 
+/** The saved draft: the request, plus the answer being written for the open scenario. */
+export const BiasDraftSchema = BiasFormSchema.extend({
+  gut_answer: z.string().max(2000).default(""),
+  sure: z.string().default(""),
+  guess: z.string().default(""),
+});
+export type BiasDraftValues = z.infer<typeof BiasDraftSchema>;
+
 export const BiasRequestSchema = z.object({
   user_interest: z.string().min(1),
   target_bias: TargetBiasSchema.optional(),

@@ -7,12 +7,12 @@ test.describe("/think/daily", () => {
     await signIn(page, "e2e319");
   });
 
-  test("the page loads and shows its heading, blurb and back link", async ({ page }) => {
+  test("the page loads and shows its heading, blurb and breadcrumb", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/think/daily");
     await expect(page.getByRole("heading", { name: "Daily Mix" })).toBeVisible();
     await expect(page.getByText("A short set across all four skills.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "← Think" })).toHaveAttribute("href", "/think");
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Think Drills" })).toHaveAttribute("href", "/think");
     await expectHealthy(page, problems);
   });
 

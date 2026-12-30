@@ -34,8 +34,26 @@ test.describe("/think/deduction", () => {
     await page.getByRole("button", { name: "New session", exact: true }).first().click();
     await expect(page.getByRole("heading", { name: "Case File", level: 1 })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: "All sessions" })).toBeVisible();
-    await expect(page.getByText("For example: a shop receipt lists cat litter.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Example: a shop receipt lists cat litter.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try the sample case", exact: true })).toBeVisible();
     await expect(page.getByText("Only your theme and level are sent to the model.", { exact: false })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the sample case starts without AI, shows verdict meanings, and needs a verdict before checking", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/think/deduction");
+    await page.getByRole("button", { name: "New session", exact: true }).first().click();
+    await expect(page.getByRole("heading", { name: "Case File", level: 1 })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Try the sample case", exact: true }).click();
+    await expect(page.getByText("Sample case, written by hand. No AI used.")).toBeVisible();
+    await expect(page.getByText("Sam left the office before 17:30 on Tuesday.")).toBeVisible();
+    const verdicts = page.getByRole("group", { name: "How sure can you be?" });
+    await expect(verdicts.getByRole("button", { name: /Nothing else explains the scraps/ })).toBeVisible();
+    const check = page.getByRole("button", { name: "Check my deduction", exact: true });
+    await expect(check).toBeDisabled();
+    await verdicts.getByRole("button", { name: /Proven/ }).click();
+    await expect(check).toBeEnabled();
     await expectHealthy(page, problems);
   });
 

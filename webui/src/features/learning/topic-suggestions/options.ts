@@ -15,6 +15,9 @@ export const TOPIC_LIMITS = {
 
 export const HISTORY_LIMIT = 2000;
 
+/** One-tap starting points for the first field. They only fill the field; nothing is sent until Suggest. */
+export const EXAMPLE_SUBJECTS = ["Cybersecurity", "Public speaking", "Statistics", "Personal finance"] as const;
+
 export const TOPIC_FORM_DEFAULTS: TopicFormValues = {
   broaderTopic: "",
   specificInterest: "",

@@ -5,47 +5,40 @@ import { signIn } from "../support/session";
 test.describe("/think/session", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, "e2e331");
+    await page.goto("/think/session");
   });
 
-  test("the page loads and shows its heading and intro", async ({ page }) => {
+  test("shows the heading, the three steps and one start button", async ({ page }) => {
     const problems = watchPage(page);
-    await page.goto("/think/session");
+    await page.reload();
     await expect(page.getByRole("heading", { name: "Daily brain session" })).toBeVisible();
-    await expect(page.getByText("Three short steps, about 15 minutes. Missed a day? Just carry on.")).toBeVisible();
+    await expect(page.getByText(/Missed a day\? Just carry on\./)).toBeVisible();
+    const steps = page.getByRole("list", { name: "Today's steps" });
+    for (const title of ["Review what is due", "One memory exercise", "One thinking drill"]) {
+      await expect(steps.getByText(title)).toBeVisible();
+    }
+    await expect(steps.getByRole("link", { name: /^Start: / })).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Last 14 days" })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
-  test("lists the three steps and a start button for the next one", async ({ page }) => {
-    const problems = watchPage(page);
-    await page.goto("/think/session");
-    const list = page.getByRole("list");
-    await expect(list.getByRole("link", { name: /Review what is due/ })).toBeVisible();
-    await expect(list.getByRole("link", { name: /One memory exercise/ })).toBeVisible();
-    await expect(list.getByRole("link", { name: /One thinking drill/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Start: / })).toBeVisible();
-    await expectHealthy(page, problems);
-  });
-
-  test("the step links point at the right practice pages", async ({ page }) => {
-    await page.goto("/think/session");
-    const list = page.getByRole("list");
-    await expect(list.getByRole("link", { name: /Review what is due/ })).toHaveAttribute("href", "/remember/memory-revision");
-    await expect(list.getByRole("link", { name: /One memory exercise/ })).toHaveAttribute("href", "/remember/memory");
-    await expect(list.getByRole("link", { name: /One thinking drill/ })).toHaveAttribute("href", "/think/daily");
+  test("the steps link straight to practice pages", async ({ page }) => {
+    const steps = page.getByRole("list", { name: "Today's steps" });
+    const step = (title: string) => steps.getByRole("listitem").filter({ hasText: title }).getByRole("link").first();
+    await expect(step("Review what is due")).toHaveAttribute("href", /^\/remember\/memory-(revision|questions)$/);
+    await expect(step("One memory exercise")).toHaveAttribute("href", /^\/remember\/memory\/(words|numbers|names|list)$/);
+    await expect(step("One thinking drill")).toHaveAttribute("href", "/think/daily");
   });
 
   test("clicking the thinking drill step opens the daily mix", async ({ page }) => {
-    await page.goto("/think/session");
-    await page.getByRole("list").getByRole("link", { name: /One thinking drill/ }).click();
+    await page.getByRole("listitem").filter({ hasText: "One thinking drill" }).getByRole("link").first().click();
     await expect(page).toHaveURL(/\/think\/daily$/);
     await expect(page.getByRole("heading", { name: "Daily Mix" })).toBeVisible();
   });
 
-  test("a first-run user sees the steps with no finished marks on the thinking drill", async ({ page }) => {
-    const problems = watchPage(page);
-    await page.goto("/think/session");
-    // A brand-new user has not done a thinking set today, so that step must not be marked done.
-    await expect(page.getByRole("listitem").filter({ hasText: "One thinking drill" })).not.toContainText("Done.");
-    await expectHealthy(page, problems);
+  test("another exercise can be picked for the current step", async ({ page }) => {
+    await page.getByText("Pick a different one").click();
+    const current = page.locator('[aria-current="step"]');
+    await expect(current.locator("details").getByRole("link").first()).toBeVisible();
   });
 });

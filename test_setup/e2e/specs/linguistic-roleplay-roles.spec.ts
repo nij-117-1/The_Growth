@@ -11,7 +11,7 @@ async function savePersona(page: Page, name: string, prompt: string): Promise<vo
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("Who is this character?").fill(prompt);
   await page.getByRole("button", { name: "Save persona" }).click();
-  await expect(page.getByRole("status")).toHaveText(`Saved “${name}”.`);
+  await expect(page.getByRole("status").filter({ hasText: `Saved “${name}”.` })).toBeVisible();
 }
 
 /** Deletes a saved persona with the two-step confirm (first click arms it, second deletes). */
@@ -19,7 +19,7 @@ async function deletePersona(page: Page, name: string): Promise<void> {
   const item = page.getByRole("listitem").filter({ hasText: name });
   await item.getByRole("button", { name: `Delete ${name}` }).click();
   await item.getByRole("button", { name: `Confirm: delete ${name}` }).click();
-  await expect(page.getByRole("status")).toHaveText(`Deleted “${name}”.`);
+  await expect(page.getByRole("status").filter({ hasText: `Deleted “${name}”.` })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
 }
 
@@ -42,7 +42,7 @@ test.describe("/linguistic/roleplay/roles", () => {
     await expect(page.getByText(/^Saved personas/).first()).toBeVisible();
     await expect(page.locator("span", { hasText: /^New persona$/ })).toBeVisible();
     await expect(page.getByLabel("Let AI write it (optional)")).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Draft with AI" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Draft with AI", exact: true })).toBeEnabled();
     await expectHealthy(page, problems);
   });
 
@@ -53,7 +53,7 @@ test.describe("/linguistic/roleplay/roles", () => {
     await savePersona(page, name, PROMPT);
     const item = page.getByRole("listitem").filter({ hasText: name });
     await expect(item).toBeVisible();
-    await expect(item).toContainText("ask for the heating to be repaired");
+    await expect(item).toContainText("Goal: Ask for the heating to be repaired");
     await expect(page.getByText(`Edit “${name}”`, { exact: true })).toBeVisible();
     await deletePersona(page, name);
     await expectHealthy(page, problems);
@@ -72,7 +72,7 @@ test.describe("/linguistic/roleplay/roles", () => {
 
     await page.getByLabel("Who is this character?").fill("You are my fake neighbour. You are chatty and kind.");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByRole("status")).toHaveText(`Saved “${name}”.`);
+    await expect(page.getByRole("status").filter({ hasText: `Saved “${name}”.` })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("You are my fake neighbour");
     await deletePersona(page, name);
     await expectHealthy(page, problems);
@@ -89,7 +89,7 @@ test.describe("/linguistic/roleplay/roles", () => {
     await expect(item.getByRole("button", { name: `Confirm: delete ${name}` })).toHaveText(/Delete for good\?/);
     await expect(item).toBeVisible();
     await item.getByRole("button", { name: `Confirm: delete ${name}` }).click();
-    await expect(page.getByRole("status")).toHaveText(`Deleted “${name}”.`);
+    await expect(page.getByRole("status").filter({ hasText: `Deleted “${name}”.` })).toBeVisible();
     await expect(item).toHaveCount(0);
     await expectHealthy(page, problems);
   });
@@ -114,7 +114,9 @@ test.describe("/linguistic/roleplay/roles", () => {
     const empty = page.getByText("No personas saved yet");
     const saved = await empty.count();
     test.skip(saved === 0, "this account already has saved personas; the empty state is not shown");
-    await expect(page.getByText("Try an idea such as")).toBeVisible();
+    await expect(page.getByText("Nothing is saved until you save it.")).toBeVisible();
+    // The example ideas are AI drafts, labelled as such. They are not clicked here (they call the model).
+    await expect(page.getByRole("button", { name: "Draft with AI: a strict job interviewer" })).toBeEnabled();
     await expectHealthy(page, problems);
   });
 });

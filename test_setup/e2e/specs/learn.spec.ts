@@ -21,6 +21,20 @@ test.describe("/learn", () => {
     await expectHealthy(page, problems);
   });
 
+  test("a page opened earlier is offered under Pick up where you left off", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/learn/key-points");
+    await expect(page.getByRole("heading", { name: "Key Points", level: 1 })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("nav.recent-routes.v1") ?? ""))
+      .toContain("/learn/key-points");
+    await page.goto("/learn");
+    const recent = page.getByRole("navigation", { name: "Recently opened pages" });
+    await expect(page.getByRole("heading", { name: "Pick up where you left off" })).toBeVisible();
+    await expect(recent.getByRole("link", { name: /Key Points/ })).toHaveAttribute("href", "/learn/key-points");
+    await expectHealthy(page, problems);
+  });
+
   test("the next-step links go to the tools and sessions pages", async ({ page }) => {
     await page.goto("/learn");
     const nav = page.getByRole("navigation", { name: "Next step" });
@@ -34,9 +48,9 @@ test.describe("/learn", () => {
     await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
 
     await page.getByLabel("Name").fill(SUBJECT);
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
-    await page.getByRole("button", { name: "Skip and add" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Skip and add" }).click();
 
     const card = page.getByRole("listitem").filter({ hasText: SUBJECT });
     await expect(card.getByRole("heading", { name: SUBJECT })).toBeVisible();

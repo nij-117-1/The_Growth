@@ -1,6 +1,5 @@
 /** Level, time, focus and custom instructions, plus the pain question for practice that can strain. */
 import type { FormEvent } from "react";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,6 +26,7 @@ interface Props {
 
 export function TaskFormCard({ form, pain, askPain, busy, onForm, onPain, onSubmit }: Props) {
   const sharp = pain.level === "sharp";
+  const summary = [LEVEL_LABEL[form.level], `${form.minutes} min`, form.focus ? `focus: ${form.focus}` : ""].filter(Boolean).join(" · ");
   function submit(event: FormEvent) {
     event.preventDefault();
     onSubmit();
@@ -64,54 +64,59 @@ export function TaskFormCard({ form, pain, askPain, busy, onForm, onPain, onSubm
         </fieldset>
       ) : null}
 
-      <fieldset disabled={busy} className="space-y-4">
-        <legend className="sr-only">Your task settings</legend>
-        <div className="space-y-1.5">
-          <label htmlFor="task-level" className="text-sm font-medium">
-            Your level
-          </label>
-          <select id="task-level" value={form.level} onChange={(e) => onForm({ ...form, level: e.target.value as MasterSubjectLevel })} className={`${fieldClass} h-11 sm:h-9`}>
-            {MASTER_SUBJECT_LEVELS.map((level) => (
-              <option key={level} value={level}>
-                {LEVEL_LABEL[level]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Minutes</legend>
-          <div className="grid grid-cols-4 gap-2 sm:max-w-sm">
-            {TASK_MINUTES.map((m) => (
-              <label key={m} className={choiceClass}>
-                <input type="radio" name="minutes" value={m} checked={form.minutes === m} onChange={() => onForm({ ...form, minutes: m })} className="sr-only" />
-                {m}
-                <span className="sr-only"> minutes</span>
-              </label>
-            ))}
+      <details className="rounded-lg border border-border">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <span className="shrink-0">Your settings</span>
+          <span className="min-w-0 truncate text-right font-normal text-muted-foreground">{summary}</span>
+        </summary>
+        <fieldset disabled={busy} className="space-y-4 border-t border-border p-3">
+          <legend className="sr-only">Your task settings</legend>
+          <div className="space-y-1.5">
+            <label htmlFor="task-level" className="text-sm font-medium">
+              Your level
+            </label>
+            <select id="task-level" value={form.level} onChange={(e) => onForm({ ...form, level: e.target.value as MasterSubjectLevel })} className={`${fieldClass} h-11 sm:h-9`}>
+              {MASTER_SUBJECT_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {LEVEL_LABEL[level]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Minutes</legend>
+            <div className="grid grid-cols-4 gap-2 sm:max-w-sm">
+              {TASK_MINUTES.map((m) => (
+                <label key={m} className={choiceClass}>
+                  <input type="radio" name="minutes" value={m} checked={form.minutes === m} onChange={() => onForm({ ...form, minutes: m })} className="sr-only" />
+                  {m}
+                  <span className="sr-only"> minutes</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="space-y-1.5">
+            <label htmlFor="task-focus" className="text-sm font-medium">
+              Focus (optional)
+            </label>
+            <Input id="task-focus" value={form.focus} maxLength={LIMITS.focus} onChange={(e) => onForm({ ...form, focus: e.target.value })} placeholder="For example: kicks, rhythm" className="h-11 sm:h-9" />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="task-have" className="text-sm font-medium">
+              What you have (optional)
+            </label>
+            <Input id="task-have" value={form.have} maxLength={LIMITS.have} onChange={(e) => onForm({ ...form, have: e.target.value })} placeholder="For example: small room, acoustic guitar" className="h-11 sm:h-9" />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="task-custom" className="text-sm font-medium">
+              Custom instructions (optional)
+            </label>
+            <Textarea id="task-custom" value={form.custom} maxLength={LIMITS.custom} rows={3} onChange={(e) => onForm({ ...form, custom: e.target.value })} placeholder="For example: no jumping" />
           </div>
         </fieldset>
-        <div className="space-y-1.5">
-          <label htmlFor="task-focus" className="text-sm font-medium">
-            Focus (optional)
-          </label>
-          <Input id="task-focus" value={form.focus} maxLength={LIMITS.focus} onChange={(e) => onForm({ ...form, focus: e.target.value })} placeholder="For example: kicks, rhythm" className="h-11 sm:h-9" />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="task-have" className="text-sm font-medium">
-            What you have (optional)
-          </label>
-          <Input id="task-have" value={form.have} maxLength={LIMITS.have} onChange={(e) => onForm({ ...form, have: e.target.value })} placeholder="For example: small room, acoustic guitar" className="h-11 sm:h-9" />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="task-custom" className="text-sm font-medium">
-            Custom instructions (optional)
-          </label>
-          <Textarea id="task-custom" value={form.custom} maxLength={LIMITS.custom} rows={3} onChange={(e) => onForm({ ...form, custom: e.target.value })} placeholder="For example: no jumping" />
-        </div>
-      </fieldset>
+      </details>
 
-      <Button type="submit" className={buttonClass} disabled={busy}>
-        {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : null}
+      <Button type="submit" size="lg" className={buttonClass} disabled={busy}>
         {sharp ? "Rest today" : "Show me today's choices"}
       </Button>
       <p className="text-xs text-muted-foreground">

@@ -3,6 +3,11 @@
  * once and is saved in the background through MapSync, which sends one save at a time and checks the
  * map version. If the map changed in another tab, nothing is overwritten: the learner can re-apply
  * their edits to the latest map or drop them. Points are addressed by id, so moving one keeps it selected.
+ *
+ * Adopted design (design-lab, 2026-12-30). Differs on purpose: a new map shows a "Start with what you
+ * already know" card with one button, instead of relying on the phone overview to find the first step;
+ * the phone's "More map actions" button sits beside the title so the toolbar stays on one row; the
+ * hint text matches the button labels.
  */
 "use client";
 
@@ -232,6 +237,8 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
   const groups = map.groups.map((group) => ({ ...group, memberIds: nodes.filter((node) => node.groupId === group.id).map((node) => node.id) }));
   const usedKinds = [...new Set(nodes.map((node) => node.kind))];
   const nudged = nodes.some((node) => node.offset);
+  /** A new map: no branches and nothing written at the root yet. */
+  const isBlank = root.subtopics.length === 0 && !root.notes.trim();
 
   /** Shown while picking, on the page and inside the full-screen map. */
   const selectionBar = picking && (
@@ -352,6 +359,12 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
             {` · ${status}`}
           </p>
         </div>
+        {/* Phones: the map actions open from here, beside the title, so the toolbar below keeps one row. */}
+        {phone && (
+          <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="More map actions" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
+            <Ellipsis className="size-5" aria-hidden />
+          </Button>
+        )}
         <div className="flex flex-wrap gap-2 max-md:hidden">
           <Button variant="outline" className="h-11 sm:h-11 gap-2 md:h-8" onClick={copyMap}>
             <Copy className="size-4" aria-hidden /> Copy
@@ -468,11 +481,6 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
             <PanelRight className="size-4" aria-hidden /> <span className="max-[360px]:sr-only">Overview</span>
           </Button>
         )}
-        {phone && (
-          <Button variant="outline" size="icon" className="size-11" aria-label="More map actions" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
-            <Ellipsis className="size-5" aria-hidden />
-          </Button>
-        )}
       </div>
 
       {focusChain && focusChain.length > 1 && (
@@ -499,8 +507,8 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="text-xs text-muted-foreground">
-          {root.subtopics.length === 0
-            ? "Start here: tap the point, then “Add subtopics”."
+          {isBlank
+            ? "Tap the point, or use the button below, to start."
             : view === "map" && !phone
               ? "Click a point to ask or add. Drag to move it. Shift-click several to ask about them or group them."
               : "Tap a point to ask or add. Use Select to ask about several."}
@@ -515,6 +523,19 @@ export function KnowledgeMapEditor({ initialMap }: { initialMap: KnowledgeMap })
           </ul>
         )}
       </div>
+      {isBlank && !picking && (
+        <section aria-labelledby="start-map-heading" className="space-y-2 rounded-xl border border-dashed border-border p-4">
+          <h2 id="start-map-heading" className="text-base font-semibold">
+            Start with what you already know
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Write one sentence about {map.subject} in your own words. Then add the parts it depends on as branches under it. Branches you have not explained yet stay dashed, so the gaps show.
+          </p>
+          <Button type="button" className="h-11 md:h-9" onClick={() => reveal(root.id)} disabled={conflict !== null}>
+            Write what you know
+          </Button>
+        </section>
+      )}
       {!fullScreenMap && selectionBar}
 
       {/*

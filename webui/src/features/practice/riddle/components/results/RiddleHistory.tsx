@@ -42,10 +42,8 @@ export function RiddleHistory({ entries, disabled, onResume, onClear }: RiddleHi
     onClear();
   };
 
-  const solvedCount = entries.filter(({ round }) => roundStatus(round) === "Solved").length;
-
   return (
-    <Disclosure title={`Past riddles · ${solvedCount} of ${entries.length} solved`}>
+    <Disclosure defaultOpen className="bg-card" title={`Past riddles (${entries.length})`}>
       <ul className="space-y-2">
         {entries.map((entry) => {
           const { round } = entry;
@@ -55,8 +53,8 @@ export function RiddleHistory({ entries, disabled, onResume, onClear }: RiddleHi
           return (
             <li key={entry.id}>
               <details className="rounded-lg border border-border bg-muted/30 text-sm">
-                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 truncate font-medium">{riddleTitle(round.riddle.riddle_text)}</span>
+                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg px-3 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                  <span className="line-clamp-2 min-w-0 basis-full break-words font-medium">{riddleTitle(round.riddle.riddle_text)}</span>
                   <Badge
                     variant="outline"
                     className={cn(

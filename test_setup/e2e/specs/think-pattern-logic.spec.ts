@@ -28,7 +28,7 @@ test.describe("/think/pattern-logic", () => {
     await page.goto(ROUTE);
     await expect(page.getByRole("heading", { level: 1, name: "Pattern and Logic" })).toBeVisible();
     await expect(page.getByText("Sequences, picture grids and deduction.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "← Think" })).toHaveAttribute("href", "/think");
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Think Drills" })).toHaveAttribute("href", "/think");
     await expect(page.getByRole("button", { name: "Start 6 questions" })).toBeEnabled();
     await expectHealthy(page, problems);
   });

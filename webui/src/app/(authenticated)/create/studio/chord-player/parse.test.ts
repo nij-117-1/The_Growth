@@ -1,7 +1,7 @@
 /** Checks the chord and tune parser used by the Chord and tune player page. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseMusic } from "@/features/gym/studio/lib/chords";
+import { parseMusic } from "../../../../../features/gym/studio/lib/chords";
 
 describe("chord and tune player: parseMusic", () => {
   it("reads valid chords into MIDI notes", () => {

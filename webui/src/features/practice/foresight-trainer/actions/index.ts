@@ -97,6 +97,7 @@ function turnSections(request: DecisionRequest, choice: string, picked: ChoiceOp
     { label: "Options", value: JSON.stringify(request.options, null, 2) },
     { label: "User's choice", value: picked ? choice : `Own option: ${choice}` },
     { label: "User's reasoning", value: request.reasoning },
+    { label: "User's forecast of what happens next", value: request.forecast },
     { label: "Decisions so far", value: request.history.length ? JSON.stringify(request.history, null, 2) : "" },
   ];
 }

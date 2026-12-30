@@ -1,18 +1,20 @@
 "use client";
 // src/features/learning/topic-of-the-day/components/TodayPanel.tsx
 /**
- * Today as a checklist. Only topics not yet done are listed; completed ones sit behind a toggle.
+ * Today as a checklist. Each row shows the topic and its task, so the done box means something.
+ * A strip shows the last seven days and the current run. Completed topics sit behind a toggle.
  * One tap gets a topic that is missing.
  */
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Flame } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { generateTopicOfTheDayAction } from "../actions";
 import { todayTopicFor, topicsFor } from "../lib/library";
+import { streakLabel, studyProgress } from "../lib/progress";
 import { TOPIC_OF_THE_DAY_DEFAULTS } from "../options";
 import type { BroadTopic, SavedTopic, TopicLibrary } from "../types";
 import { DoneCheckbox } from "./DoneCheckbox";
@@ -73,23 +75,27 @@ export function TodayPanel({
   const pending = rows.filter((row) => row.topic?.doneAt === undefined);
   const completed = rows.filter((row) => row.topic?.doneAt !== undefined);
   const percent = Math.round((completed.length / total) * 100);
+  const progress = studyProgress(library, today);
 
   function renderRow({ broad, topic }: TodayRow) {
     return (
       <li key={broad.id}>
-        <Card className="flex-row flex-wrap items-center gap-x-4 gap-y-2 p-4">
-          <div className="min-w-0 flex-1 basis-56 space-y-1">
+        <Card className="gap-3 p-4 md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{broad.name}</p>
               {topic ? <StudyLabel done={topic.doneAt !== undefined} /> : null}
             </div>
             {topic ? (
-              <Link
-                href={`/learn/topic-of-the-day/${broad.id}/${topic.id}`}
-                className="line-clamp-2 rounded font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
-              >
-                {topic.title || "Untitled topic"}
-              </Link>
+              <>
+                <Link
+                  href={`/learn/topic-of-the-day/${broad.id}/${topic.id}`}
+                  className="line-clamp-2 rounded font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {topic.title || "Untitled topic"}
+                </Link>
+                {topic.tryToday ? <p className="line-clamp-2 text-sm text-muted-foreground">{topic.tryToday}</p> : null}
+              </>
             ) : (
               <p className="text-sm text-muted-foreground">No topic picked for today.</p>
             )}
@@ -113,7 +119,7 @@ export function TodayPanel({
             {busyId === broad.id ? `Choosing today's topic for ${broad.name}` : ""}
           </p>
           {failure?.broadId === broad.id ? (
-            <p role="alert" className="w-full text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive">
               {failure.message}
             </p>
           ) : null}
@@ -124,7 +130,7 @@ export function TodayPanel({
 
   return (
     <section aria-labelledby="today-heading" className="space-y-4">
-      <div className="space-y-2">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="today-heading" className="text-base font-semibold">
             Today
@@ -146,6 +152,37 @@ export function TodayPanel({
             {completed.length} of {total} done
           </p>
         </div>
+
+        <section aria-label="Last seven days" className="rounded-xl border border-border bg-card p-3">
+          <ol className="grid grid-cols-7 gap-1">
+            {progress.days.map((day) => (
+              <li key={day.date} className="flex flex-col items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-full border",
+                    day.studied ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted",
+                  )}
+                >
+                  {day.studied ? <Check className="size-4" /> : null}
+                </span>
+                <span className={cn("text-[11px] font-medium", day.isToday ? "text-foreground" : "text-muted-foreground")} aria-hidden="true">
+                  {day.isToday ? "Today" : day.weekday}
+                </span>
+                <span className="sr-only">
+                  {day.date}, {day.studied ? "studied" : "not studied"}
+                  {day.isToday ? ", today" : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Flame className={cn("size-3.5", progress.streak > 0 ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
+            <span>
+              {streakLabel(progress.streak)} · {progress.studiedInWindow} of 7 days studied
+            </span>
+          </p>
+        </section>
       </div>
 
       {pending.length > 0 ? (

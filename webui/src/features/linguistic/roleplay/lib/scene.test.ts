@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chatToMarkdown, freeName, goalFrom, roleKey, roleLabel } from "./scene";
+import { characterFrom, chatToMarkdown, freeName, goalFrom, roleKey, roleLabel } from "./scene";
 import type { RoleplayUiMessage } from "../types";
 
 test("goalFrom reads the goal sentence and capitalises it", () => {
@@ -12,6 +12,16 @@ test("goalFrom reads the goal sentence and capitalises it", () => {
     ["", null],
   ];
   for (const [prompt, expected] of cases) assert.equal(goalFrom(prompt), expected, prompt);
+});
+
+test("characterFrom drops the goal line and keeps the character text", () => {
+  assert.equal(
+    characterFrom("You are my landlord.\nGoal for the learner: ask for the heating to be repaired."),
+    "You are my landlord.",
+  );
+  assert.equal(characterFrom("Goal for the learner: order a coffee\nYou are a barista."), "You are a barista.");
+  assert.equal(characterFrom("You are a barista. No goal line here."), "You are a barista. No goal line here.");
+  assert.equal(characterFrom("goal for the learner:   "), "");
 });
 
 test("roleKey lower-cases and turns spaces into underscores", () => {

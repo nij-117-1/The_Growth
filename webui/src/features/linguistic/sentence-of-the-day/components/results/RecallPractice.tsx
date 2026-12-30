@@ -6,6 +6,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -18,9 +19,25 @@ interface RecallPracticeProps {
   lang?: string;
   language: string;
   onClose: () => void;
+  /** True once the sentence is marked as said from memory. */
+  practised: boolean;
+  /** Undefined when today is not known yet, so the mark cannot be stored. */
+  onPractise?: () => void;
+  practising: boolean;
+  practiseError: string | null;
 }
 
-export function RecallPractice({ sentence, meaning, lang, language, onClose }: RecallPracticeProps) {
+export function RecallPractice({
+  sentence,
+  meaning,
+  lang,
+  language,
+  onClose,
+  practised,
+  onPractise,
+  practising,
+  practiseError,
+}: RecallPracticeProps) {
   const [attempt, setAttempt] = useState("");
   const [check, setCheck] = useState<RecallCheck | null>(null);
 
@@ -99,6 +116,36 @@ export function RecallPractice({ sentence, meaning, lang, language, onClose }: R
               <ListenButton text={sentence} language={language} rate={0.9} label="sentence" className="h-11 shrink-0 md:h-8" />
             </div>
           </div>
+        )}
+      </div>
+
+      <div className="space-y-2 border-t pt-4">
+        {practised ? (
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Check className="h-4 w-4 text-primary" aria-hidden />
+            Practised. It counts toward your last 7 days.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Done saying it? Mark it to count toward your last 7 days.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full gap-2 sm:w-auto md:h-9"
+              disabled={!onPractise || practising}
+              onClick={onPractise}
+            >
+              <Check className="h-4 w-4" aria-hidden />
+              {practising ? "Saving…" : "Mark as practised"}
+            </Button>
+          </>
+        )}
+        {practiseError && (
+          <p role="alert" className="text-sm text-destructive">
+            {practiseError}
+          </p>
         )}
       </div>
     </div>

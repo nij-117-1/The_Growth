@@ -5,10 +5,11 @@
  */
 "use client";
 
-import { AlertTriangle, Loader2, PenLine } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
+import { ErrorState, LoadingState } from "@/features/common/components/states";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
 import type { CoachReview, EvaluateResponse, StrategicGrade } from "../../types";
@@ -107,23 +108,27 @@ interface CoachFeedbackPanelProps {
   onUseRewrite: (line: string) => void;
 }
 
+/** What a review looks like, so the empty panel is not a blank box. Fixed text, not model output. */
+function ExampleReview() {
+  return (
+    <div className="space-y-2 rounded-lg border border-dashed border-border p-3 text-sm">
+      <p className="text-xs font-medium text-muted-foreground">Example of a review (not AI output)</p>
+      <p className="italic text-muted-foreground">“We won’t put our name on anything that isn’t ready. You’ll have a firm date from me tomorrow.”</p>
+      <p>
+        <span className="font-semibold">Grade B.</span> Names the risk and gives a date to hold on to.
+      </p>
+      <p className="text-muted-foreground">Then you get a next-time tip and a stronger line to edit before you say it.</p>
+    </div>
+  );
+}
+
 export function CoachFeedbackPanel({ review, grades, isPending, error, disabled, onUseRewrite }: CoachFeedbackPanelProps) {
   return (
-    <Card>
+    <Card className="gap-0 py-0">
       <CardContent className="space-y-3 p-4">
         <h2 className="text-sm font-semibold">Coach (AI)</h2>
-        {isPending && (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
-            Checking subtext, status and strategy…
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {error}
-          </p>
-        )}
+        {isPending && <LoadingState label="Checking subtext, status and strategy…" />}
+        {error && <ErrorState message={error} />}
         {review ? (
           <FeedbackBody
             review={review}
@@ -132,11 +137,15 @@ export function CoachFeedbackPanel({ review, grades, isPending, error, disabled,
             onUseRewrite={onUseRewrite}
           />
         ) : (
-          !isPending && (
-            <p className="text-sm text-muted-foreground">
-              Write a reply and press “Ask coach” to see how it would land before you say it. The other person never
-              sees the coaching.
-            </p>
+          !isPending &&
+          !error && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Write a reply, then press “Ask coach” to see how it would land before you say it. The other person
+                never sees the coaching.
+              </p>
+              <ExampleReview />
+            </div>
           )
         )}
         {/* Announced once per new review. */}

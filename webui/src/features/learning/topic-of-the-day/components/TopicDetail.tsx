@@ -26,6 +26,7 @@ import { useCancellableAction } from "../hooks/useCancellableAction";
 import { useScopedLibrary } from "../hooks/useScopedLibrary";
 import { DoneCheckbox } from "./DoneCheckbox";
 import { StudyLabel } from "./StudyLabel";
+import { LoadingState } from "@/features/common/components/states";
 import { EmptyState } from "./EmptyState";
 
 const CANCELLED_NOTICE =
@@ -60,6 +61,9 @@ export function TopicDetail({
   if (loaded && !activeId) {
     return <EmptyState title="No master subject chosen" hint="Choose a master subject on the Learn page." />;
   }
+
+  // Until the subject state has loaded, a missing topic may just be an empty first render.
+  if (!topic && !loaded) return <LoadingState label="Loading this topic…" />;
 
   if (!topic) {
     return (

@@ -1,16 +1,18 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the chosen photo stays beside its lines in the result, the page names the one step still missing before "Explain photo", the result leads with "What to do" and copies all lines at once, and the empty state shows a worked example instead of only a description.
 /** Snap and Learn: take or upload a photo and learn what it says. Nothing about the photo is kept. */
 "use client";
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Camera, ImageUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { Card, CardContent } from "@/components/ui/card";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ToolLanguagePair, useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { explainPhotoAction } from "../actions/explain";
 import { preparePhoto } from "../lib/image";
+import { snapNextStep } from "../lib/snap";
 import { SnapResultView } from "./SnapResultView";
 
 async function runSnap(photo: File) {
@@ -46,11 +48,35 @@ function PickPhoto({ label, icon: Icon, camera, disabled, onPick }: {
   );
 }
 
+/** What a result looks like, with a made-up sign. It is labelled as an example so nobody mistakes it for their own output. */
+function SnapExample() {
+  return (
+    <Card className="border-dashed">
+      <CardContent className="flex flex-col items-center gap-4 p-4 text-center sm:p-6">
+        <Camera className="size-8 text-muted-foreground/50" aria-hidden />
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Your photo&apos;s text will appear here</p>
+          <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+            Try a station sign, a lunch menu or a label on a bottle. You get each line with its reading and meaning, words to save, and names for things in the picture.
+          </p>
+        </div>
+        <div className="w-full max-w-sm space-y-1 rounded-lg border border-border bg-background p-3 text-left">
+          <p className="text-xs text-muted-foreground">Example only, not from your photo: a station sign</p>
+          <p className="break-words text-lg">Sortie</p>
+          <p className="text-sm">Exit</p>
+          <p className="text-sm text-muted-foreground">Do: follow this sign to leave the platform.</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function SnapPage() {
   const pair = useToolLanguagePair();
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [pickError, setPickError] = useState("");
   const tool = useToolRequest({ run: runSnap });
+  const nextStep = snapNextStep({ pairChosen: pair.chosen, hasPhoto: Boolean(photo) });
 
   useEffect(() => {
     if (!photo) return;
@@ -103,8 +129,9 @@ export function SnapPage() {
           {photo && (
             // A local object URL: next/image cannot optimise it.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo.url} alt="The photo you chose" className="max-h-72 w-full rounded-lg border border-border object-contain" />
+            <img src={photo.url} alt="The photo you chose" className="max-h-56 w-full rounded-lg border border-border object-contain sm:max-h-72" />
           )}
+          {nextStep && !tool.isPending && <p className="text-sm font-medium text-muted-foreground">{nextStep}</p>}
           <FormActions
             isPending={tool.isPending}
             disabled={!pair.chosen || !photo}
@@ -115,17 +142,7 @@ export function SnapPage() {
           />
         </form>
       }
-      result={
-        tool.data ? (
-          <SnapResultView result={tool.data} />
-        ) : (
-          <EmptyResult
-            icon={Camera}
-            title="Your photo's text will appear here"
-            description="Try a station sign, a lunch menu or a label on a bottle. You get each line with its reading and meaning, words to save, and names for things in the picture."
-          />
-        )
-      }
+      result={tool.data ? <SnapResultView result={tool.data} photoUrl={photo?.url} /> : <SnapExample />}
     />
   );
 }

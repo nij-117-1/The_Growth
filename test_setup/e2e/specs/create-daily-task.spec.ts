@@ -21,6 +21,7 @@ test.describe("/create/daily-task", () => {
   test("with no master subject, it explains the step", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/create/daily-task");
+    await expect(page.getByText("No master subject yet")).toBeVisible();
     await expect(page.getByText("Choose a master subject first", { exact: false })).toBeVisible();
     await expect(page.getByText("Tasks are saved per subject.", { exact: false })).toBeVisible();
     await expectHealthy(page, problems);

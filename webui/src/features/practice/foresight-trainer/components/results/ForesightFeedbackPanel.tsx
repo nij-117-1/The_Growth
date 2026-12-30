@@ -9,7 +9,8 @@ import { ArrowUp, Lightbulb, Sparkles, ThumbsDown, ThumbsUp, type LucideIcon } f
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
-import type { CoachReview, ForesightSession, ReviewRating, Scores } from "../../types";
+import { Disclosure } from "@/features/practice/components/Disclosure";
+import type { ForesightSession, ReviewRating, Scores } from "../../types";
 
 const dimensionLabels: Record<keyof Scores, string> = {
   foresight: "Foresight",
@@ -62,23 +63,19 @@ function ReviewRatingRow({ rating, onRate }: { rating: ReviewRating | null; onRa
   );
 }
 
-/** The review as Markdown: blind spots first, because they are what the user came to find. */
-function reviewMarkdown(review: CoachReview, committed: boolean): string {
-  const list = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
-  const more = [
-    ["Thinking pattern", review.thinking_pattern],
-    ["One lesson", review.one_lesson],
-    ["Bias check", review.bias_alert],
-    ["Stretch next time", review.growth_edge],
-    ["What that option gave up", committed ? review.hidden_tradeoff : ""],
-  ]
-    .filter(([, value]) => value)
-    .map(([title, value]) => `### ${title}\n\n${value}`);
-  return [
-    `## What you missed\n\n${list(review.blind_spots)}`,
-    `## What worked\n\n${list(review.strengths)}`,
-    `## Go deeper\n\n${more.join("\n\n")}`,
-  ].join("\n\n");
+function Points({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="space-y-1">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <ul className="list-disc space-y-1 pl-5 text-sm">
+        {items.map((item, index) => (
+          <li key={index} className="break-words">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function backToDecision() {
@@ -87,30 +84,31 @@ function backToDecision() {
 }
 
 export function CoachPanel({ session, onRate }: { session: ForesightSession; onRate: (rating: ReviewRating) => void }) {
-  const { review, consequences, history, reviewRating } = session;
-  const committed = consequences !== null;
+  const { review, reviewRating, sceneNumber, complete } = session;
+  // A review of an earlier scene, or of the last one once finished, is of a committed decision.
+  const committed = review !== null && (complete || review.scene_number < sceneNumber);
+  const more: [string, string][] = review
+    ? [
+        ["Thinking pattern", review.thinking_pattern],
+        ["One lesson", review.one_lesson],
+        ["Bias check", review.bias_alert],
+        ["Stretch next time", review.growth_edge],
+        ["What that option gave up", committed ? review.hidden_tradeoff : ""],
+      ]
+    : [];
 
   return (
     <aside
       id="foresight-feedback"
       aria-label="Coach feedback"
-      className="min-w-0 space-y-3 scroll-mt-[calc(var(--navbar-height,4rem)+1rem)]"
+      className="min-w-0 scroll-mt-[calc(var(--navbar-height,4rem)+1rem)]"
     >
       <Card>
-        <CardContent className="space-y-4 p-4">
+        <CardContent className="space-y-4 p-4 sm:p-5">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden />
             Coach
           </h2>
-
-          {history.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Committed scores:{" "}
-              <span className="font-medium tabular-nums text-foreground">
-                {history.map((record) => record.overall_score.toFixed(1)).join(" → ")}
-              </span>
-            </p>
-          )}
 
           {review ? (
             <>
@@ -118,7 +116,7 @@ export function CoachPanel({ session, onRate }: { session: ForesightSession; onR
                 <p className="text-xs font-medium text-muted-foreground">
                   Scene {review.scene_number} · {committed ? "committed" : "draft, not committed"}
                 </p>
-                <p className="text-sm font-medium">{review.choice}</p>
+                <p className="break-words text-sm font-medium">{review.choice}</p>
               </div>
               <p className="flex items-baseline gap-2">
                 <span className="text-3xl font-bold tabular-nums">{review.overall_score.toFixed(1)}</span>
@@ -131,7 +129,29 @@ export function CoachPanel({ session, onRate }: { session: ForesightSession; onR
                 </p>
                 <MarkdownContent content={review.coaching_question} layout="prose" size="compact" listen={false} />
               </div>
+              <Points title="What you missed" items={review.blind_spots} />
+              <Points title="What worked" items={review.strengths} />
+              <Disclosure title="Go deeper">
+                <dl className="space-y-2">
+                  {more
+                    .filter(([, value]) => value)
+                    .map(([title, value]) => (
+                      <div key={title}>
+                        <dt className="font-semibold">{title}</dt>
+                        <dd className="break-words">{value}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </Disclosure>
               <p className="text-xs text-muted-foreground">AI-generated. Scores are a coaching aid, not a grade.</p>
+              <ReviewRatingRow rating={reviewRating} onRate={onRate} />
+              {/* Phones: the review sits below the decision, so give a way back up to commit it. */}
+              {!committed && !complete && (
+                <Button type="button" variant="outline" className="h-11 w-full gap-2 sm:h-11 lg:hidden" onClick={backToDecision}>
+                  <ArrowUp className="h-4 w-4" aria-hidden />
+                  Back to my decision
+                </Button>
+              )}
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -141,21 +161,6 @@ export function CoachPanel({ session, onRate }: { session: ForesightSession; onR
           )}
         </CardContent>
       </Card>
-
-      {/* Outside the card above, so the section cards are not nested in a second border. */}
-      {review && (
-        <>
-          <MarkdownContent content={reviewMarkdown(review, committed)} layout="cards" listen={false} />
-          <ReviewRatingRow rating={reviewRating} onRate={onRate} />
-          {/* Phones: the review sits below the decision, so give a way back up to commit it. */}
-          {!committed && !session.complete && (
-            <Button type="button" variant="outline" className="h-11 w-full gap-2 sm:h-11 lg:hidden" onClick={backToDecision}>
-              <ArrowUp className="h-4 w-4" aria-hidden />
-              Back to my decision
-            </Button>
-          )}
-        </>
-      )}
     </aside>
   );
 }

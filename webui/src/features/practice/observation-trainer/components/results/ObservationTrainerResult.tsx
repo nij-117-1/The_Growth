@@ -1,18 +1,19 @@
 // src/features/practice/observation-trainer/components/results/ObservationTrainerResult.tsx
 /**
- * Training report, ordered by what helps the learner most: the score, the one thing to try next, the details
- * they missed, then the full assessment and the image description on demand.
+ * Training report, ordered by what helps the learner most: the score, a second look for the details they
+ * missed, the one thing to try next, recurring blind spots, then the full assessment and the image description on demand.
  */
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { cn } from "@/lib/utils";
-import type { TrainResponse } from "../../types";
-
-const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
+import { blindSpots } from "../../lib/training";
+import type { SecondLookMark, TrainResponse } from "../../types";
+import { SecondLook } from "./SecondLook";
 
 function Block({ title, content }: { title: string; content: string }) {
   return (
@@ -64,20 +65,21 @@ interface ObservationTrainerResultProps {
   /** Scores the same image and inputs again. Omit when the inputs are no longer available. */
   onRegenerate?: () => void;
   regenerating?: boolean;
+  onMark?: (index: number, mark: SecondLookMark) => void;
+  /** Starts the next round with this kind of detail as the focus. */
+  onFocus?: (category: string) => void;
 }
 
-export function ObservationTrainerResult({ result, onRegenerate, regenerating = false }: ObservationTrainerResultProps) {
+export function ObservationTrainerResult({ result, onRegenerate, regenerating = false, onMark, onFocus }: ObservationTrainerResultProps) {
   const { evaluation, image_analysis, hidden_details } = result;
   const history = result.history ?? [];
   const change = history.length > 1 ? evaluation.score - history[history.length - 2] : null;
-  const missed = [...(hidden_details?.missed_items ?? [])].sort(
-    (a, b) => PRIORITY_ORDER[a.scenario_priority] - PRIORITY_ORDER[b.scenario_priority]
-  );
+  const spots = blindSpots(result.missed_rounds ?? []);
 
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="space-y-3 p-4 sm:p-5">
+        <CardContent className="space-y-3 px-4 sm:px-5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p>
               <span className="text-4xl font-bold tabular-nums">{evaluation.score}</span>
@@ -88,12 +90,23 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
             </span>
             {change !== null ? (
               <span className={cn("text-sm font-medium", change > 0 ? "text-success" : "text-muted-foreground")}>
-                {change > 0 ? `Up ${change}` : change < 0 ? `Down ${-change}` : "Same"} from last try
+                {change > 0 ? `Up ${change} from last try` : change < 0 ? `Down ${-change} from last try` : "Same as last try"}
               </span>
             ) : null}
           </div>
           {history.length > 1 ? (
-            <p className="text-xs text-muted-foreground tabular-nums">Recent scores: {history.join(" → ")}</p>
+            <div className="space-y-1">
+              <div className="flex h-10 items-end gap-1" aria-hidden>
+                {history.map((score, index) => (
+                  <span
+                    key={index}
+                    className={cn("w-4 rounded-sm", index === history.length - 1 ? "bg-primary" : "bg-muted-foreground/40")}
+                    style={{ height: `${score * 10}%` }}
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground tabular-nums">Recent scores: {history.join(" → ")}</p>
+            </div>
           ) : null}
           <MarkdownContent content={evaluation.feedback} listen={false} layout="prose" size="compact" className="text-sm" />
           <p className="text-xs text-muted-foreground">AI-generated estimate. Check it against the image.</p>
@@ -102,36 +115,45 @@ export function ObservationTrainerResult({ result, onRegenerate, regenerating = 
 
       {hidden_details ? (
         <>
+          <SecondLook
+            key={hidden_details.missed_items.map((item) => item.detail).join("|")}
+            items={hidden_details.missed_items}
+            potentialScore={hidden_details.potential_score}
+            marks={result.second_look}
+            onMark={onMark}
+          />
           <div className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-4">
             <h2 className="text-sm font-semibold">Try this next time</h2>
             <MarkdownContent content={hidden_details.training_tip} listen={false} layout="prose" size="compact" className="text-sm" />
           </div>
-
-          <section className="space-y-2" aria-labelledby="obs-missed-heading">
-            <h2 id="obs-missed-heading" className="text-base font-semibold">
-              Details you missed ({missed.length})
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {missed.length === 0
-                ? "The reveal found nothing you missed."
-                : `Find each one in the image. Notice them all and you could reach ${hidden_details.potential_score}/10.`}
-            </p>
-            <ul className="space-y-2">
-              {missed.map((item, index) => (
-                <li key={index} className="space-y-1 rounded-lg border border-border bg-card p-3">
-                  <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground capitalize">
-                    <span className={cn(item.scenario_priority === "high" && "font-semibold text-destructive")}>
-                      {item.scenario_priority} priority
-                    </span>
-                    <span>· {item.category}</span>
-                  </p>
-                  <MarkdownContent content={item.detail} listen={false} layout="prose" size="compact" className="text-sm font-medium" />
-                  <MarkdownContent content={item.significance} listen={false} layout="prose" size="compact" className="text-sm text-muted-foreground" />
-                </li>
-              ))}
-            </ul>
-          </section>
         </>
+      ) : null}
+
+      {spots.length > 0 ? (
+        <section className="space-y-2 rounded-lg border border-border p-4" aria-labelledby="obs-spots-heading">
+          <h2 id="obs-spots-heading" className="text-sm font-semibold">
+            Your blind spots
+          </h2>
+          <ul className="space-y-2">
+            {spots.map((spot) => (
+              <li key={spot.category} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>
+                  <span className="font-medium capitalize">{spot.category}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · missed in {spot.rounds} of your last {result.missed_rounds?.length} rounds
+                  </span>
+                </span>
+                {onFocus ? (
+                  <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => onFocus(spot.category)}>
+                    Focus next round on this
+                    <span className="sr-only">: {spot.category}</span>
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <Disclosure title="Full assessment" defaultOpen={!hidden_details}>

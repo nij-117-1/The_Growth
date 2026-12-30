@@ -23,12 +23,12 @@ test.describe("/think/spatial", () => {
     await signIn(page, "e2e333");
   });
 
-  test("the page loads with its title, blurb and a working back link", async ({ page }) => {
+  test("the page loads with its title, blurb and a working breadcrumb", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
     await expect(page.getByRole("heading", { level: 1, name: "Spatial Trainer" })).toBeVisible();
     await expect(page.getByText("Turn shapes, fold paper, keep your bearings.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "← Think" })).toHaveAttribute("href", "/think");
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Think Drills" })).toHaveAttribute("href", "/think");
     await expect(page.getByRole("button", { name: "Start 6 questions" })).toBeEnabled();
     await expectHealthy(page, problems);
   });

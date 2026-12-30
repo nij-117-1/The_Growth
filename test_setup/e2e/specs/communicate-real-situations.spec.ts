@@ -84,7 +84,9 @@ test.describe("/communicate/real-situations", () => {
     const problems = watchPage(page);
     await page.goto("/communicate/real-situations");
     await expect(page.getByRole("heading", { name: "Your saved feedback" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("Nothing yet. Finish a practice and its feedback appears here", { exact: false })).toBeVisible();
+    await expect(page.getByText("No saved feedback yet", { exact: true })).toBeVisible();
+    await expect(page.getByText("Finish a practice and its feedback is saved here", { exact: false })).toBeVisible();
+    await expect(page.getByText("Where you left off", { exact: false })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 });

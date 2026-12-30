@@ -1,11 +1,14 @@
 "use client";
 
 /** Your chat rooms, newest first. Delete asks twice and names the room. */
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one shared page header with the New room action, and an empty state that offers a first room instead of a dashed note.
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MessagesSquare, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/features/common/components/states";
+import { PageHeader } from "@/features/common/components/page-header";
 import { TwoTapDeleteButton } from "@/features/agent-builder/components/two-tap-delete-button";
 import { deleteChatRoom } from "../actions/room-actions";
 
@@ -36,26 +39,36 @@ export function RoomsList({ rooms }: { rooms: RoomListItem[] }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Group talks with several agents and you. Each room keeps its own history.</p>
-        <Button asChild className="h-11 md:h-9">
-          <Link href="/communicate/chat-rooms/new">
-            <Plus aria-hidden="true" /> New room
-          </Link>
-        </Button>
-      </div>
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <PageHeader
+        icon={MessagesSquare}
+        title="Chat rooms"
+        description="Group talks with several agents and you. Each room keeps its own history."
+        actions={
+          <Button asChild className="h-11 md:h-9">
+            <Link href="/communicate/chat-rooms/new">
+              <Plus aria-hidden="true" /> New room
+            </Link>
+          </Button>
+        }
+      />
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       {rooms.length === 0 ? (
-        <div className="space-y-3 rounded-md border border-dashed p-8 text-center">
-          <MessagesSquare className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium">No rooms yet</p>
-          <p className="text-sm text-muted-foreground">
-            Start one with a topic, for example &quot;Should we launch in March?&quot;, and pick two or three agents to discuss it.
+        <EmptyState
+          icon={MessagesSquare}
+          title="No rooms yet"
+          action={
+            <Button asChild>
+              <Link href="/communicate/chat-rooms/new">Start your first room</Link>
+            </Button>
+          }
+        >
+          <p>
+            Start one with a topic, for example &quot;Should we launch in March?&quot;, and pick two or three agents to discuss it. The starter team is one tap away.
           </p>
-        </div>
+        </EmptyState>
       ) : (
         <ul className="space-y-2">
           {rooms.map((room) => (

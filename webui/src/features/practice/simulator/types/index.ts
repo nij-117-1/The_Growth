@@ -152,3 +152,6 @@ export const SimRunSchema = z.object({
 export type SimRun = z.infer<typeof SimRunSchema>;
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+/** Returned when no master subject is active. The page shows a guided step for it, not a generic error. */
+export const NO_SUBJECT_MESSAGE = "Choose a master subject before you use the simulator.";

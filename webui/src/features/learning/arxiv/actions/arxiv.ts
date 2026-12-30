@@ -12,10 +12,11 @@ import { safeParse } from "@/lib/validate";
 import { parseArxivId } from "../lib/arxiv-id";
 import { buildArxivQuery } from "../lib/atom";
 import { fetchPaper, getPaperText, searchPapers } from "../lib/arxiv-client";
-import { appendTurn, clearChat, loadChat } from "../lib/chat-store";
+import { appendTurn, clearChat, listChats, loadChat } from "../lib/chat-store";
 import { pickContext, splitIntoChunks } from "../lib/sections";
 import { answerFromPaper, CONTEXT_BUDGET_CHARS } from "../lib/paper-chat";
 import { rankPapers } from "../lib/rank";
+import { toReadingList, type ReadingItem } from "../lib/reading-list";
 import {
   PaperRefInputSchema,
   QuestionSchema,
@@ -93,6 +94,14 @@ async function suggest(input: SuggestFormValues): Promise<SuggestResponse> {
     papers: ranked.picks.map((pick) => ({ ...pick.paper, why_read: pick.why_read })),
     note: widened,
   };
+}
+
+/** The papers this user has asked questions about, in the active master subject, newest first. */
+export async function listReadingAction(): Promise<ArxivResult<ReadingItem[]>> {
+  const identity = await validateIdentity();
+  return attempt(async () =>
+    toReadingList(await listChats(identity.username), await getMasterSubjectScope(identity.username)),
+  );
 }
 
 export interface LoadedPaper {

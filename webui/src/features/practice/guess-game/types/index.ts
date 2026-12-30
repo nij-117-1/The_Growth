@@ -132,7 +132,15 @@ export interface GuessGameSession {
   revealed?: boolean;
   /** Yes/no questions asked so far. Optional so sessions saved earlier still load. */
   asked?: string[];
+  /** The answered yes/no questions, newest last, shown as "facts so far". Optional so older sessions still load. */
+  facts?: GameFact[];
   /** Answers of earlier games in this session, newest last. Optional for the same reason. */
   seen?: string[];
   log: PracticeChatMessage[];
+}
+
+/** A yes/no question the model answered. "Unclear" answers are not kept as facts. */
+export interface GameFact {
+  question: string;
+  answer: "yes" | "no" | "partly";
 }

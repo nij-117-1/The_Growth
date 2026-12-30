@@ -3,12 +3,15 @@
  * One paper: metadata and abstract, the arXiv PDF to read, and a saved chat about it.
  * Loads the paper through a Server Action so the signed-in user's chat is included.
  */
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: loading, error and retry use the shared
+// LoadingState and ErrorState so a failed fetch says what is still safe; the chat stays beside the paper on desktop.
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { ExternalLink, ArrowLeft } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ExternalLink, ArrowLeft, FileX } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyState, ErrorState, LoadingState } from "@/features/common/components/states";
 import { chatHeightRef } from "@/hooks/usePhoneViewport";
 import { cn } from "@/lib/utils";
 import { getPaperAction, type LoadedPaper } from "../../actions/arxiv";
@@ -37,15 +40,12 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
   useEffect(() => load(), [load]);
 
   if (isLoading && !loaded) {
-    return <p role="status" className="text-sm text-muted-foreground">Loading the paper…</p>;
+    return <LoadingState label="Loading the paper from arXiv…" />;
   }
   if (error) {
     return (
-      <div className="space-y-3">
-        <p role="alert" className="text-sm text-destructive">{error}</p>
-        <Button type="button" onClick={load} disabled={isLoading} className="mr-2">
-          {isLoading ? "Trying again…" : "Try again"}
-        </Button>
+      <div className="space-y-4">
+        <ErrorState message={error} onRetry={isLoading ? undefined : load} retryLabel={isLoading ? "Trying again…" : "Try again"} />
         <Link href="/learn/arxiv" className={buttonVariants({ variant: "outline" })}>
           <ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />
           Back to suggestions
@@ -55,9 +55,12 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
   }
   if (!loaded?.paper) {
     return (
-      <div className="space-y-3">
-        <p className="text-sm">arXiv does not have a paper with that id.</p>
+      <div className="space-y-4">
+        <EmptyState icon={FileX} title="No paper with that id">
+          arXiv does not have a paper with that id. Ids look like 1706.03762. Check the link, or search by topic instead.
+        </EmptyState>
         <Link href="/learn/arxiv" className={buttonVariants({ variant: "outline" })}>
+          <ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />
           Back to suggestions
         </Link>
       </div>
@@ -148,11 +151,12 @@ export function ArxivPaperPage({ paperRef }: { paperRef: string }) {
           {text_status === "available" ? (
             <PaperChatPanel paperRef={paper.id} paperTitle={paper.title} initialChat={chat} />
           ) : text_status === "failed" ? (
-            <div role="alert" className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm max-md:mx-4">
-              <p>arXiv did not send the paper&apos;s text just now, so chat is not ready.</p>
-              <Button type="button" variant="outline" onClick={load} disabled={isLoading}>
-                {isLoading ? "Trying again…" : "Try again"}
-              </Button>
+            <div className="max-md:mx-4">
+              <ErrorState
+                message="arXiv did not send the paper's text just now, so chat is not ready. The PDF still works."
+                onRetry={isLoading ? undefined : load}
+                retryLabel={isLoading ? "Trying again…" : "Try again"}
+              />
             </div>
           ) : (
             <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm max-md:mx-4">

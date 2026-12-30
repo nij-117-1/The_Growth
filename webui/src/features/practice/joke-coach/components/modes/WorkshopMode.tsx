@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { Laugh, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { CustomSelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -26,6 +26,7 @@ import {
   venueTypeOptions,
 } from "../../lib/options";
 import { tracked } from "../../lib/work";
+import { nextTrail, trailOf } from "../../lib/trail";
 import {
   WorkshopFormSchema,
   type JokeHandoff,
@@ -120,6 +121,7 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
           : previous.joke === input.joke
             ? previous.previousScore
             : previous.review.overall_score,
+        history: nextTrail(trailOf(previous), input.joke, data.overall_score),
       }));
     },
   });
@@ -281,11 +283,14 @@ export function WorkshopMode({ incoming, onPractise }: WorkshopModeProps) {
             onRegenerate={() => void submit()}
           />
         ) : (
-          <EmptyResult
-            icon={Laugh}
-            title="Your review appears here"
-            description={`Paste a joke, or try "${EXAMPLE_JOKE}" You get a score, what to fix, a stronger version, and how the room is likely to react. Use the new version and review again to improve it.`}
-          />
+          <EmptyState icon={Laugh} title="Your review appears here">
+            <ol className="mx-auto max-w-xs list-inside list-decimal space-y-1 text-left">
+              <li>Type or paste your joke.</li>
+              <li>Review it: a score, what to fix, and a stronger version.</li>
+              <li>Use the stronger version and review again, or practice telling it.</li>
+            </ol>
+            <p className="mt-2 italic">Example: &ldquo;{EXAMPLE_JOKE}&rdquo;</p>
+          </EmptyState>
         )
       }
     />

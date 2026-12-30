@@ -3,13 +3,15 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 
-/** The route opens on a session picker. Start a new, empty session so the setup form is shown. */
+/** With one session the form opens at once; with several, the picker shows first and a new one is started. */
 async function openSetupForm(page: Page): Promise<void> {
   await page.goto("/think/foresight-trainer");
+  const situation = page.getByLabel("Your situation (optional)");
   const newSession = page.getByRole("button", { name: "New session", exact: true }).first();
-  await expect(newSession).toBeVisible();
-  await newSession.click();
-  await expect(page.getByLabel("Your situation (optional)")).toBeVisible({ timeout: 15_000 });
+  await expect(situation.or(newSession).first()).toBeVisible({ timeout: 15_000 });
+  if (await newSession.isVisible()) await newSession.click();
+  await expect(situation).toBeVisible({ timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
 }
 
 test.describe("/think/foresight-trainer", () => {
@@ -68,6 +70,15 @@ test.describe("/think/foresight-trainer", () => {
     await openSetupForm(page);
     await expect(page.getByText("Your progress in this session")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Clear finished scenarios" })).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+
+  test("an example fills the situation field without starting a scenario", async ({ page }) => {
+    const problems = watchPage(page);
+    await openSetupForm(page);
+    await page.getByRole("button", { name: "Price rise", exact: true }).click();
+    await expect(page.getByLabel("Your situation (optional)")).toHaveValue(/raise prices/);
+    await expect(page.getByRole("list", { name: "How a scene works" })).toContainText("Tick what you saw coming");
     await expectHealthy(page, problems);
   });
 });

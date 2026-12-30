@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { summarizeDebrief, type Trend } from "../../lib/debrief";
 import type { EvaluateResponse, ProgressEntry } from "../../types";
+import { GradeTrail } from "./GradeTrail";
 
 const trendText: Record<Trend, string> = {
   improving: "Improving: your later replies scored higher than your earlier ones.",
@@ -41,21 +42,7 @@ export function DebriefPanel({ grades, progress, onClearProgress }: DebriefPanel
       {recent.length > 0 && (
         <>
           <p className="text-xs font-medium">Recent grades, oldest first</p>
-          <ol className="flex flex-wrap gap-1.5">
-            {recent.map((entry, index) => {
-              const date = new Date(entry.at).toLocaleDateString();
-              return (
-                <li
-                  key={`${entry.at}-${index}`}
-                  title={`${date}: grade ${entry.grade}, ${entry.status}`}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-xs font-bold"
-                >
-                  {entry.grade}
-                  <span className="sr-only">{`, ${date}: ${entry.status}`}</span>
-                </li>
-              );
-            })}
-          </ol>
+          <GradeTrail entries={recent} />
           <Button type="button" variant="ghost" className="h-11 max-lg:h-11! gap-2 px-2 lg:h-9" onClick={onClearProgress}>
             <Trash2 className="h-4 w-4" aria-hidden />
             Clear history

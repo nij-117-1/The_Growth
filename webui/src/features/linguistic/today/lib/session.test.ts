@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLACES } from "../../shared/places";
-import { currentSession, isMistake, newSession, nextStep, pickPlace } from "./session";
+import { currentSession, isMistake, newSession, nextStep, pickPlace, placesCovered, stepOutcomes } from "./session";
 
 const entry = (topic: string, lastAt: string, activity = "trainer") => ({
   language: "Japanese",
@@ -43,4 +43,26 @@ test("punctuation and spacing are not mistakes", () => {
   assert.equal(isMistake("こんにちは", "こんにちは。", false), false);
   assert.equal(isMistake("I goes", "I go", false), true);
   assert.equal(isMistake("I goes", "I go", true), false);
+});
+
+test("a passed step with nothing done counts as skipped, and done only with work in it", () => {
+  const base = newSession("cafe", "2026-01-01T00:00:00Z", 2);
+  assert.deepEqual(stepOutcomes(base), { review: "current", learn: "upcoming", scene: "upcoming" });
+  const learning = { ...base, step: "learn" as const };
+  assert.deepEqual(stepOutcomes(learning), { review: "skipped", learn: "current", scene: "upcoming" });
+  const reviewed = { ...learning, reviewed: 2, lesson: { intro: "Hi.", phrases: [] } as never };
+  assert.deepEqual(stepOutcomes(reviewed), { review: "done", learn: "current", scene: "upcoming" });
+  assert.deepEqual(stepOutcomes({ ...reviewed, step: "scene" }), { review: "done", learn: "done", scene: "current" });
+  assert.deepEqual(stepOutcomes({ ...base, step: "done" }), { review: "skipped", learn: "skipped", scene: "skipped" });
+});
+
+test("places covered counts each practised place once, from situation or trainer practice only", () => {
+  const practice = [
+    entry(PLACES[0].id, "2026-01-01"),
+    entry(PLACES[0].id, "2026-01-02"),
+    entry(PLACES[1].id, "2026-01-01", "situation"),
+    entry(PLACES[2].id, "2026-01-01", "roleplay"),
+  ];
+  assert.equal(placesCovered(PLACES, practice), 2);
+  assert.equal(placesCovered(PLACES, []), 0);
 });

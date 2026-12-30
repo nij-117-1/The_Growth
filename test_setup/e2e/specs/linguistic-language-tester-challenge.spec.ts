@@ -29,6 +29,7 @@ test.describe("/linguistic/language-tester/challenge", () => {
     const problems = watchPage(page);
     await page.goto("/linguistic/language-tester/challenge");
     await expect(page.getByText("Your challenge appears here")).toBeVisible();
+    await expect(page.getByText("Translate a real-life line in your own words.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Asking for directions" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "A doctor's appointment" }).first()).toBeVisible();
     await expectHealthy(page, problems);

@@ -133,6 +133,8 @@ export interface PuzzleRound {
   puzzle: PuzzleResponse;
   attempts: PuzzleAttempt[];
   userAnswer: string;
+  /** The learner's working-out. Kept with the round and never sent to the model. */
+  notes?: string;
   /** Hints requested on demand for this puzzle, in the order they were given. */
   hints: string[];
   /** The solution, once the learner asks to see it. */

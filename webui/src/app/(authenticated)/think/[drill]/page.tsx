@@ -18,7 +18,7 @@ export default async function DrillPage({ params }: { params: Promise<{ drill: s
   const progress = await readProgress(username);
   return (
     <>
-      <SetPageTitle title="" />
+      <SetPageTitle title={DRILLS[drill].title} />
       <Trainer key={drill} drill={drill} initial={progress} />
     </>
   );

@@ -15,6 +15,7 @@ const base: SentenceResponse = {
   grammatical_highlight: "Present progressive with estar.",
   cultural_context: "Used playfully with friends.",
   substitution_options: [{ sentence: "Me estás tomando el día.", meaning: "You're taking my day." }],
+  practised_on: "",
 };
 
 test("localDateString: pads month and day to two digits", () => {

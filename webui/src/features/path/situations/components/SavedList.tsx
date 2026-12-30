@@ -1,10 +1,13 @@
 "use client";
 
-/** Saved feedback, newest first, each deletable with two taps. */
+/** Saved feedback, newest first, each copyable and deletable with two taps. */
 import { useState, useTransition } from "react";
+import { NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/features/common/components/states";
 import { deleteFeedbackAction } from "../actions";
 import type { SavedFeedback } from "../types";
+import { CopyLine } from "./CopyLine";
 import { FeedbackText } from "./FeedbackText";
 
 export function SavedList({ items, onDeleted }: { items: SavedFeedback[]; onDeleted: (id: string) => void }) {
@@ -31,11 +34,15 @@ export function SavedList({ items, onDeleted }: { items: SavedFeedback[]; onDele
 
   return (
     <section aria-labelledby="saved-heading" className="space-y-3 rounded-xl border bg-card p-4">
-      <h2 id="saved-heading" className="font-semibold">Your saved feedback</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="saved-heading" className="font-semibold">Your saved feedback</h2>
+        {items.length > 0 && <p className="text-xs text-muted-foreground">{items.length} saved</p>}
+      </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Nothing yet. Finish a practice and its feedback appears here, for example one better line to try next time.
-        </p>
+        <EmptyState icon={NotebookPen} title="No saved feedback yet">
+          Finish a practice and its feedback is saved here. For example, after “Job interview”: “A better line: Could I have until
+          Friday, and I will send a draft by then?”
+        </EmptyState>
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (
@@ -48,17 +55,20 @@ export function SavedList({ items, onDeleted }: { items: SavedFeedback[]; onDele
                 <div className="space-y-3 border-t p-3">
                   <p className="text-xs text-muted-foreground">Written by AI. It can be wrong.</p>
                   <FeedbackText feedback={item} />
-                  <Button
-                    type="button"
-                    variant={armed === item.id ? "destructive" : "ghost"}
-                    className="h-11"
-                    disabled={pending}
-                    onClick={() => remove(item)}
-                    onBlur={() => setArmed("")}
-                  >
-                    {armed === item.id ? "Tap again to delete" : "Delete"}
-                    <span className="sr-only"> feedback for {item.title}, {item.createdAt.slice(0, 10)}</span>
-                  </Button>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <CopyLine text={item.betterLine} label="Copy better line" />
+                    <Button
+                      type="button"
+                      variant={armed === item.id ? "destructive" : "ghost"}
+                      className="h-11"
+                      disabled={pending}
+                      onClick={() => remove(item)}
+                      onBlur={() => setArmed("")}
+                    >
+                      {armed === item.id ? "Tap again to delete" : "Delete"}
+                      <span className="sr-only"> feedback for {item.title}, {item.createdAt.slice(0, 10)}</span>
+                    </Button>
+                  </div>
                 </div>
               </details>
             </li>

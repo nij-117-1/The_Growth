@@ -1,24 +1,16 @@
-// src/features/practice/battleground/components/pages/BattlegroundPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: its own lobby and battle layouts instead of the
+// shared form-and-result shell, battleground cards instead of a dropdown, a two-sided health "front line",
+// and a move box that asks the player to call their shot.
 /**
- * Battleground Simulator page: set up a battle (every setting defaults to Random), commit a move
- * each round, and get adjudicated. Setup and the first challenge are separate calls, so a failed
- * opening does not lose the setup. A finished battle can be reviewed (what worked, what to
- * practise) or played again, and goes to a history list.
+ * Battleground Simulator page. The lobby picks a battle (every setting defaults to Random); the
+ * board plays it: read, call, commit, get judged. Setup and the first challenge are separate
+ * calls, so a failed opening does not lose the setup. A finished battle can be reviewed, and the
+ * first drill from the review is carried into the next battle.
  */
 "use client";
 
-import { useState } from "react";
-import { Swords } from "lucide-react";
-import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
+import { useEffect, useRef, useState } from "react";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import {
-  CustomSelectField,
-  InputField,
-  SelectField,
-  TextareaField,
-} from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -39,14 +31,9 @@ import {
   type BattleStartFormValues,
   type BattlegroundSession,
 } from "../../types";
-import {
-  combatStyleOptions,
-  difficultyOptions,
-  domainOptions,
-  expertiseOptions,
-} from "../../lib/options";
+import { drillFromDebrief, latestDrill } from "../../lib/progress";
 import { BattlegroundBoard } from "../results/BattlegroundBoard";
-import { BattlegroundHistory } from "../BattlegroundHistory";
+import { BattlegroundLobby } from "../BattlegroundLobby";
 
 // v2 keys hold the current battle. v1 history is new, so it starts at v1.
 const STORAGE_KEY = "practice.battleground.form.v2";
@@ -147,6 +134,8 @@ export function BattlegroundPage() {
   const [phase, setPhase] = useState<"idle" | "setup" | "opening">("idle");
   const [startError, setStartError] = useState<string | null>(null);
   const replace = useTwoTap();
+  // The lobby can be opened over a battle, which stays as it is until a new one is set up.
+  const [lobbyOpen, setLobbyOpen] = useState(false);
 
   // One model call judges the move and sets the next challenge. The result is tagged with the battle
   // it was asked for, so a late reply for an old battle is dropped.
@@ -188,6 +177,7 @@ export function BattlegroundPage() {
         move: outcome.move,
         score: evaluation.score,
         feedback: evaluation.feedback,
+        call: outcome.before.call,
       };
       const rounds = [...outcome.before.rounds, record];
 
@@ -207,6 +197,7 @@ export function BattlegroundPage() {
           terminationReason: outcome.reason,
           // The move is now in the record, so clear the box. If the user typed more meanwhile, keep it.
           draft: current.draft.trim() === outcome.move ? "" : current.draft,
+          call: undefined,
         };
       });
 
@@ -237,15 +228,26 @@ export function BattlegroundPage() {
     }),
     onSuccess: ({ id, markdown }) => {
       session.setValue((prev) => (prev && prev.id === id ? { ...prev, debrief: markdown } : prev));
+      const drill = drillFromDebrief(markdown);
+      if (drill) archive.setValue((list) => list.map((item) => (item.id === id ? { ...item, drill } : item)));
     },
   });
 
-  const errors = persisted.form.formState.errors;
-  const hasFieldErrors = Object.keys(errors).length > 0;
   const current = session.value;
   const pendingOpening = Boolean(current?.isActive && !current.currentChallenge);
   const starting = phase !== "idle";
   const busy = starting || round.isPending || review.isPending;
+  const showBoard = Boolean(current) && !lobbyOpen;
+
+  // Switching between lobby and board moves focus to the new heading, so it is not lost.
+  const topRef = useRef<HTMLDivElement>(null);
+  const shownBoard = useRef(showBoard);
+  useEffect(() => {
+    if (shownBoard.current === showBoard) return;
+    shownBoard.current = showBoard;
+    topRef.current?.focus({ preventScroll: true });
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [showBoard]);
 
   /** Asks the model for the first challenge. A failure keeps the battle, and the user can retry. */
   async function requestOpening(
@@ -295,6 +297,7 @@ export function BattlegroundPage() {
     review.cancel();
     review.reset();
     session.setValue(pendingSession(setup));
+    setLobbyOpen(false);
     await requestOpening(
       setup.context,
       setup.id,
@@ -352,8 +355,6 @@ export function BattlegroundPage() {
     }
   };
 
-  // The shell moves phones to the result page while busy, and shows Stop only for a move or a
-  // review: setup and the opening challenge have no cancel, so they show a status with no Stop.
   const submitLabel = replace.armed
     ? "Tap again to replace the battle"
     : current
@@ -361,160 +362,54 @@ export function BattlegroundPage() {
       : "Enter the battleground";
 
   return (
-    <ExplainerPageShell
-      title="Battleground Simulator"
-      description="Practise deciding under pressure. You make a move, an AI judge scores it, and an opponent adapts to how you think."
-      hasResult={Boolean(current)}
-      busy={busy}
-      busyLabel={
-        starting
-          ? phase === "opening"
-            ? "Preparing the first challenge…"
-            : "Setting up the battle…"
-          : review.isPending
-            ? "Writing your review…"
-            : "Judging your move…"
-      }
-      onStop={round.isPending ? round.cancel : review.isPending ? review.cancel : undefined}
-      backLabel="Back to setup"
-      resultLabel="Back to the battle"
-      headerAction={
-        <DraftStatus
-          status={persisted.status}
-          onReset={() => persisted.resetDraft()}
-          onClear={discardBattle}
-          confirmReset
-          disabled={busy}
+    <div ref={topRef} tabIndex={-1} className="mx-auto w-full max-w-6xl scroll-mt-20 outline-none">
+      <DraftStatus
+        status={persisted.status}
+        onReset={() => persisted.resetDraft()}
+        onClear={discardBattle}
+        confirmReset
+        disabled={busy}
+      />
+      <p role="status" className="sr-only">
+        {review.isPending ? "Writing your review…" : round.isPending ? "Judging your move…" : ""}
+      </p>
+      {current && !lobbyOpen ? (
+        <BattlegroundBoard
+          key={current.id}
+          session={current}
+          drill={latestDrill(archive.value.filter((entry) => entry.id !== current.id))}
+          isPending={round.isPending}
+          error={round.error}
+          openingBusy={phase === "opening"}
+          openingError={pendingOpening ? startError : null}
+          reviewPending={review.isPending}
+          reviewError={review.error}
+          starting={starting}
+          onRetryOpening={handleRetryOpening}
+          onDraftChange={handleDraftChange}
+          onCall={(call) => session.setValue((prev) => (prev ? { ...prev, call } : prev))}
+          onCommit={handleCommit}
+          onStop={review.isPending ? review.cancel : round.cancel}
+          onEnd={handleEnd}
+          onReview={() => review.execute(current)}
+          onPlayAgain={() => void persisted.form.handleSubmit(handleFormSubmit)()}
+          onNewBattle={() => setLobbyOpen(true)}
         />
-      }
-      form={
-        <>
-          <form
-            id="battle-setup"
-            onSubmit={persisted.form.handleSubmit(handleFormSubmit)}
-            className="scroll-mt-20 space-y-4"
-          >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              <CustomSelectField
-                label="Battleground"
-                name="topic"
-                htmlFor="battle_topic"
-                control={persisted.form.control}
-                options={domainOptions}
-                disabled={starting}
-                customPlaceholder="e.g. Drone swarm attack on a port"
-                error={errors.topic?.message}
-              />
-              <SelectField
-                label="Difficulty"
-                name="difficulty"
-                htmlFor="battle_difficulty"
-                control={persisted.form.control}
-                options={difficultyOptions}
-                disabled={starting}
-                error={errors.difficulty?.message}
-              />
-            </div>
-
-            <details className="rounded-lg border border-border" open={hasFieldErrors || undefined}>
-              <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                Personalise <span className="text-xs font-normal text-muted-foreground">(optional)</span>
-              </summary>
-              <div className="space-y-4 border-t border-border p-3">
-                <InputField
-                  label="Callsign"
-                  htmlFor="battle_name"
-                  placeholder="e.g. Viper"
-                  disabled={starting}
-                  {...persisted.form.register("name")}
-                  error={errors.name?.message}
-                />
-                <CustomSelectField
-                  label="Your expertise"
-                  name="expertise"
-                  htmlFor="battle_expertise"
-                  control={persisted.form.control}
-                  options={expertiseOptions}
-                  disabled={starting}
-                  customPlaceholder="e.g. Maritime logistics"
-                  error={errors.expertise?.message}
-                />
-                <CustomSelectField
-                  label="Your combat style"
-                  name="preferred_style"
-                  htmlFor="battle_style"
-                  control={persisted.form.control}
-                  options={combatStyleOptions}
-                  disabled={starting}
-                  customPlaceholder="e.g. Slow attrition"
-                  error={errors.preferred_style?.message}
-                />
-                <TextareaField
-                  label="Background"
-                  htmlFor="battle_background"
-                  placeholder="e.g. 10 years as a SOC analyst, two live incident responses"
-                  disabled={starting}
-                  {...persisted.form.register("background")}
-                  error={errors.background?.message}
-                />
-                <TextareaField
-                  label="Include or avoid"
-                  htmlFor="battle_custom_notes"
-                  placeholder="e.g. The attacker is a former employee. Keep the setting in the Baltic."
-                  disabled={starting}
-                  {...persisted.form.register("custom_notes")}
-                  error={errors.custom_notes?.message}
-                />
-              </div>
-            </details>
-
-            {replace.armed && (
-              <p role="status" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                This replaces your battle in &ldquo;{current?.context.domain ?? "progress"}&rdquo; and its rounds. Press the button
-                again to confirm.
-              </p>
-            )}
-
-            <FormActions
-              isPending={starting}
-              disabled={round.isPending || review.isPending}
-              error={pendingOpening ? null : startError}
-              note="Your settings and moves are sent to your AI model. The battle is AI-generated fiction."
-              submitLabel={submitLabel}
-              submitPendingLabel={phase === "opening" ? "Preparing the first challenge…" : "Setting up the battle…"}
-            />
-          </form>
-
-          <BattlegroundHistory entries={archive.value} onClear={() => archive.clear()} />
-        </>
-      }
-      result={
-        current ? (
-          <BattlegroundBoard
-            key={current.id}
-            session={current}
-            isPending={round.isPending}
-            error={round.error}
-            openingBusy={phase === "opening"}
-            openingError={pendingOpening ? startError : null}
-            reviewPending={review.isPending}
-            reviewError={review.error}
-            starting={starting}
-            onRetryOpening={handleRetryOpening}
-            onDraftChange={handleDraftChange}
-            onCommit={handleCommit}
-            onEnd={handleEnd}
-            onReview={() => review.execute(current)}
-            onPlayAgain={() => void persisted.form.handleSubmit(handleFormSubmit)()}
-          />
-        ) : (
-          <EmptyResult
-            icon={Swords}
-            title="One click starts a battle"
-            description="1. Read the situation. 2. Write your move in your own words. 3. See your score, a stronger move, and how the opponent answers. At the end, get a review of what to practise."
-          />
-        )
-      }
-    />
+      ) : (
+        <BattlegroundLobby
+          form={persisted.form}
+          onSubmit={handleFormSubmit}
+          starting={starting}
+          phase={phase}
+          disabled={round.isPending || review.isPending}
+          error={pendingOpening ? null : startError}
+          submitLabel={submitLabel}
+          replacing={replace.armed ? (current?.context.domain ?? "progress") : null}
+          onBack={current ? () => setLobbyOpen(false) : null}
+          history={archive.value}
+          onClearHistory={() => archive.clear()}
+        />
+      )}
+    </div>
   );
 }

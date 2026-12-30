@@ -1,0 +1,170 @@
+# Redesign progress
+
+Brief: [BRIEF.md](BRIEF.md). Reports: `reports/`. Up to 8 agents run at once. QA account = qaNNN by task number.
+Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
+
+## Wave list (in launch order)
+
+- [x] 001 Foundation: shared page shells, session bar, page header, layouts
+- [x] 002 Think hub, drills /think /think/[drill]
+- [x] 003 Puzzles /think/puzzle
+- [x] 004 Riddles /think/riddle
+- [x] 005 Bias Trainer /think/bias
+- [x] 006 Maths track /think/maths
+- [x] 007 Daily session /think/session
+- [x] 008 Codebreaker /think/codes (without signals and stego)
+- [x] 009 Signal Desk /think/codes/signals
+- [x] 010 Steganography Lab /think/codes/stego
+- [x] 011 Observation /think/observation-trainer
+- [x] 012 Foresight /think/foresight-trainer
+- [x] 013 Battleground /think/battleground
+- [x] 014 Simulator /think/simulator
+- [x] 015 Guess Game /think/guess-game
+- [x] 016 Focus session /think/focus-session
+- [x] 017 Case File /think/deduction
+- [x] 018 Cross-Examine /think/cross-examine
+- [x] 019 Say It Straight /communicate/clarity-trainer
+- [x] 020 Extempore /communicate/extempore
+- [x] 021 Hard conversation /communicate/hard-talk
+- [x] 022 Confidence /communicate/confidence-builder (+new, [id])
+- [!] 023 Debate /communicate/debate (already redesigned: review and resolve only) (partial: brand green under white text is about 3.05:1, owner decision on --primary)
+- [x] 024 Negotiation /communicate/negotiation
+- [x] 025 Executive EQ /communicate/executive-eq
+- [x] 026 Joke Coach /communicate/joke-coach
+- [x] 027 Flattery /communicate/flattery-trainer
+- [x] 028 Everyday Conversations /communicate/everyday-talk
+- [x] 029 Real situations /communicate/real-situations
+- [x] 030 Chat rooms /communicate/chat-rooms (+new, room, edit) (known: soft 404 on unknown room id, already broken before this work)
+- [x] 031 Daily Language Lesson /linguistic/today
+- [x] 032 My Words /linguistic/words
+- [x] 033 Everyday Phrases /linguistic/everyday
+- [x] 034 Sounds & Script /linguistic/sounds
+- [x] 035 Sentence Patterns /linguistic/patterns
+- [x] 036 Word of the Day /linguistic/word-of-the-day
+- [x] 037 Sentence of the Day /linguistic/sentence-of-the-day
+- [x] 038 Snap /linguistic/snap
+- [x] 039 Numbers by Ear /linguistic/numbers
+- [x] 040 Overheard /linguistic/overheard
+- [x] 041 Language Roleplay /linguistic/roleplay (+roles)
+- [x] 042 Language Quiz /linguistic/language-tester
+- [x] 043 Fill in the Blank /linguistic/language-tester/fib
+- [x] 044 Translation Challenge /linguistic/language-tester/challenge
+- [x] 045 Language Profiles /linguistic/language-profiles
+- [x] 046 Linguistic hub /linguistic
+- [x] 047 Creative Exercises hub /create
+- [~] 048 Gym exercise player /gym/x/[id] (all create, feel, studio exercises)
+- [x] 049 Idea Gym /create/idea-gym
+- [x] 050 Idea Mixer /create/mixer
+- [!] 051 Craft Studios /create/studio (+[studio]) (partial: unknown-studio spec returns 200 not 404; not yet checked against the old build)
+- [x] 052 Story Sayer /create/story-sayer (+[id])
+- [x] 053 Daily Task /create/daily-task
+- [x] 054 Figure drawing timer /create/studio/figure-timer
+- [x] 055 Colour trainer /create/studio/colour-trainer
+- [x] 056 Ear trainer /create/studio/ear-trainer
+- [x] 057 Rhythm trainer /create/studio/rhythm-trainer
+- [x] 058 Visual Feedback /create/visual-feedback
+- [x] 059 Metronome /create/studio/metronome
+- [x] 060 Chord and tune player /create/studio/chord-player
+- [x] 061 Record and listen /create/studio/recorder
+- [x] 062 Study Plan /learn/roadmap (+[id]) (note: learn-roadmap-id spec flaky on timeouts; rerun before release)
+- [x] 063 Adaptive Tutor /learn/adaptive-tutor
+- [x] 064 Key Points /learn/key-points
+- [x] 065 Course Builder /learn/course-builder
+- [x] 066 Maps & Skills /learn/knowledge-map (+[id])
+- [x] 067 How to Be 1% /learn/how-to-be-1-percent
+- [~] 068 Topic of the Day /learn/topic-of-the-day (+sub-pages)
+- [x] 069 Resources /learn/resource-suggestor
+- [x] 070 Trends /learn/trends
+- [x] 071 arXiv /learn/arxiv (+paper)
+- [~] 072 Margin Reader /learn/reader (+[id])
+- [x] 073 Next Topics /learn/topic-suggestions
+- [x] 074 80/20 Topics /learn/pareto-topics (+new, [id])
+- [~] 075 Learning Tasks /learn/tasks (+new)
+- [~] 076 Milestones /learn/milestones
+- [x] 077 Sessions /learn/sessions
+- [x] 078 Skill tree builder /learn/skill-architect
+- [~] 079 Learn hub and all tools /learn /learn/tools
+- [~] 080 Spaced Revision /remember/memory-revision (+[id], sets)
+- [~] 081 Memory Drills /remember/memory (+[exercise])
+- [~] 082 Memory palace /remember/memory/palace
+- [~] 083 Create mnemonics /remember/memory-helper
+- [~] 084 Question Bank /remember/memory-questions (+[id])
+- [~] 085 Memory Quiz /remember/memory-quiz
+- [ ] 086 MCQs /test-yourself/mcq
+- [ ] 087 Performance Grader /test-yourself/grader
+- [ ] 088 Mastery /test-yourself/mastery
+- [ ] 089 Theoretical /test-yourself/theoretical
+- [ ] 090 Challenges /test-yourself/challenges
+- [ ] 091 Scoreboard /test-yourself/scores
+- [ ] 092 Expert Answer /test-yourself/expert-answer
+- [ ] 093 Solve an MCQ /test-yourself/solve-mcq
+- [ ] 094 Boxing Coach /wellbeing/martial-arts
+- [ ] 095 Job board /work/career
+- [ ] 096 CV Builder /work/career/cv
+- [ ] 097 Choose a skill /work/career/choose
+- [ ] 098 Money Practice Month /money/practice
+- [ ] 099 Interview /work/interview
+- [ ] 100 Project Recommender /work/projects
+- [ ] 101 Get known /path/known
+- [ ] 102 Practice Log /organise/practice-log
+- [ ] 103 The Edge /gym/edge
+- [ ] 104 Feel /personal/feel
+- [ ] 105 Stressed now /personal/feel/stress
+- [ ] 106 Body Basics /personal/body
+- [ ] 107 Notes /personal/notes
+- [ ] 108 Tasks /tasks
+- [ ] 109 Daily Schedule /tasks/daily-schedule (+[id])
+- [ ] 110 Money first step /personal/money-first-step
+- [ ] 111 Pause and Reframe /personal/feel/pause
+- [ ] 112 Wait ten minutes /personal/feel/wait
+- [ ] 113 Bounce back /personal/feel/bounce-back
+- [ ] 114 Sleep /personal/body/sleep
+- [ ] 115 Exercise Timers /personal/body/timer
+- [ ] 116 Emotion Check-in /personal/feel/check-in
+- [ ] 117 Feeling patterns /personal/feel/patterns
+- [ ] 118 Body and recovery /path/recovery
+- [ ] 119 Weekly Review /personal/review
+- [ ] 120 Activity log /personal/log
+- [ ] 121 Brain Check-in /personal/brain-check-in
+- [ ] 122 Food Diary /personal/food-diary
+- [ ] 123 Nutrition /personal/nutrition
+- [ ] 124 Ingredients /personal/ingredients
+- [ ] 125 Recipes /personal/recipe-finder
+- [ ] 126 Promises /personal/promises
+- [ ] 127 Reminders /tasks/reminders
+- [ ] 128 Counter & Countdown /tasks/counters
+- [ ] 129 Promise Land /tasks/promise-land
+- [ ] 130 Path map /path/map (+new)
+- [ ] 131 Coach circle /path/coach (+view)
+- [ ] 132 Trip checklist /personal/trip-checklist
+- [ ] 133 Budget /personal/budget
+- [ ] 134 Money Calculators /personal/calculators
+- [ ] 135 Decision journal /personal/decisions
+- [ ] 136 Motivation /personal/motivation
+- [ ] 137 Web Search /general/web-search
+- [ ] 138 Diagram /general/diagram
+- [ ] 139 Vision Converter /general/vision
+- [ ] 140 Charts /general/charts
+- [ ] 141 Markdown Viewer /general/markdown-viewer
+- [ ] 142 Live Transcription /general/live-transcription
+- [ ] 143 Text to Speech /general/text-to-speech
+- [ ] 144 AI Detector /general/ai-detector
+- [ ] 145 RSS Reader /general/rss (viewer, manager)
+- [ ] 146 Today dashboard /dashboard
+- [ ] 147 My Path /path and My goal /start
+- [ ] 148 Mind Gym /gym, /gym/progress, /gym/work
+- [ ] 149 My Growth /growth
+- [ ] 150 Menu hubs /practice /tools /utilities /general /personal
+- [ ] 151 Brain Dump /tools/brain-dump (+new, [id])
+- [ ] 152 Manage skills /skills
+- [ ] 153 Settings /settings/account /settings/ai /settings/quest
+- [ ] 154 Chat and built-in agents /chat/agents
+- [ ] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId])
+- [ ] 156 Agent builder: skills and prompts studios
+- [ ] 157 Agent builder: traces, memory, a2a, approvals
+- [ ] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject
+- [ ] 159 Admin: users and pages
+- [ ] 160 Admin: billing and settings
+- [ ] 161 Sign in and register /login /register
+- [ ] 162 Shared requests: apply what the reports asked for
+- [ ] 163 Final pass: widths, overflow, dark mode and type check across all pages

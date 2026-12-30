@@ -6,6 +6,7 @@
 "use client";
 
 import type { UseFormReturn } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { FormSection } from "@/components/ui/form-layout";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
@@ -22,6 +23,22 @@ import {
 } from "../lib/options";
 import { CUSTOM_INSTRUCTIONS_MAX, type ScenarioFormValues } from "../types";
 
+/** Invented situations that fill the field, so a new user sees what to type. */
+const EXAMPLES = [
+  {
+    label: "Risky Friday deadline",
+    text: "I lead a small team. A key client wants a feature by Friday that we think is risky.",
+  },
+  {
+    label: "Price rise",
+    text: "I run a small subscription business and must raise prices by a fifth without losing my oldest customers.",
+  },
+  {
+    label: "Star colleague",
+    text: "My strongest teammate is brilliant but dismissive in meetings, and two others have gone quiet.",
+  },
+];
+
 interface SetupFormProps {
   form: UseFormReturn<ScenarioFormValues>;
   isPending: boolean;
@@ -31,6 +48,7 @@ interface SetupFormProps {
 
 export function SetupForm({ form, isPending, error, onStart }: SetupFormProps) {
   const errors = form.formState.errors;
+  const situation = form.watch("user_context");
   const difficulty = form.watch("difficulty");
   const stakes = form.watch("stakes");
 
@@ -45,6 +63,25 @@ export function SetupForm({ form, isPending, error, onStart }: SetupFormProps) {
         {...form.register("user_context")}
         error={errors.user_context?.message}
       />
+
+      {!situation && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Or try one:</span>
+          {EXAMPLES.map((example) => (
+            <Button
+              key={example.label}
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              className="h-11 rounded-full sm:h-11 lg:h-8"
+              onClick={() => form.setValue("user_context", example.text, { shouldDirty: true, shouldValidate: true })}
+            >
+              {example.label}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <FormSection
         title="Options"

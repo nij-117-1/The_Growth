@@ -4,6 +4,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ErrorState, LoadingState } from "@/features/common/components/states";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
 import { todayOpeningAction, todayReplyAction } from "../actions/today";
@@ -85,11 +86,8 @@ export function SceneStep({ session, language, onOpening, onTurn, onNext }: Scen
     });
   }
 
-  const errorText = error && (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  );
+  // Retrying a failed answer keeps the text the learner wrote.
+  const errorText = error && <ErrorState message={error} onRetry={opening ? send : start} />;
 
   if (!opening) {
     return (
@@ -97,10 +95,15 @@ export function SceneStep({ session, language, onOpening, onTurn, onNext }: Scen
         <p className="text-sm text-muted-foreground">
           Answer {SCENE_TURNS} times. What you write is sent to the AI model, which corrects it.
         </p>
-        <Button type="button" className="h-11 md:h-9" disabled={isPending} onClick={start}>
-          {isPending ? "Setting the scene…" : "Start the scene"}
-        </Button>
-        {errorText}
+        {isPending ? (
+          <LoadingState label="Setting the scene…" />
+        ) : error ? (
+          errorText
+        ) : (
+          <Button type="button" className="h-11 md:h-9" onClick={start}>
+            Start the scene
+          </Button>
+        )}
       </div>
     );
   }

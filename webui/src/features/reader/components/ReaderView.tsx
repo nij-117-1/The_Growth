@@ -44,6 +44,14 @@ const CARD_W = 240;
 const CARD_H = 84;
 const WIDE = 900;
 
+/** What a tap does with each tool, in words, for the icon buttons. */
+const TOOL_HINT: Record<Tool, string> = {
+  read: "Select text to highlight, underline, ask about it, or copy it.",
+  pen: "Draw on the page. Pick a colour above.",
+  eraser: "Tap a drawing or a mark to remove it.",
+  note: "Tap the page where you want a note.",
+};
+
 interface Anchor {
   index: number;
   /** Fraction of the page, and where on screen that point sits. */
@@ -63,6 +71,8 @@ function newMark(page: number, kind: MarkKind, color: MarkColor, extra: Partial<
   return { id: uuid(), page, kind, color, rects: [], points: [], text: "", comment: "", createdAt: Date.now(), ...extra };
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: each tool shows a plain sentence saying what a tap
+// does, because the tool buttons are icons, and the marks and contents panels show an example when empty.
 export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: Mark[] }) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -535,6 +545,9 @@ export function ReaderView({ doc, initialMarks }: { doc: DocMeta; initialMarks: 
               ) : (
                 <>
                   {tool === "pen" && <div className={bar} role="toolbar" aria-label="Pen colour">{swatches(penColor, setPenColor)}</div>}
+                  <p className="max-w-md rounded-md bg-popover/95 px-3 py-1.5 text-center text-xs text-popover-foreground shadow" aria-live="polite">
+                    {TOOL_HINT[tool]}
+                  </p>
                   <div className={bar} role="toolbar" aria-label="Tools">
                     {toolButton("read", "Read and select", BookOpen)}
                     {toolButton("pen", "Pen", PenLine)}

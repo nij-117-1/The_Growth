@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSessionScope } from "@/features/sessions/components/tool-sessions";
+import { markUnderstood } from "../lib/understood";
 import {
   TutorResponseListSchema,
   type TutorResponse,
@@ -88,6 +89,11 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
     [versions]
   );
 
+  /** Marks one version as understood. Only the saved list changes; nothing is sent. */
+  const markAt = useCallback((index: number, at: string) => {
+    setVersions((current) => markUnderstood(current, index, at));
+  }, []);
+
   const reset = useCallback(() => {
     setVersions([]);
     setActiveIndex(-1);
@@ -108,6 +114,7 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
     push,
     goTo,
     removeAt,
+    markAt,
     reset,
   };
 }

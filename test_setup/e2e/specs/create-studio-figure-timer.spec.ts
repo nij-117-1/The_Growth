@@ -72,6 +72,33 @@ test.describe("/create/studio/figure-timer", () => {
     await expect(page.getByRole("img", { name: "Stick figure pose to draw" })).toHaveCount(0);
   });
 
+  test("the plan line states the poses, time per pose and total time", async ({ page }) => {
+    await page.goto("/create/studio/figure-timer");
+    await expect(page.getByText("Plan: 5 poses × 1 min = 5 min")).toBeVisible();
+    await page.getByRole("radio", { name: "30 sec" }).check({ force: true });
+    await expect(page.getByText("Plan: 5 poses × 30 sec = 2 min 30 sec")).toBeVisible();
+  });
+
+  test("Stop and save ends the session and keeps the poses already started", async ({ page }) => {
+    await page.goto("/create/studio/figure-timer");
+    await page.getByRole("button", { name: "Start drawing" }).click();
+    await page.getByRole("button", { name: "Next pose" }).click();
+    await page.getByRole("button", { name: "Stop and save" }).click();
+    await expect(page.getByText("Stopped. Saved 2 of 5 poses.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Draw again" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start drawing" })).toBeVisible();
+  });
+
+  test("the sessions summary is shown after the setup, not above it", async ({ page }) => {
+    await page.goto("/create/studio/figure-timer");
+    const start = page.getByRole("button", { name: "Start drawing" });
+    const summary = page.getByRole("region", { name: "Your sessions" });
+    await expect(summary).toBeVisible();
+    const startBox = await start.boundingBox();
+    const summaryBox = await summary.boundingBox();
+    expect(startBox && summaryBox && summaryBox.y > startBox.y).toBe(true);
+  });
+
   test("finishing all five poses shows the done message", async ({ page }) => {
     await page.goto("/create/studio/figure-timer");
     await page.getByText("30 sec", { exact: true }).click();

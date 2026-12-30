@@ -1,5 +1,6 @@
 "use client";
 // src/features/learning/topic-of-the-day/components/TopicOfTheDayList.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: today's checklist leads and shows each topic's task under its title, with a seven-day strip and a streak count; the areas sit beside it on desktop and below it on phones.
 /** Broader topics as cards. Each card opens its topics. Add, rename, and delete sit beside it. */
 import Link from "next/link";
 import { useRouter } from "next/navigation";

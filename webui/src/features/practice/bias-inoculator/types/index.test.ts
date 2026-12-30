@@ -5,8 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BiasFormSchema, BiasRequestSchema, targetBiases } from "./index";
-import { targetBiasOptions } from "../lib/options";
+import { BiasFormSchema, BiasDraftSchema, BiasRequestSchema } from "./index";
 
 test("form: trims the field of interest and keeps the chosen bias (happy path)", () => {
   const parsed = BiasFormSchema.parse({ user_interest: "  Trading  ", target_bias: "anchoring" });
@@ -42,8 +41,8 @@ test("request: a known bias is accepted without a target_bias for random", () =>
   assert.equal(BiasRequestSchema.safeParse({ user_interest: "Dating", target_bias: "sunk_cost" }).success, true);
 });
 
-test("options: every form choice except random is a real target bias", () => {
-  const values = targetBiasOptions.map((option) => option.value);
-  assert.equal(values[0], "random");
-  assert.deepEqual(values.slice(1).sort(), [...targetBiases].sort());
+test("draft: a draft saved before answers were kept still loads", () => {
+  const parsed = BiasDraftSchema.parse({ user_interest: "Trading", target_bias: "framing" });
+  assert.equal(parsed.gut_answer, "");
+  assert.equal(parsed.guess, "");
 });

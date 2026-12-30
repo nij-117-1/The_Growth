@@ -167,7 +167,12 @@ export function makeQuestion(rng: Rng, topic: Topic, level: number): MathsQuesti
 
 /** Reads "1,200", "25%", "0.5" or "3/4". Null when it is not a number. */
 export function parseAnswer(text: string): number | null {
-  const clean = text.replace(/[\s,%]/g, "").replace(/−/g, "-");
+  // Phone number pads in many places offer "," for the decimal point, so "0,5" is a half while "1,200" stays 1200.
+  const clean = text
+    .replace(/[\s%]/g, "")
+    .replace(/^(-?\d+),(\d{1,2}|\d{4,})$|^(-?0),(\d+)$/, (_, a, b, c, d) => `${a ?? c}.${b ?? d}`)
+    .replace(/,/g, "")
+    .replace(/−/g, "-");
   const fraction = /^(-?\d+)\/(\d+)$/.exec(clean);
   if (fraction) return Number(fraction[2]) ? Number(fraction[1]) / Number(fraction[2]) : null;
   return /^-?(\d+\.?\d*|\.\d+)$/.test(clean) ? Number(clean) : null;

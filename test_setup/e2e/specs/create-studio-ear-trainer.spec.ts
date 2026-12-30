@@ -49,32 +49,63 @@ test.describe("/create/studio/ear-trainer", () => {
     }
   });
 
-  test("a question is played, answered on screen, and scored", async ({ page }) => {
+  test("before a round starts the answers are off and an example explains the empty progress", async ({ page }) => {
     await page.goto("/create/studio/ear-trainer");
     const answers = page.getByRole("group", { name: "Your answer" });
-
+    await expect(page.getByRole("button", { name: "Start a round of 10" })).toBeVisible();
     await expect(answers.getByRole("button").first()).toBeDisabled();
-    await expect(page.getByText("Turn your sound on.")).toBeVisible();
-
-    await page.getByRole("button", { name: "Play first sound" }).click();
-    await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
-    await expect(answers.getByRole("button", { name: "Higher", exact: true })).toBeEnabled();
-
-    await answers.getByRole("button", { name: "Higher", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText(/^(Yes|Not quite): it was (Higher|Lower|Same), starting on [A-G]#?\d?/);
-    await expect(page.getByText(/^[01] of 1 right$/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Next sound" })).toBeVisible();
+    const round = page.getByRole("complementary", { name: "This round" });
+    await expect(round.getByRole("progressbar", { name: "Round progress" })).toHaveAttribute("aria-valuenow", "0");
   });
 
-  test("changing the mode clears the score", async ({ page }) => {
+  test("a sound is played, answered on screen, and counted in the round", async ({ page }) => {
     await page.goto("/create/studio/ear-trainer");
-    await page.getByRole("button", { name: "Play first sound" }).click();
+    await page.getByRole("button", { name: "Start a round of 10" }).click();
+    await expect(page.getByText("Sound 1 of 10")).toBeVisible();
+
+    const answers = page.getByRole("group", { name: "Your answer" });
+    await expect(answers.getByRole("button", { name: "Higher", exact: true })).toBeEnabled();
+    await answers.getByRole("button", { name: "Higher", exact: true }).click();
+
+    await expect(page.getByRole("status").filter({ hasText: /^(Yes|Not quite):/ })).toHaveText(/^(Yes|Not quite): it was (Higher|Lower|Same), starting on [A-G]#?\d?/);
+    await expect(page.getByRole("button", { name: "Next sound" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "This round" }).getByRole("progressbar", { name: "Round progress" })).toHaveAttribute("aria-valuenow", "1");
+  });
+
+  test("keys 1 to 3 answer and Space goes on to the next sound", async ({ page }) => {
+    await page.goto("/create/studio/ear-trainer");
+    await page.getByRole("button", { name: "Start a round of 10" }).click();
+    await page.locator("body").focus();
+    await page.keyboard.press("1");
+    await expect(page.getByRole("status").filter({ hasText: /^(Yes|Not quite):/ })).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(page.getByText("Sound 2 of 10")).toBeVisible();
+  });
+
+  test("a full round ends with a summary and a next step", async ({ page }) => {
+    await page.goto("/create/studio/ear-trainer");
+    await page.getByRole("button", { name: "Start a round of 10" }).click();
+    for (let sound = 1; sound <= 10; sound++) {
+      await page.getByRole("group", { name: "Your answer" }).getByRole("button").first().click();
+      const next = sound < 10 ? "Next sound" : "See the round result";
+      await page.getByRole("button", { name: next }).click();
+    }
+    const result = page.getByRole("region", { name: "Round result" });
+    await expect(result.getByText("Round of 10 done")).toBeVisible();
+    await expect(result.getByText(/^\d+ of 10 right$/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start another round" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to the music plan" })).toHaveAttribute("href", "/create/studio/music");
+  });
+
+  test("changing the mode ends the round", async ({ page }) => {
+    await page.goto("/create/studio/ear-trainer");
+    await page.getByRole("button", { name: "Start a round of 10" }).click();
     await page.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Higher", exact: true }).click();
-    await expect(page.getByText(/^[01] of 1 right$/)).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "This round" }).getByRole("progressbar", { name: "Round progress" })).toHaveAttribute("aria-valuenow", "1");
 
     await pickMode(page, "5th or octave");
     await expect(page.getByRole("radio", { name: "5th or octave" })).toBeChecked();
-    await expect(page.getByText("Turn your sound on.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Play first sound" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start a round of 10" })).toBeVisible();
+    await expect(page.getByText("No answers yet")).toBeVisible();
   });
 });

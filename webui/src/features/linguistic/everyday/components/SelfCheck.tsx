@@ -2,24 +2,30 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
 import { recordMistakeAction, recordPracticeAction } from "@/features/linguistic/memory/actions";
 import { cn } from "@/lib/utils";
 import { buildQuiz, type Question } from "../lib/quiz";
+import { nextPlace } from "../lib/progress";
 import type { Situation } from "../lib/situation";
 
 interface Props {
   set: Situation;
   placeId: string;
   language: string;
+  /** Place ids practised so far, to pick the next stop after this one. */
+  practised: readonly string[];
 }
 
-export function SelfCheck({ set, placeId, language }: Props) {
+export function SelfCheck({ set, placeId, language, practised }: Props) {
   const router = useRouter();
+  // Finishing this place marks it practised, so it is not suggested again.
+  const stop = nextPlace([...practised, placeId], placeId);
   const [quiz, setQuiz] = useState<Question[] | null>(null);
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<string | null>(null);
@@ -79,6 +85,18 @@ export function SelfCheck({ set, placeId, language }: Props) {
             You got {right} of {quiz.length}.
             {right < quiz.length && " The ones you missed are now in My Words for review."}
           </p>
+          {stop && (
+            <div className="rounded-lg border border-border bg-muted/50 p-3 text-sm">
+              <p className="text-muted-foreground">Next stop</p>
+              <p className="font-medium">{stop.title}</p>
+              <Button asChild className="mt-2 h-11 gap-2 md:h-9">
+                <Link href={`/linguistic/everyday?place=${stop.id}`}>
+                  Go to {stop.title}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </Button>
+            </div>
+          )}
           <Button type="button" variant="outline" className="h-11 md:h-9" onClick={start}>
             Try again
           </Button>

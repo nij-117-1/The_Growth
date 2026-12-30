@@ -1,11 +1,12 @@
 /**
  * One translation challenge: the source line, the learner's attempt, AI corrections, and a
  * reference answer. The cultural tip appears after checking or revealing, so it gives nothing away.
+ * A three-step strip and one next-action line say what to do now (translate, check, improve).
  */
 "use client";
 
 import { useRef, useState } from "react";
-import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceTextarea } from "@/features/voice";
@@ -15,6 +16,7 @@ import { challengeCheckAction } from "../../actions/challenge";
 import { directionLabel } from "../../lib/options";
 import { challengeMistake } from "../../lib/mistakes";
 import { remember } from "../../lib/remember";
+import { CHALLENGE_STEPS, challengeFlow } from "../../lib/challenge-flow";
 import { useToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { ATTEMPT_MAX, directions, type ChallengeResult, type Direction } from "../../types";
 import { ListenButton } from "@/features/voice/components/ListenButton";
@@ -31,9 +33,11 @@ const VERDICTS = {
 interface Props {
   result: ChallengeResult;
   onProgress: (change: (current: Progress) => Progress) => void;
+  /** Starts the next challenge with the same settings. */
+  onNext: () => void;
 }
 
-export function TranslationChallengeResult({ result, onProgress }: Props) {
+export function TranslationChallengeResult({ result, onProgress, onNext }: Props) {
   const [checking, setChecking] = useState(false);
   const { targetLanguage } = useToolLanguagePair();
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +50,7 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
   const sourceLanguage = direction === "translate_to_target" ? result.pair?.native : target;
   const outdated = Boolean(feedback) && checkedAttempt !== attempt.trim();
   const canCheck = Boolean(direction) && attempt.trim() !== "" && !checking && (!feedback || outdated);
+  const flow = challengeFlow({ attempt, checkedAttempt, verdict: feedback?.verdict });
 
   const check = async () => {
     if (!canCheck || !direction) return;
@@ -74,6 +79,46 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
 
   return (
     <div className="space-y-4">
+      <Card>
+        <CardContent className="space-y-3 p-4 sm:p-5">
+          <ol aria-label="Challenge steps" className="grid grid-cols-3 gap-2 text-xs">
+            {CHALLENGE_STEPS.map((label, index) => {
+              const number = index + 1;
+              const done = number < flow.step || (number === 3 && flow.next === "move-on");
+              const current = number === flow.step;
+              return (
+                <li
+                  key={label}
+                  aria-current={current ? "step" : undefined}
+                  className={cn(
+                    "flex min-h-8 items-center gap-1.5 rounded-md border px-2 py-1",
+                    current ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px]",
+                      done || current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {done ? <Check className="size-3" /> : number}
+                  </span>
+                  <span className="truncate">
+                    <span className="sr-only">Step {number}: </span>
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="space-y-0.5">
+            <p className="text-sm font-medium">{flow.title}</p>
+            <p className="text-xs text-muted-foreground">{flow.hint}</p>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="space-y-2 p-4 sm:p-5">
           <p className="text-xs font-medium text-muted-foreground">{directionLabel(result.test_type, result.pair)}</p>
@@ -120,10 +165,16 @@ export function TranslationChallengeResult({ result, onProgress }: Props) {
             }}
           />
           <div className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-card max-md:py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            <Button type="button" className="h-11 gap-1.5 max-md:flex-1 sm:h-9" disabled={!canCheck} onClick={() => void check()}>
-              {checking && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
-              {checking ? "Checking…" : "Check my answer"}
-            </Button>
+            {flow.next === "move-on" ? (
+              <Button type="button" className="h-11 gap-1.5 max-md:flex-1 sm:h-9" onClick={onNext}>
+                Next challenge
+              </Button>
+            ) : (
+              <Button type="button" className="h-11 gap-1.5 max-md:flex-1 sm:h-9" disabled={!canCheck} onClick={() => void check()}>
+                {checking && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />}
+                {checking ? "Checking…" : feedback ? "Check again" : "Check my answer"}
+              </Button>
+            )}
             <Button type="button" variant="outline" className="h-11 gap-1.5 sm:h-9" aria-expanded={revealed} onClick={() => {
               onProgress((current) => ({ ...current, revealed: !current.revealed }));
               if (!revealed) showOnPhone(() => answerRef.current, "nearest");

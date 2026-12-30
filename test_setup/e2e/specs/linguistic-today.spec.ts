@@ -43,9 +43,11 @@ test.describe("/linguistic/today", () => {
   test("the first-run state lists the three steps and a start button", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/linguistic/today");
-    await expect(page.getByText(/^Review: nothing is due today$|^Review \d+ saved words?$/)).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/^Learn: .+, to .+/)).toBeVisible();
-    await expect(page.getByText("Use it in a short scene", { exact: true })).toBeVisible();
+    const stations = page.getByRole("list", { name: "Today's three steps" });
+    await expect(stations.getByRole("listitem")).toHaveCount(3, { timeout: 20_000 });
+    await expect(stations.getByText(/^Nothing is due today|^\d+ saved words? (is|are) due/)).toBeVisible();
+    await expect(stations.getByText("Use", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Places covered: \d+ of \d+$/)).toBeVisible();
     await expect(page.getByText("About ten minutes. You can skip any step.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Start today's session", exact: true })).toBeEnabled();
     await expectHealthy(page, problems);

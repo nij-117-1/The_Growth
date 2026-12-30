@@ -121,7 +121,7 @@ test.describe("/communicate/hard-talk", () => {
     if ((await rehearse.count()) > 0) {
       await expect(rehearse.first()).toHaveText("Rehearse");
     } else {
-      await expect(page.getByText(/No plans yet\./)).toBeVisible();
+      await expect(page.getByText("No plans yet", { exact: true })).toBeVisible();
     }
     await expectHealthy(page, problems);
   });

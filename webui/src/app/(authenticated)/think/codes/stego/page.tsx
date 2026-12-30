@@ -1,14 +1,28 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { StegoLab } from "@/features/gym/stego/components/StegoLab";
+import { buildFindDrill } from "@/features/gym/stego/lib/drill";
+import { listSets } from "@/features/gym/stego/lib/store";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export const metadata: Metadata = { title: "Steganography Lab | Mind Gym" };
 
-export default function StegoLabPage() {
+export default async function StegoLabPage() {
+  // The drill is random, so it is built once here; building it in the browser too broke hydration.
+  await connection();
+  const { username } = await validateIdentity();
+  const scope = await getMasterSubjectScope(username);
+  const sets = await listSets(username, scope).catch((error) => {
+    console.error("[stego] record could not be read:", error);
+    return [];
+  });
   return (
     <>
       <SetPageTitle title="" />
-      <StegoLab />
+      {/* Keyed by subject, so a switch does not keep the other subject's record on screen. */}
+      <StegoLab key={scope.activeId ?? "none"} initialDrill={buildFindDrill(8)} initialSets={sets} />
     </>
   );
 }

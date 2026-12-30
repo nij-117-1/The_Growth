@@ -8,7 +8,7 @@ import { logPractice } from "@/features/gym/practice/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
 import { recordSession } from "../progress/lib/store";
-import { buildSet, score, SET_SIZE, type Score, type Signal, type SignalRecord } from "./lib/signals";
+import { buildSet, score, setDetail, SET_SIZE, type Score, type Signal, type SignalRecord } from "./lib/signals";
 import { addSignalSet } from "./lib/store";
 
 const level = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -53,7 +53,7 @@ export async function markSetAction(input: z.input<typeof submitted>): Promise<A
 
     const signals = buildSet(data.seed, data.level);
     const result = score(signals, flagged);
-    const { record, counted } = await addSignalSet(username, data.id, result);
+    const { record, counted } = await addSignalSet(username, data.id, { ...result, ...setDetail(signals, flagged, data.level) });
     if (counted) {
       const correct = result.hits + result.cleared;
       // History is secondary: if it fails, the saved record still counts.

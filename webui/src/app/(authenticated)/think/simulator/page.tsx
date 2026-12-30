@@ -3,6 +3,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { listSimulators } from "@/features/practice/simulator/lib/builder";
 import { listSessions } from "@/features/practice/simulator/lib/engine";
 import { SimulatorPage } from "@/features/practice/simulator/components/SimulatorPage";
+import { NO_SUBJECT_MESSAGE } from "@/features/practice/simulator/types";
 
 export const metadata: Metadata = {
   title: "Virtual Simulator | Practice",
@@ -19,6 +20,7 @@ export default async function SimulatorRoutePage() {
         initialSimulators={simulators.ok ? simulators.data : []}
         initialRuns={sessions.ok ? sessions.data : []}
         initialError={error}
+        needsSubject={error === NO_SUBJECT_MESSAGE}
       />
     </>
   );

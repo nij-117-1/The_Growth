@@ -33,6 +33,8 @@ test.describe("/create/studio/recorder", () => {
     await page.goto("/create/studio/recorder");
     await expect(page.getByRole("heading", { name: "Your recordings", level: 2 })).toBeVisible();
     await expect(page.getByText("None yet. Try one line of a song. Your first take is worth keeping to compare later.")).toBeVisible();
+    await expect(page.getByText("Example: sing the first line of a song you know, or play a scale, then press Stop.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Compare" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Record" }).getByRole("status")).toHaveText("Recordings stay in this browser. Clearing browser data removes them.");
     await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
   });

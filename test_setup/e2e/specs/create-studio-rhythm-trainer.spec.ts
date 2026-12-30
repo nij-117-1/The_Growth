@@ -44,7 +44,7 @@ test.describe("/create/studio/rhythm-trainer", () => {
   test("Listen plays the rhythm and can be stopped", async ({ page }) => {
     await page.goto("/create/studio/rhythm-trainer");
     await page.getByRole("button", { name: "Listen", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("Listen: 4 clicks, then the rhythm.");
+    await expect(page.getByRole("region", { name: "Rhythm" }).getByRole("status")).toHaveText("Listen: 4 clicks, then the rhythm.");
     await expect(page.getByRole("button", { name: "Tap it back" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Stop" }).click();
@@ -60,7 +60,7 @@ test.describe("/create/studio/rhythm-trainer", () => {
 
     await page.getByRole("button", { name: "Tap it back" }).click();
     await expect(page.getByRole("button", { name: "Tap here (0)" })).toBeEnabled();
-    await expect(page.getByRole("status")).toHaveText("4 clicks, then your turn.");
+    await expect(page.getByRole("region", { name: "Rhythm" }).getByRole("status")).toHaveText("4 clicks, then your turn.");
 
     await page.getByRole("button", { name: "Stop" }).click();
     await expect(page.getByRole("button", { name: "Tap pad" })).toBeDisabled();
@@ -76,10 +76,17 @@ test.describe("/create/studio/rhythm-trainer", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the progress note shows a starting point or last week's score", async ({ page }) => {
+  test("the recent tries section shows a starting point or last week's score", async ({ page }) => {
     await page.goto("/create/studio/rhythm-trainer");
     await expect(
-      page.getByText(/^(Tap one rhythm back to set your starting point\.|Last 7 days: \d+%\.|Nothing yet this week\. The week before: \d+%\.)/),
+      page.getByText(/^(Your first try sets the starting point|Last 7 days: \d+%\.|Nothing yet this week\. The week before: \d+%\.)/),
     ).toBeVisible();
+  });
+
+  test("the three-step strip marks where the round is, and Easy shows no move-up before a try", async ({ page }) => {
+    await page.goto("/create/studio/rhythm-trainer");
+    const steps = page.getByRole("list", { name: "How a round works" });
+    await expect(steps.getByRole("listitem").first()).toHaveAttribute("aria-current", "step");
+    await expect(page.getByRole("button", { name: "Move up to Medium" })).toHaveCount(0);
   });
 });

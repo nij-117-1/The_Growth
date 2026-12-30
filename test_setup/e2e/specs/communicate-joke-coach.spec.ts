@@ -30,6 +30,7 @@ test.describe("/communicate/joke-coach", () => {
     await expect(page.getByRole("tab", { name: "Practice", exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Saved", exact: true })).toBeVisible();
     await expect(page.getByText("Your review appears here")).toBeVisible();
+    await expect(page.getByText("Type or paste your joke.", { exact: true })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

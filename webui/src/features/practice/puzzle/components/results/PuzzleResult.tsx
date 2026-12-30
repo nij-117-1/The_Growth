@@ -1,12 +1,14 @@
 // src/features/practice/puzzle/components/results/PuzzleResult.tsx
 /**
- * The open puzzle: the text, feedback on the latest guess, hints on request, and the answer box.
+ * The open puzzle. Left: the text, feedback on the latest guess and the answer box.
+ * Right (below on phones): hints on request, a scratchpad, and giving up (two taps).
  * The solution and the insight stay hidden until the puzzle is solved or the learner gives up.
  */
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VoiceTextarea } from "@/features/voice";
@@ -40,6 +42,8 @@ interface PuzzleResultProps {
   onRevealSolution: () => void;
   /** True once the solution was opened before solving. */
   gaveUp: boolean;
+  notes: string;
+  onNotesChange: (notes: string) => void;
   /** Generates the next puzzle, optionally at another level. */
   onNextPuzzle: (level?: DifficultyLevel) => void;
 }
@@ -63,7 +67,22 @@ export function PuzzleResult({
   onRevealSolution,
   gaveUp,
   onNextPuzzle,
+  notes,
+  onNotesChange,
 }: PuzzleResultProps) {
+  const [confirmingReveal, setConfirmingReveal] = useState(false);
+  useEffect(() => {
+    if (!confirmingReveal) return;
+    const timer = setTimeout(() => setConfirmingReveal(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmingReveal]);
+  // A newly written puzzle takes focus, so keyboard and screen reader users land on it.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const isFresh = attempts.length === 0 && hints.length === 0 && !userAnswer && revealedSolution === undefined;
+  const fresh = useRef(isFresh);
+  useEffect(() => {
+    if (fresh.current) headingRef.current?.focus();
+  }, []);
   const latest = attempts.length > 0 ? attempts[attempts.length - 1] : null;
   const solved = latest?.evaluation.is_correct ?? false;
   const accuracyPct = latest ? Math.round(latest.evaluation.accuracy_score * 100) : 0;
@@ -97,8 +116,10 @@ export function PuzzleResult({
   };
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4 sm:p-5">
+    <div className={cn("grid items-start gap-4", !done && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+    <Card className="py-0">
+      <CardContent className="space-y-4 p-4 sm:p-6">
+        <h2 ref={headingRef} tabIndex={-1} className="sr-only">Your puzzle</h2>
         {/* Always mounted so screen readers hear the verdict and each new hint. */}
         <p role="status" className="sr-only">
           {latest ? (solved ? `Attempt ${attempts.length}: correct.` : `Attempt ${attempts.length}: not quite.`) : ""}
@@ -120,7 +141,7 @@ export function PuzzleResult({
 
         <div className="max-w-[75ch] space-y-2">
           <p className="text-sm italic text-muted-foreground">{puzzle.puzzler_persona}</p>
-          <MarkdownContent content={puzzle.puzzle_text} />
+          <MarkdownContent content={puzzle.puzzle_text} className="text-base lg:text-lg" />
         </div>
 
         {latest && (
@@ -132,7 +153,7 @@ export function PuzzleResult({
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               )}
               <span className="min-w-0 break-words">
-                {solved ? "Correct!" : "Not quite"}: “{latest.answer}”
+                {solved ? "Correct" : "Not quite"}: “{latest.answer}”
               </span>
             </p>
               {!solved && accuracyPct > 0 && <p className="text-xs text-muted-foreground">About {accuracyPct}% of the way there.</p>}
@@ -144,20 +165,6 @@ export function PuzzleResult({
               </div>
             )}
           </div>
-        )}
-
-        {!done && hints.length > 0 && (
-          <ol ref={hintsRef} className="scroll-mb-4 scroll-mt-20 space-y-2">
-            {hints.map((text, index) => (
-              <li key={index} className="rounded-lg border border-border bg-muted/40 p-3">
-                <p className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Lightbulb className="h-4 w-4 text-primary" aria-hidden />
-                  Hint {index + 1}
-                </p>
-                <MarkdownContent content={text} className="text-sm" />
-              </li>
-            ))}
-          </ol>
         )}
 
         {done ? (
@@ -221,39 +228,20 @@ export function PuzzleResult({
               />
               <p className="hidden text-xs text-muted-foreground lg:block">Ctrl+Enter (Cmd+Enter on Mac) to check.</p>
             </div>
-            {(error || hintError) && (
+            {error && (
               <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-                {error || hintError}
+                {error}
               </p>
             )}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2 sm:h-11 lg:h-9">
-                {isHintPending ? (
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
-                ) : (
-                  <Lightbulb className="h-4 w-4" aria-hidden />
-                )}
-                {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
-              </Button>
-              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-9">
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4" aria-hidden />
-                )}
-                {isPending ? "Checking answer…" : "Check answer"}
-              </Button>
-            </div>
-              <Button type="button" variant="ghost" disabled={busy || isRevealPending} className="h-11 gap-2 text-muted-foreground sm:h-11 lg:h-8" onClick={onRevealSolution}>
-                <Eye className="h-4 w-4" aria-hidden />
-                {isRevealPending ? "Opening solution…" : "Give up and show the answer"}
-              </Button>
-              {revealError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {revealError}
-                </p>
+            <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 w-full gap-2 sm:h-11 lg:h-10">
+              {isPending ? (
+                <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" aria-hidden />
               )}
+              {isPending ? "Checking answer…" : "Check answer"}
+            </Button>
           </div>
         )}
 
@@ -294,5 +282,70 @@ export function PuzzleResult({
         )}
       </CardContent>
     </Card>
+
+    {!done && (
+      <aside aria-label="Help and working out" className="space-y-4">
+        <section aria-labelledby="puzzle_hints_title" className="space-y-2 rounded-xl border border-border bg-card p-4">
+          <h3 id="puzzle_hints_title" className="flex items-center gap-1.5 text-sm font-semibold">
+            <Lightbulb className="h-4 w-4 text-primary" aria-hidden />
+            Stuck?
+          </h3>
+          <p className="text-xs text-muted-foreground">Hints come one at a time and never give the answer. A clean solve uses none.</p>
+          {hints.length > 0 && (
+          <ol ref={hintsRef} className="scroll-mb-4 scroll-mt-20 space-y-2">
+            {hints.map((text, index) => (
+              <li key={index} className="rounded-lg border border-border bg-muted/40 p-2.5">
+                <p className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Lightbulb className="h-4 w-4 text-primary" aria-hidden />
+                  Hint {index + 1}
+                </p>
+                <MarkdownContent content={text} className="text-sm" />
+              </li>
+            ))}
+          </ol>
+        )}
+
+          {hintError && (
+            <p role="alert" className="text-sm text-destructive">{hintError}</p>
+          )}
+          <Button type="button" variant="outline" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 w-full gap-2 sm:h-11 lg:h-9">
+            {isHintPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
+            {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
+          </Button>
+        </section>
+
+        <div className="space-y-1.5">
+          <label htmlFor="puzzle_notes" className="text-sm font-semibold">Scratchpad</label>
+          <Textarea
+            id="puzzle_notes"
+            value={notes}
+            onChange={(event) => onNotesChange(event.target.value)}
+            placeholder="Work it out here…"
+            className="min-h-28 resize-y bg-card"
+            aria-describedby="puzzle_notes_note"
+          />
+          <p id="puzzle_notes_note" className="text-xs text-muted-foreground">Saved with this puzzle. Not sent to the AI.</p>
+        </div>
+
+        <Button
+          type="button"
+          variant={confirmingReveal ? "destructive" : "ghost"}
+          disabled={busy || isRevealPending}
+          className="h-11 w-full gap-2 sm:h-11 lg:h-9"
+          onClick={() => {
+            if (!confirmingReveal) return setConfirmingReveal(true);
+            setConfirmingReveal(false);
+            onRevealSolution();
+          }}
+        >
+          <Eye className="h-4 w-4" aria-hidden />
+          {isRevealPending ? "Opening solution…" : confirmingReveal ? "Tap again to show the answer" : "Give up and show the answer"}
+        </Button>
+        {revealError && (
+          <p role="alert" className="text-sm text-destructive">{revealError}</p>
+        )}
+      </aside>
+    )}
+    </div>
   );
 }

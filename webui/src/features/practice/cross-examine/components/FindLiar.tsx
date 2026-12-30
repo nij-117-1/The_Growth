@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
@@ -11,9 +11,11 @@ import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/action-result";
 import { accuseAction, askWitnessAction, newInterviewAction } from "../actions";
 import { mark, type Outcome } from "../lib/case";
-import { Choice, CONFIRM_MS } from "./shared";
+import { canAccuse, traySteps, trayHint, type TrayPick } from "../lib/tray";
+import { countCracked, findResultText } from "../lib/score";
+import { CaseSetup, Choice, CONFIRM_MS } from "./shared";
 import {
-  LEVELS, MAX_QUESTION_CHARS, MAX_QUESTIONS, SETTINGS, SURENESS,
+  MAX_QUESTION_CHARS, MAX_QUESTIONS, SURENESS,
   type CaseRequest, type Exchange, type PublicCase, type Reveal,
 } from "../types";
 
@@ -57,6 +59,14 @@ export function FindLiar() {
 
   const left = MAX_QUESTIONS - (game?.chats.length ?? 0);
   const done = !!game?.reveal;
+  const pick: TrayPick = {
+    liar: game?.liar ?? null,
+    sentence: game?.sentence ?? null,
+    evidence: game?.evidence ?? null,
+    sure: game?.sure ?? null,
+  };
+  const ready = canAccuse(pick);
+  const history = countCracked(game?.past ?? []);
 
   /** One server call at a time. The session cannot be switched while it runs. */
   function run<T>(message: string, call: () => Promise<ActionResult<T>>, apply: (data: T) => void) {
@@ -102,12 +112,12 @@ export function FindLiar() {
   }
 
   function accuse() {
-    if (!game || game.liar === null || game.sentence === null || game.evidence === null || !game.sure) return;
-    const pick = { liar: game.liar, sentence: game.sentence, evidence: game.evidence };
+    if (!game || !ready || !game.sure) return;
+    const accusation = { liar: game.liar!, sentence: game.sentence!, evidence: game.evidence! };
     const { sealed, sure, data } = game;
-    run("Opening the file.", () => accuseAction(sealed, pick), (reveal) => {
-      const outcome = mark(reveal.key, reveal.mistaken, pick);
-      const result = `${outcome === "cracked" ? "cracked" : outcome === "liar-only" ? "right liar" : "wrong person"}, ${sure.toLowerCase()}`;
+    run("Opening the file.", () => accuseAction(sealed, accusation), (reveal) => {
+      const outcome = mark(reveal.key, reveal.mistaken, accusation);
+      const result = findResultText(outcome, sure);
       setGame((current) => current && { ...current, reveal, past: [...current.past, { title: data.title, result }] });
     });
   }
@@ -116,7 +126,6 @@ export function FindLiar() {
     game?.reveal && game.liar !== null && game.sentence !== null && game.evidence !== null
       ? mark(game.reveal.key, game.reveal.mistaken, { liar: game.liar, sentence: game.sentence, evidence: game.evidence })
       : null;
-  const ready = !!game && game.liar !== null && game.sentence !== null && game.evidence !== null && !!game.sure;
 
   return (
     <div className="space-y-4">
@@ -125,13 +134,15 @@ export function FindLiar() {
         evidence is true. Cases and answers are written by AI and can contain errors. Your questions are sent to the model.
       </p>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card p-4">
-        <Choice label="Setting" options={SETTINGS} value={request.setting} disabled={busy} onChange={(setting) => setRequest({ ...request, setting })} />
-        <Choice label="Level" options={LEVELS} value={request.level} disabled={busy} onChange={(level) => setRequest({ ...request, level })} />
-        <Button type="button" className="min-h-11" disabled={busy || !hydrated} onClick={newCase}>
-          {armed ? "Tap again to drop this case" : "New case"}
-        </Button>
-      </div>
+      <CaseSetup
+        request={request}
+        onChange={setRequest}
+        busy={busy}
+        hydrated={hydrated}
+        armed={armed}
+        unfinished={!!game && !done}
+        onNew={newCase}
+      />
 
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground empty:hidden">
         {busy && (
@@ -143,13 +154,89 @@ export function FindLiar() {
       </p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
+      {!game && (
+        <section aria-labelledby="how-heading" className="space-y-3 rounded-xl border bg-card p-4">
+          <h2 id="how-heading" className="font-semibold">How a round goes</h2>
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <li>Press New case. The AI writes a crime with three witnesses. One of them lies, and one makes an honest mistake.</li>
+            <li>Ask up to {MAX_QUESTIONS} questions in total. Look for answers that clash with the evidence or with each other.</li>
+            <li>Tap the one sentence you think is a lie, the evidence that breaks it, and how sure you are.</li>
+            <li>Accuse. The file opens and shows what really happened.</li>
+          </ol>
+          <p className="rounded-lg bg-muted/50 p-3 text-sm">
+            <strong>Example, made up for this page:</strong> Ren says “My card does not open the safe room.” The key card log
+            shows that card opened the safe at 21:14. That sentence is the lie, and the log is the proof.
+          </p>
+        </section>
+      )}
+
       {game && (
         <>
           <section className="space-y-1">
             <h2 className="text-lg font-semibold">{game.data.title}</h2>
             <p className="text-sm">{game.data.incident}</p>
-            {!done && <p className="text-sm font-medium">Questions left: {left}</p>}
+            {!done && (
+              <p className="text-sm font-medium">
+                {left > 0 ? `Questions left: ${left} of ${MAX_QUESTIONS}` : "No questions left. Make your accusation above."}
+              </p>
+            )}
           </section>
+
+          {game && !done && (
+            <section
+              aria-labelledby="tray-heading"
+              className="sticky top-[calc(var(--navbar-height,4rem)+0.5rem)] z-20 space-y-2 rounded-xl border bg-card p-3 shadow-sm sm:space-y-3 sm:p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="tray-heading" className="font-semibold">Your accusation</h2>
+                <ol className="flex flex-wrap gap-2 text-xs" aria-label="Progress">
+                  {traySteps(pick).map((step) => (
+                    <li
+                      key={step.label}
+                      className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5", step.done ? "border-primary text-primary" : "text-muted-foreground")}
+                    >
+                      {step.done && <Check className="size-3" aria-hidden="true" />}
+                      {step.label}
+                      <span className="sr-only">{step.done ? ", done" : ", to do"}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                <p className="line-clamp-2">
+                  {game.liar === null || game.sentence === null
+                    ? <span className="text-muted-foreground">No lie chosen yet.</span>
+                    : <>{game.data.witnesses[game.liar]!.name}: “{game.data.witnesses[game.liar]!.statement[game.sentence]}”</>}
+                </p>
+                <p className="line-clamp-2">
+                  {game.evidence === null
+                    ? <span className="text-muted-foreground">No proof chosen yet.</span>
+                    : <>Proof: {game.data.evidence[game.evidence]!.source}</>}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Choice label="How sure are you?" options={SURENESS} value={game.sure} disabled={busy} onChange={(sure) => setGame({ ...game, sure })} />
+                <Button type="button" className="min-h-11 sm:ml-auto" disabled={!ready || busy} onClick={accuse} aria-describedby="tray-hint">
+                  Accuse
+                </Button>
+              </div>
+              <p id="tray-hint" className="text-sm text-muted-foreground">{trayHint(pick)}</p>
+            </section>
+          )}
+
+          {game && done && outcome && (
+            <section role="status" className="space-y-2 rounded-xl border bg-muted/50 p-4 text-sm">
+              <h2 className="text-base font-semibold">{HEADLINES[outcome]}</h2>
+              {game.sure === "Sure" && (outcome === "accused-mistaken" || outcome === "accused-honest") && (
+                <p className="font-medium">You were sure. That is the costliest kind of error.</p>
+              )}
+              <p><strong>What happened:</strong> {game.reveal!.truth}</p>
+              <p><strong>The lie:</strong> {game.reveal!.lieWhy}</p>
+              <p><strong>The honest mistake:</strong> {game.reveal!.mistakeWhy}</p>
+              <p><strong>A question that would crack it:</strong> {game.reveal!.crackingQuestion}</p>
+              <Button type="button" className="min-h-11" disabled={busy} onClick={newCase}>Next case</Button>
+            </section>
+          )}
 
           <section aria-labelledby="evidence-heading" className="space-y-2">
             <h3 id="evidence-heading" className="font-semibold">Evidence</h3>
@@ -227,39 +314,14 @@ export function FindLiar() {
               </section>
             ))}
           </div>
-
-          {!done ? (
-            <section className="space-y-3 rounded-xl border bg-card p-4">
-              <h3 className="font-semibold">Your accusation</h3>
-              <p className="text-sm">
-                {game.liar === null || game.sentence === null
-                  ? "Tap the sentence you think is a lie."
-                  : `${game.data.witnesses[game.liar]!.name}: “${game.data.witnesses[game.liar]!.statement[game.sentence]}”`}
-              </p>
-              <p className="text-sm">
-                {game.evidence === null ? "Tap the evidence that breaks it." : `Proof: ${game.data.evidence[game.evidence]!.source}`}
-              </p>
-              <Choice label="How sure are you?" options={SURENESS} value={game.sure} onChange={(sure) => setGame({ ...game, sure })} />
-              <Button type="button" className="min-h-11" disabled={!ready || busy} onClick={accuse}>Accuse</Button>
-            </section>
-          ) : (
-            <section role="status" className="space-y-2 rounded-xl border bg-muted/50 p-4 text-sm">
-              <h3 className="text-base font-semibold">{outcome && HEADLINES[outcome]}</h3>
-              {game.sure === "Sure" && (outcome === "accused-mistaken" || outcome === "accused-honest") && (
-                <p className="font-medium">You were sure. That is the costliest kind of error.</p>
-              )}
-              <p><strong>What happened:</strong> {game.reveal!.truth}</p>
-              <p><strong>The lie:</strong> {game.reveal!.lieWhy}</p>
-              <p><strong>The honest mistake:</strong> {game.reveal!.mistakeWhy}</p>
-              <p><strong>A question that would crack it:</strong> {game.reveal!.crackingQuestion}</p>
-            </section>
-          )}
         </>
       )}
 
       {!!game?.past.length && (
         <details className="rounded-xl border bg-card p-4">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">Finished cases in this session ({game.past.length})</summary>
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">
+            Finished cases in this session ({history.total}). Cracked {history.cracked}.
+          </summary>
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             {game.past.map((item, i) => (
               <li key={i}>{item.title}: {item.result}</li>

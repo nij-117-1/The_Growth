@@ -32,6 +32,12 @@ test.describe("/linguistic/everyday", () => {
     expect(titles[11]).toContain("Emergencies");
   });
 
+  test("shows progress through the places and a next stop to start with", async ({ page }) => {
+    await page.goto("/linguistic/everyday");
+    await expect(page.getByText("0 of 12 places practised")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Start with Meeting people" })).toHaveAttribute("href", "/linguistic/everyday?place=greetings");
+  });
+
   test("the first-run prompt shows until a place is chosen, then the chosen place is marked current", async ({ page }) => {
     await page.goto("/linguistic/everyday");
     await expect(page.getByText("Choose a place from the list.")).toBeVisible();

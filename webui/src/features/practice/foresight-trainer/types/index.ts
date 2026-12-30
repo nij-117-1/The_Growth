@@ -32,6 +32,7 @@ export type SkillAssessment = z.infer<typeof SkillAssessmentSchema>;
 export const CUSTOM_INSTRUCTIONS_MAX = 800;
 export const CUSTOM_CHOICE_MAX = 600;
 export const REASONING_MAX = 3000;
+export const FORECAST_MAX = 600;
 
 /** The form. Text is trimmed and limited so a long paste cannot bloat the prompt. */
 export const ScenarioFormSchema = z.object({
@@ -195,6 +196,8 @@ export const DecisionRequestSchema = z.object({
   custom_choice: z.string().trim().max(CUSTOM_CHOICE_MAX),
   reasoning: z.string().trim().min(1, "Write your reasoning first").max(REASONING_MAX),
   history: z.array(DecisionRecordSchema),
+  /** What the user expects to happen next. Optional. */
+  forecast: z.string().trim().max(FORECAST_MAX).optional(),
 });
 export type DecisionRequest = z.infer<typeof DecisionRequestSchema>;
 export const ReviewRequestSchema = DecisionRequestSchema;
@@ -235,8 +238,18 @@ export interface ForesightSession {
   reviewRating: ReviewRating | null;
   complete: boolean;
   /** The composer's state, kept so a failed request does not lose the choice or reasoning. */
-  draft: { optionId: string | null; customChoice: string; reasoning: string };
+  draft: { optionId: string | null; customChoice: string; reasoning: string; forecast?: string };
   log: PracticeChatMessage[];
+  /** The forecast written for the last committed decision. Missing on older saves, like `seen`. */
+  lastForecast?: string;
+  /** Which effects the user says they saw coming, by scene number. */
+  seen?: SeenMarks;
+}
+
+export type SeenMarks = Record<number, { marked: number[]; total: number }>;
+export interface Tally {
+  seen: number;
+  total: number;
 }
 
 /** A finished scenario on this device. */
@@ -252,4 +265,6 @@ export interface ForesightHistoryEntry {
   transcript?: string;
   /** The report's advice for next time. Missing on entries saved before it existed. */
   focus?: string;
+  /** Effects the user saw coming, over the scenes they answered. */
+  foresaw?: Tally;
 }

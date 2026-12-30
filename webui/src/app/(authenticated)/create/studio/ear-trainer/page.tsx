@@ -9,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const { mode } = await searchParams;
   const { rows, today } = await readStudioResults();
   return (
-    <ToolFrame back="/create/studio/music" backLabel="Music" title="Ear trainer" blurb="Listen, then name what you heard. Your answers are saved; no sound is.">
+    <ToolFrame wide back="/create/studio/music" backLabel="Music" title="Ear trainer" blurb="Listen, then name what you heard. Your answers are saved; no sound is.">
       <EarTrainer history={{ rows, today }} initialMode={typeof mode === "string" ? mode : undefined} />
     </ToolFrame>
   );

@@ -23,11 +23,13 @@ import {
   setOnePercentPracticeAction,
   updateOnePercentFormAction,
 } from "../actions/one-percent";
-import type { ActionResult, CoachForm, OnePercentSessionView, PlanBody, PlanSource } from "../types";
+import { hoursLabel, type ActionResult, type CoachForm, type OnePercentSessionView, type PlanBody, type PlanSource } from "../types";
 import { localDay } from "../lib/practice";
+import { journeyFor } from "../lib/journey";
 import { MapThisButton } from "@/features/learning/knowledge-map/components/MapThisButton";
 import { currentPlan } from "../lib/versions";
 import { CoachChat } from "./CoachChat";
+import { JourneySteps } from "./JourneySteps";
 import { PlanPanel, type PlanBusy, type PlanProposal } from "./PlanPanel";
 import { TodayCard } from "./TodayCard";
 import { StartForm } from "./StartForm";
@@ -212,7 +214,7 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
   if (loadError) {
     return (
       <Card>
-        <CardContent className="space-y-3 pt-6">
+        <CardContent className="space-y-3 pt-0">
           <p role="alert" className="text-sm text-destructive">
             {loadError}
           </p>
@@ -243,7 +245,7 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
         <div className="min-w-0 space-y-1">
           <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{session.title}</h1>
           <p className="text-xs text-muted-foreground">
-            {session.form.current_level} · {session.form.hours_per_week} hours a week
+            {session.form.current_level} · {hoursLabel(session.form.hours_per_week)} a week
           </p>
           <Button variant="ghost" size="sm" onClick={onBackToList} className="-ml-2 min-h-11">
             <ArrowLeft aria-hidden />
@@ -262,9 +264,17 @@ export function OnePercentWorkspace({ sessionId, onBackToList }: OnePercentWorks
         </Button>
       </header>
 
+      <JourneySteps
+        journey={journeyFor({
+          learnerMessages: session.messages.filter((message) => message.role === "user").length,
+          hasPlan,
+          practiceDays: session.practiceDays.length,
+        })}
+      />
+
       {editingForm && (
         <Card className="max-md:overflow-visible">
-          <CardContent className="pt-6 max-md:pt-0">
+          <CardContent className="pt-0">
             <StartForm
               initial={session.form}
               submitLabel="Save answers"

@@ -8,14 +8,14 @@
 import { useCallback, useSyncExternalStore, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays } from "lucide-react";
+import { useWatch } from "react-hook-form";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { EmptyState } from "@/features/common/components/states";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
 import { useLanguagePair } from "@/features/linguistic/language-profiles/components/LanguagePairProvider";
@@ -24,6 +24,9 @@ import { WotdFormSchema, type WotdFormValues, type WotdResponse } from "../../ty
 import { wotdGenerateAction } from "../../actions/generate";
 import { WordOfTheDayResult } from "../results/WordOfTheDayResult";
 import { PastWords } from "../results/PastWords";
+import { WordExample } from "../results/WordExample";
+import { WeekProgress } from "../results/WeekProgress";
+import { OptionsDisclosure } from "../results/OptionsDisclosure";
 import { proficiencyOptions, themeOptions } from "../../lib/options";
 import { localDateString } from "../../lib/format";
 
@@ -52,6 +55,7 @@ function subscribeToDay(onChange: () => void) {
 const readDay = () => localDateString(new Date());
 const readServerDay = () => null;
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the options are a closed native disclosure so the main button sits right under the language pair on phones; a "Last 7 days" strip shows the days with a word; the empty state shows a sample word instead of one sentence.
 export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
   // Bumped when a saved entry is reopened, so phones move to the result page.
   const [openedKey, setOpenedKey] = useState(0);
@@ -75,8 +79,22 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
   const tool = useToolRequest<WotdFormValues, WotdResponse>({ run: requestWord, onSuccess });
 
   const errors = persisted.form.formState.errors;
-  // persisted.result is the source of truth: it also holds a reopened past word.
-  const result = persisted.result;
+  const [proficiency, theme, specialRequest] = useWatch({
+    control: persisted.form.control,
+    name: ["proficiency", "theme", "custom_instructions"],
+  });
+  // Open the options when a saved choice is not the default, or a field has an error.
+  const optionsNeedAttention = Boolean(
+    errors.proficiency ||
+      errors.theme ||
+      errors.custom_instructions ||
+      (proficiency && proficiency !== RANDOM_CHOICE) ||
+      (theme && theme !== RANDOM_CHOICE) ||
+      specialRequest?.trim()
+  );
+  // A returning learner sees their latest saved word, not an empty panel. pastWords is newest first.
+  // Display only: nothing is written, and the note above says when the word is older than today.
+  const result = persisted.result ?? pastWords[0] ?? null;
   const olderDay = Boolean(result?.date && today && result.date !== today);
   const otherPair = Boolean(result?.target_language && chosen && result.target_language !== profile.targetLanguage);
 
@@ -107,7 +125,7 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
       form={
         <form onSubmit={submit} className="space-y-4 lg:mb-0">
           <ToolLanguagePair />
-          <OptionalFields label="Choose a style or theme (optional)">
+          <OptionsDisclosure label="Choose a style or theme (optional)" needsAttention={optionsNeedAttention}>
             <SelectField
               label="Word style"
               name="proficiency"
@@ -136,7 +154,7 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
               {...persisted.form.register("custom_instructions")}
               error={errors.custom_instructions?.message}
             />
-          </OptionalFields>
+          </OptionsDisclosure>
           <p className="text-xs text-muted-foreground">
             AI-generated. The model receives your language pair, today&apos;s date, your past words
             (to avoid repeats) and these choices. Same choices, same word until tomorrow.
@@ -151,12 +169,12 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
         </form>
       }
       history={
-        // Below lg the empty result page cannot be opened on a first visit, so show the example here.
-        !result && pastWords.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground lg:hidden">
-            For example, Japanese <span lang="ja">木漏れ日</span> (komorebi): sunlight filtering through leaves.
-          </p>
-        ) : null
+        pastWords.length > 0 ? (
+          <WeekProgress words={pastWords} today={today} />
+        ) : (
+          // Below lg the empty result page cannot be opened on a first visit, so show the example here.
+          <WordExample className="lg:hidden" />
+        )
       }
       result={
         <div className="space-y-4">
@@ -169,11 +187,13 @@ export function WordOfTheDayPage({ pastWords }: { pastWords: WotdResponse[] }) {
           {result ? (
             <WordOfTheDayResult result={result} />
           ) : (
-            <EmptyResult
-              icon={CalendarDays}
-              title="No word yet"
-              description="Press “Show today's word”. You get its meaning, how to say it and an example, then try it in your own sentence. For example, Japanese 木漏れ日 (komorebi): sunlight filtering through leaves."
-            />
+            <>
+              <EmptyState icon={CalendarDays} title="No word yet">
+                Press “Show today&apos;s word” to get one. You get its meaning, how to say it and an example, then
+                write your own sentence with it.
+              </EmptyState>
+              <WordExample />
+            </>
           )}
           <PastWords
             words={pastWords}

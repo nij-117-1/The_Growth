@@ -22,7 +22,8 @@ async function ensureActiveSubject(page: Page): Promise<void> {
     await page.locator("#main-content").getByRole("button", { name: "Add subject" }).click();
     await expect(page.getByRole("heading", { name: "Add master subject" })).toBeVisible();
     await page.getByLabel("Name").fill(SUBJECT);
-    await page.getByRole("button", { name: "Next" }).click();
+    // exact: the Next.js dev overlay has a button whose name also contains "Next".
+  await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
     await page.getByRole("button", { name: "Skip and add" }).click();
     card = page.getByRole("listitem").filter({ hasText: SUBJECT });
@@ -43,6 +44,7 @@ test.describe("/learn/how-to-be-1-percent", () => {
     await page.goto(ROUTE);
     await expect(page.getByRole("heading", { name: "How to Be 1%", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Start a new path" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How a path works" })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
@@ -73,7 +75,7 @@ test.describe("/learn/how-to-be-1-percent", () => {
     const intermediate = page.getByRole("button", { name: "Intermediate", exact: true });
     await intermediate.click();
     await expect(intermediate).toHaveAttribute("aria-pressed", "true");
-    const fiveHours = page.getByRole("button", { name: "5", exact: true });
+    const fiveHours = page.getByRole("button", { name: "5 hours", exact: true });
     await fiveHours.click();
     await expect(fiveHours).toHaveAttribute("aria-pressed", "true");
     // The two groups are separate: picking hours keeps the level choice.

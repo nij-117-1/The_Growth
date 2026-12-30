@@ -1,11 +1,14 @@
 "use client";
 /** The Practise tab: topic, speak, review. Takes are kept in this browser; the server only logs the id. */
 import { useEffect, useRef, useState } from "react";
+import { Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/features/common/components/states";
 import { deleteTake, listTakes, MAX_TAKES, saveTake, type Take } from "@/features/gym/studio/lib/takes";
 import type { Story } from "../../story-bank/lib/schema";
 import { logExtemporeAction } from "../actions";
 import { averageOf, aiScores } from "../lib/rating";
+import { progressSummary } from "../lib/progress";
 import { fromLegacy, legacyTakesKey, measurePauses, takesKey, type ExtemporeTake, type LegacyRehearsal, type Topic } from "../lib/take";
 import { SpeakStep } from "./SpeakStep";
 import { TakeReview } from "./TakeReview";
@@ -18,6 +21,12 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "topic", label: "Topic" },
   { id: "speak", label: "Speak" },
   { id: "review", label: "Listen and rate" },
+];
+/** Real examples for someone with no takes yet. Tapping one fills in the topic; nothing is sent. */
+const EXAMPLE_TOPICS = [
+  "A time I changed my mind about something small",
+  "A small thing that made my week better",
+  "The best advice I was ever given",
 ];
 const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -38,6 +47,8 @@ export function Practise({ owner, stories, topic, onTopic, jump }: Props) {
   const [prep, setPrep] = useState(30);
   const [message, setMessage] = useState("");
   const [seenJump, setSeenJump] = useState(jump);
+  /** Changes when an example is tapped, so the topic step re-opens already filled in. */
+  const [example, setExample] = useState(0);
   const urls = useRef<string[]>([]);
 
   // A story sent from another tab opens the topic step. Adjusted during render, not in an effect.
@@ -129,8 +140,16 @@ export function Practise({ owner, stories, topic, onTopic, jump }: Props) {
     setStep("review");
   };
 
+  const useExample = (text: string) => {
+    onTopic({ text, source: "own" });
+    setExample((count) => count + 1);
+    setCurrent(null);
+    setStep("topic");
+  };
+
   const full = (takes?.length ?? 0) >= MAX_TAKES;
   const avoid = (takes ?? []).slice(0, 8).map((item) => item.topic);
+  const progress = takes && takes.length > 0 ? progressSummary(takes) : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -146,6 +165,7 @@ export function Practise({ owner, stories, topic, onTopic, jump }: Props) {
 
         {step === "topic" && (
           <TopicStep
+            key={`${jump}-${example}`}
             topic={topic}
             onTopic={onTopic}
             stories={stories}
@@ -182,8 +202,34 @@ export function Practise({ owner, stories, topic, onTopic, jump }: Props) {
         {takes === null ? (
           <p role="status" className="text-sm text-muted-foreground">Opening your saved takes…</p>
         ) : takes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No takes yet. For example, pick “A time I changed my mind about something small”, speak for one minute, and you will hear it back straight away.</p>
+          <div className="space-y-3">
+            <EmptyState icon={Mic} title="No takes yet.">
+              <p>Tap an example, speak for a minute, then hear yourself back.</p>
+            </EmptyState>
+            <ul className="space-y-2" aria-label="Example topics">
+              {EXAMPLE_TOPICS.map((text) => (
+                <li key={text}>
+                  <button
+                    type="button"
+                    onClick={() => useExample(text)}
+                    className="flex min-h-11 w-full items-center rounded-lg border bg-background px-3 text-left text-sm hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    “{text}”
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
+          <>
+          {progress && progress.compared > 0 && (
+            <p role="status" className="rounded-lg bg-muted p-3 text-sm">
+              Last {progress.compared} rated {progress.compared === 1 ? "take" : "takes"}: you <span className="font-semibold tabular-nums">{progress.you}</span>, AI <span className="font-semibold tabular-nums">{progress.ai}</span> out of 5 on average.
+            </p>
+          )}
+          {progress && progress.compared === 0 && (
+            <p className="text-sm text-muted-foreground">Rate a take yourself and ask the AI. Your averages will show here.</p>
+          )}
           <ul className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">
             {takes.map((take) => {
               const selfAvg = averageOf(take.self?.scores);
@@ -207,6 +253,7 @@ export function Practise({ owner, stories, topic, onTopic, jump }: Props) {
               );
             })}
           </ul>
+          </>
         )}
       </aside>
     </div>

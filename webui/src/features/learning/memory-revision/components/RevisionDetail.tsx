@@ -1,4 +1,5 @@
 // src/features/learning/memory-revision/components/RevisionDetail.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one heading with the set title, left-aligned with the other Remember pages; a typed recall box before the reveal that pre-ticks the missed items (word check, not saved, not sent to a model); the set's place in today's queue shown in the header; "keeps date" instead of "no change" on early grades.
 /**
  * One saved memory set. A due set opens in test mode: recall from the title, reveal the facts
  * and hooks, then grade. A set that is not due opens revealed, for reading.
@@ -35,6 +36,7 @@ import {
   type DueQueueView,
 } from "../actions/crud";
 import { missedMessage } from "../lib/missed";
+import { matchRecall } from "../lib/recall";
 import { schedulerStateOf } from "../lib/review-set";
 import { formatInterval, GRADES, previewIntervals, type Grade } from "../lib/scheduler";
 import type { MemorySet } from "../types";
@@ -76,6 +78,10 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Active recall by default when the set is due.
   const [revealed, setRevealed] = useState(() => Date.parse(initialSet.dueAt) > asOf);
+  // What the learner typed from memory before the reveal. Kept in this view only; never saved or sent.
+  const [recall, setRecall] = useState("");
+  // Hook indexes the typed recall covered, or null when nothing was typed before the reveal.
+  const [recalled, setRecalled] = useState<number[] | null>(null);
   const [graded, setGraded] = useState(false);
   const [draft, setDraft] = useState<{ title: string; hooks: HookDraft[] } | null>(null);
   // Hook indexes ticked as missed, and what happened when they were sent to the question bank.
@@ -171,11 +177,26 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
     });
   }
 
+  /** Shows the facts. A typed recall is checked once here, and the items it did not cover are ticked as missed. */
+  function reveal() {
+    const typed = recall.trim();
+    if (typed) {
+      const result = matchRecall(typed, set.memory_hooks);
+      setRecalled(result.mentioned);
+      setMissed(result.missed);
+    } else {
+      setRecalled(null);
+    }
+    setRevealed(true);
+  }
+
   function testMyself() {
     setNotice(null);
     setGraded(false);
     setMissed([]);
     setMissedResult(null);
+    setRecall("");
+    setRecalled(null);
     setRevealed(false);
   }
 
@@ -242,19 +263,30 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
   }
 
   const reviewed = set.timesReviewed > 0;
+  // Where this set sits in today's due queue (1-based), shown only while it is waiting to be graded.
+  const duePosition = isEarly || graded ? -1 : queue.items.findIndex((item) => item.id === set.id);
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="w-full max-w-4xl space-y-6">
       <Link href="/remember/memory-revision/sets" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-0">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All saved sets
       </Link>
 
       <header className="space-y-2">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Spaced Revision</p>
         <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl">{set.title}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Badge variant="secondary">{technique}</Badge>
           <span>{dueLabel(set.dueAt, clock)}</span>
+          {duePosition >= 0 && (
+            <>
+              <span aria-hidden>·</span>
+              <span>
+                Set {duePosition + 1} of {queue.count} due today
+              </span>
+            </>
+          )}
           <span aria-hidden>·</span>
           <span>{reviewed ? `Remembered ${set.timesRemembered} of ${set.timesReviewed} reviews` : "Not reviewed yet"}</span>
         </div>
@@ -357,12 +389,24 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
         <>
           {hideHooks ? (
             <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="flex flex-col items-start gap-3 p-4 sm:p-5">
-                <p className="text-sm">
-                  Say or write down what you remember about this set ({set.memory_hooks.length} items). Then check.
-                </p>
-                <Button type="button" className="h-12 max-md:w-full sm:h-12 md:h-10" onClick={() => setRevealed(true)}>
-                  Show facts and hooks
+              <CardContent className="space-y-4 p-4 sm:p-5">
+                <div className="space-y-2">
+                  <Label htmlFor="memory-recall">Write what you remember ({set.memory_hooks.length} items). Optional.</Label>
+                  <Textarea
+                    id="memory-recall"
+                    rows={4}
+                    maxLength={2000}
+                    value={recall}
+                    placeholder="Say it, or write the items from memory"
+                    aria-describedby="memory-recall-note"
+                    onChange={(event) => setRecall(event.target.value)}
+                  />
+                  <p id="memory-recall-note" className="text-xs text-muted-foreground">
+                    Not saved and not sent anywhere. It is only compared with the items when you reveal them.
+                  </p>
+                </div>
+                <Button type="button" className="h-12 max-md:w-full sm:h-12 md:h-10" onClick={reveal}>
+                  {recall.trim() ? "Check and show facts and hooks" : "Show facts and hooks"}
                 </Button>
               </CardContent>
             </Card>
@@ -376,6 +420,19 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
               </Card>
 
               <MarkdownContent content={buildHooksMarkdown(set)} layout="cards" defaultOpen />
+
+              {recalled !== null && (
+                <Card>
+                  <CardContent className="space-y-1 p-4 sm:p-5">
+                    <p role="status" className="text-sm font-medium">
+                      Your recall covered {recalled.length} of {set.memory_hooks.length} items.
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      A rough word check, not a score. Items you did not cover are ticked under “Missed” below. Change them if you disagree.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
 
               {!graded && set.memory_hooks.length > 0 && (
                 <Card>
@@ -443,7 +500,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                         {GRADES.map((grade) => {
                           const meta = GRADE_META[grade];
                           const result = previews[grade];
-                          const gap = result.unchanged ? "no change" : formatInterval(result.state.intervalDays);
+                          const gap = result.unchanged ? "keeps date" : formatInterval(result.state.intervalDays);
                           return (
                             <Button
                               key={grade}
@@ -452,7 +509,7 @@ export function RevisionDetail({ initialSet, asOf, initialQueue }: { initialSet:
                               className="h-auto min-h-11 flex-col gap-0.5 py-2 max-md:min-w-0 max-md:whitespace-normal max-md:px-1 sm:h-auto"
                               disabled={isPending}
                               aria-keyshortcuts={meta.key}
-                              aria-label={`${meta.label}, next review ${gap}`}
+                              aria-label={result.unchanged ? `${meta.label}, keeps the review date` : `${meta.label}, next review in ${gap}`}
                               onClick={() => review(grade)}
                             >
                               <span className="flex items-center gap-1.5">

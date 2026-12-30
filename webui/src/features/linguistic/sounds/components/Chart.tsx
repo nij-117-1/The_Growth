@@ -1,25 +1,46 @@
 "use client";
 
+import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SaveWordButton } from "@/features/linguistic/words/components/SaveWordButton";
 import { ListenButton } from "@/features/voice/components/ListenButton";
 import { speechLang } from "@/features/voice/lib/speech-lang";
 import type { SoundItem, SoundSet } from "../lib/drill";
+import type { SetProgress } from "../lib/progress";
 
-export function Chart({ set, language }: { set: SoundSet; language: string }) {
+/** Each group opens to its letters, shows whether it is learned, and can be checked on its own. */
+export function Chart({ set, language, progress = {}, onCheck }: { set: SoundSet; language: string; progress?: SetProgress; onCheck?: (index: number) => void }) {
   return (
     <div className="space-y-2">
-      {set.groups.map((group, index) => (
-        <details key={group.title + index} open={index === 0} className="rounded-lg border border-border bg-card">
-          <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">
-            <span dir="auto">{group.title}</span>
-          </summary>
-          <ul className="grid gap-2 p-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
-            {group.items.map((item, i) => (
-              <Letter key={item.char + i} item={item} language={language} />
-            ))}
-          </ul>
-        </details>
-      ))}
+      {set.groups.map((group, index) => {
+        const round = progress[group.title];
+        return (
+          <details key={group.title + index} open={index === 0} className="rounded-lg border border-border bg-card">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">
+              <span dir="auto" className="min-w-0 flex-1">{group.title}</span>
+              {round?.passed && (
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-success">
+                  <Check className="size-3.5" aria-hidden />
+                  Learned
+                </span>
+              )}
+              {round && !round.passed && <span className="shrink-0 text-xs font-medium text-muted-foreground">{round.right} of {round.total} last time</span>}
+            </summary>
+            <ul className="grid gap-2 p-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
+              {group.items.map((item, i) => (
+                <Letter key={item.char + i} item={item} language={language} />
+              ))}
+            </ul>
+            {onCheck && (
+              <div className="px-3 pb-3">
+                <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => onCheck(index)}>
+                  Check these {group.items.length} letters
+                </Button>
+              </div>
+            )}
+          </details>
+        );
+      })}
     </div>
   );
 }

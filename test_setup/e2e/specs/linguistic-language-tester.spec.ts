@@ -34,6 +34,28 @@ test.describe("/linguistic/language-tester", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the empty state shows a labelled example question", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/linguistic/language-tester");
+    await expect(page.getByText("Example question, in English, to show the format")).toBeVisible();
+    await expect(page.getByText("Could I have the bill, please?")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("past scores are listed once a score is saved", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/linguistic/language-tester");
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "linguistic.language-tester.assessment.scores.v1",
+        JSON.stringify([{ id: "spec-set", level: "B1", score: 4, total: 5, savedAt: new Date().toISOString() }]),
+      );
+    });
+    await page.reload();
+    await expect(page.getByText("Past scores")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("the fill-in-the-blank tab opens its own page", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/linguistic/language-tester/fib");

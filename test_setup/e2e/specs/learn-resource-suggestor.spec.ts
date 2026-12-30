@@ -22,10 +22,21 @@ test.describe("/learn/resource-suggestor", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the empty state shows before any run", async ({ page }) => {
+  test("the empty state explains the result before any run", async ({ page }) => {
     await page.goto("/learn/resource-suggestor");
-    await expect(page.getByText("No resources yet", { exact: true })).toBeVisible();
-    await expect(page.getByText("Fill in the form and generate to see resources here.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Your reading path appears here", { exact: true })).toBeVisible();
+    await expect(page.getByText("You get a short path summary", { exact: false })).toBeVisible();
+  });
+
+  test("an example start fills the fields and does not run the suggestor", async ({ page }) => {
+    await page.goto("/learn/resource-suggestor");
+    await page.getByRole("button", { name: "Statistics to causal inference" }).first().click();
+
+    await expect(page.getByLabel("What you already know")).toHaveValue("Statistics basics");
+    await expect(page.getByLabel("What you want to learn")).toHaveValue("Causal inference");
+    await expect(page.getByRole("button", { name: "Search & Suggest", exact: true })).toBeEnabled();
+    await expect(page.getByText("No resources yet", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Your reading path appears here", { exact: true })).toBeVisible();
   });
 
   test("the two search modes switch the selected mode and the submit label", async ({ page }) => {
@@ -48,6 +59,8 @@ test.describe("/learn/resource-suggestor", () => {
 
   test("typed background and goal are kept in the form fields", async ({ page }) => {
     await page.goto("/learn/resource-suggestor");
+    // Wait until the draft has loaded: typing before that is overwritten by the stored draft.
+    await page.waitForLoadState("networkidle");
     const known = page.getByLabel("What you already know");
     const goal = page.getByLabel("What you want to learn");
 
@@ -66,13 +79,14 @@ test.describe("/learn/resource-suggestor", () => {
 
   test("an empty goal shows a validation error and does not run", async ({ page }) => {
     await page.goto("/learn/resource-suggestor");
+    await page.waitForLoadState("networkidle");
     const goal = page.getByLabel("What you want to learn");
     await goal.fill("");
     await expect(goal).toHaveValue("");
     await page.getByRole("button", { name: "Search & Suggest", exact: true }).click();
 
     await expect(page.getByText("Target topic is required", { exact: false })).toBeVisible();
-    await expect(page.getByText("No resources yet", { exact: true })).toBeVisible();
+    await expect(page.getByText("Your reading path appears here", { exact: true })).toBeVisible();
   });
 
   test("the history panel opens and shows its empty text", async ({ page }) => {

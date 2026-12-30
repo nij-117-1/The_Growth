@@ -90,3 +90,16 @@ export function buildFindDrill(count = 8): DrillAnswer[] {
   const order = shuffled(answers);
   return order.slice(0, count).map((answer, index) => ({ ...answer, item: { ...answer.item, id: index } }));
 }
+
+export type DrillKind = TextMethod | "clean";
+
+export const DRILL_KINDS: readonly DrillKind[] = ["zero-width", "whitespace", "clean"];
+
+export const kindOf = (answer: DrillAnswer): DrillKind => (answer.item.hidden && answer.method ? answer.method : "clean");
+
+/** Why a clean message looked odd, so a false alarm teaches something. */
+export function explainClean(text: string): string {
+  if (text.includes("\u200D")) return "The only invisible characters are joiners that glue emoji together. That is their ordinary job.";
+  if (/[ \t]$/m.test(text)) return "One stray space at a line end is a sloppy copy. A hidden message needs a long run of lines.";
+  return "Nothing invisible carries data here. The characters are all ordinary.";
+}

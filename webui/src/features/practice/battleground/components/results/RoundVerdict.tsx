@@ -7,7 +7,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ListenButton } from "@/features/voice";
 import { Disclosure } from "@/features/practice/components/Disclosure";
-import type { BattleEvaluation } from "../../types";
+import { CALL_LABELS, compareCall } from "../../lib/progress";
+import type { BattleCall, BattleEvaluation } from "../../types";
+
+const CALL_RESULT = {
+  match: "You read it right.",
+  over: "The judge rated it lower than you did.",
+  under: "It did better than you expected.",
+};
 
 function signed(value: number): string {
   return `${value > 0 ? "+" : ""}${value} HP`;
@@ -17,12 +24,14 @@ interface RoundVerdictProps {
   round: number;
   move: string;
   evaluation: BattleEvaluation;
+  /** What the player expected of the move, when they said. */
+  call?: BattleCall;
 }
 
-export function RoundVerdict({ round, move, evaluation }: RoundVerdictProps) {
+export function RoundVerdict({ round, move, evaluation, call }: RoundVerdictProps) {
   const percent = Math.round(evaluation.score * 100);
   return (
-    <Card>
+    <Card className="py-0">
       <CardContent className="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">
@@ -33,6 +42,12 @@ export function RoundVerdict({ round, move, evaluation }: RoundVerdictProps) {
             <Badge variant="outline">Opponent {signed(evaluation.hp_delta_opponent)}</Badge>
           </div>
         </div>
+        <p className="text-xs text-muted-foreground">Judged by AI. Weigh it against your own judgement.</p>
+        {call && (
+          <p className="text-sm font-medium">
+            You called it “{CALL_LABELS[call]}”. {CALL_RESULT[compareCall(call, evaluation.score)]}
+          </p>
+        )}
         <MarkdownContent content={evaluation.feedback} listen={false} className="text-sm" />
         {evaluation.stronger_move?.trim() && (
           <div className="rounded-lg bg-primary/5 p-3">

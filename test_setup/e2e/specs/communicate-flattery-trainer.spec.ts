@@ -40,6 +40,7 @@ test.describe("/communicate/flattery-trainer", () => {
     await expect(page.getByRole("button", { name: "Hard: suspects flattery", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Start the conversation" })).toBeEnabled();
     await expect(page.getByText("What you type here and in the chat is sent to your AI model.")).toBeVisible();
+    await expect(page.getByText(/chat for up to 6 lines, then get coaching/)).toBeVisible();
     await expectHealthy(page, problems);
   });
 
