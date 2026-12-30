@@ -9,7 +9,7 @@
 import { Page } from "@/features/pages/types/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Edit, Trash2, Globe, FilterX } from "lucide-react";
+import { ChevronRight, Edit, Trash2, Globe, FilterX } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,7 +93,7 @@ export function PageAdminList({
             <h2 className="min-w-0 break-words text-base font-semibold capitalize">{category}</h2>
             <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
               {group.length} {group.length === 1 ? "page" : "pages"}
-              <span aria-hidden className="transition-transform group-open:rotate-180 motion-reduce:transition-none">&#9662;</span>
+              <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
             </span>
           </summary>
 

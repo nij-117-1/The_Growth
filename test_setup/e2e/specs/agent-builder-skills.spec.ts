@@ -29,9 +29,10 @@ test.describe("/agent-builder/skills", () => {
     const newButton = page.getByRole("button", { name: "New skill" });
     await expect(newButton).toBeVisible();
     await expect(newButton).toBeEnabled();
-    const empty = page.getByText("Nothing saved yet", { exact: true });
+    const empty = page.getByText("Start from an example", { exact: true });
     if (await empty.isVisible()) {
       await expect(page.getByText("No skills yet.", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Use this example" }).first()).toBeEnabled();
     } else {
       await expect(page.getByText(/^\d+ saved\.$/)).toBeVisible();
     }

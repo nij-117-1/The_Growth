@@ -19,9 +19,10 @@ test.describe("/agent-builder/prompts", () => {
     await page.goto("/agent-builder/prompts");
     await expect(page.getByRole("button", { name: "New prompt" })).toBeVisible();
     await expect(page.getByRole("button", { name: "New prompt" })).toBeEnabled();
-    const empty = page.getByText("Nothing saved yet", { exact: true });
+    const empty = page.getByText("Start from an example", { exact: true });
     if (await empty.isVisible()) {
       await expect(page.getByText("No prompts yet.", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Use this example" }).first()).toBeEnabled();
     } else {
       await expect(page.getByText(/^\d+ saved\.$/)).toBeVisible();
     }

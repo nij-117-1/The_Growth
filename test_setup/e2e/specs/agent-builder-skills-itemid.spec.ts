@@ -64,6 +64,9 @@ test.describe("/agent-builder/skills/[itemId]", () => {
     await expect(page.getByText(/^v1\b/).first()).toBeVisible();
     await expect(page.getByText("Current", { exact: true })).toBeVisible();
     await expect(page.getByText("Added extra step", { exact: true })).toBeVisible();
+    // The history says which field changed, and the first version is marked as such.
+    await expect(page.getByText("Changed: Instructions", { exact: true })).toBeVisible();
+    await expect(page.getByText("First version", { exact: true })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

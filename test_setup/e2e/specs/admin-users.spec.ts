@@ -74,6 +74,28 @@ test.describe("/admin/users", () => {
     await expectHealthy(page, problems);
   });
 
+  test("waiting accounts get a banner that opens the Needs approval filter", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/admin/users");
+    const banner = page.getByRole("status").filter({ hasText: /waiting for approval/ });
+    if ((await banner.count()) === 0) test.skip(true, "No accounts are waiting for approval in this data.");
+    await banner.getByRole("button", { name: "Review waiting accounts" }).click();
+    await expect(page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name: /^Needs approval/ }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expectHealthy(page, problems);
+  });
+
+  test("the list shows 25 at a time and Show more reveals the next 25", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/admin/users");
+    const more = page.getByRole("button", { name: /^Show \d+ more \(\d+ not shown\)$/ });
+    if ((await more.count()) === 0) test.skip(true, "Fewer than 26 users in this data.");
+    await expect(page.getByText(/^Showing 25 of \d+$/)).toBeVisible();
+    await more.click();
+    await expect(page.getByText(/^Showing 50 of \d+$/)).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("the audit activity section expands", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/admin/users");

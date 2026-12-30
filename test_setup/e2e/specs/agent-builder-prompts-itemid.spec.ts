@@ -29,9 +29,9 @@ test.describe("/agent-builder/prompts/[itemId]", () => {
     const problems = watchPage(page);
     await page.goto(LIST);
     await expect(page.getByRole("heading", { name: "Prompt Studio" })).toBeVisible();
-    const emptyState = page.getByText("Nothing saved yet");
+    const emptyState = page.getByText("Start from an example", { exact: true });
     if (await emptyState.isVisible()) {
-      await expect(page.getByText("Use the button", { exact: false })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Use this example" }).first()).toBeVisible();
     }
     await expectHealthy(page, problems);
   });

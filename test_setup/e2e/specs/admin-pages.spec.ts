@@ -56,6 +56,22 @@ test.describe("/admin/pages", () => {
     await expectHealthy(page, problems);
   });
 
+  test("pages are grouped under category headings that collapse and expand", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto(ROUTE);
+    await expect(page.getByRole("status").filter({ hasText: /pages/ }).first()).not.toHaveText("Loading pages...", { timeout: 15_000 });
+    const group = page.locator("details").first();
+    if ((await group.count()) === 0) test.skip(true, "No pages in this data.");
+    const summary = group.locator("summary");
+    await expect(summary.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(group).toHaveAttribute("open", "");
+    await summary.click();
+    await expect(group).not.toHaveAttribute("open", "");
+    await summary.click();
+    await expect(group).toHaveAttribute("open", "");
+    await expectHealthy(page, problems);
+  });
+
   test("search with no match shows the filtered empty state and Reset restores the list", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
