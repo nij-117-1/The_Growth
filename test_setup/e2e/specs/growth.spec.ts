@@ -4,7 +4,15 @@ import { signIn } from "../support/session";
 
 test.describe("/growth", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e102");
+    await signIn(page, "qa149");
+  });
+
+  test("This week shows seven days, each with what was finished that day", async ({ page }) => {
+    await page.goto("/growth");
+    await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
+    const days = page.getByRole("list", { name: "Finished each day, last 7 days" }).getByRole("listitem");
+    await expect(days).toHaveCount(7);
+    await expect(page.getByText(/finished on \d of 7 days|Nothing finished yet in the last 7 days/)).toBeVisible();
   });
 
   test("the page loads and shows its heading", async ({ page }) => {

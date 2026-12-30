@@ -1,3 +1,4 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the no-path start points first to "Set my goal" (the one goal form at /start, which creates the path), with the path map as a second step; the no-stage state gives a real checkpoint example. Same access check, same data reads and the same session component.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
@@ -72,19 +73,26 @@ export default async function PathTodayPage() {
   if (!path) {
     return (
       <Shell today={today} intro="From where you are now to the top of your field, one day at a time.">
-        <section className={`${CARD} max-w-2xl space-y-4 sm:p-6`}>
-          <h2 className="text-lg font-semibold">Start with your goal</h2>
+        <section aria-labelledby="path-start" className={`${CARD} max-w-2xl space-y-4 sm:p-6`}>
+          <div className="space-y-1">
+            <h2 id="path-start" className="text-lg font-semibold">Start with your goal</h2>
+            <p className="text-sm text-muted-foreground">
+              Say it in one line, for example &ldquo;{PACKS.medicine.example}&rdquo;. Setting it takes about two minutes.
+            </p>
+          </div>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>Say what you want to become, for example &ldquo;{PACKS.medicine.example}&rdquo;.</li>
-            <li>See the stages between here and there.</li>
-            <li>Come back here for one clear session, about 20 to 60 minutes.</li>
+            <li>Set your goal and how many minutes a day you can give it.</li>
+            <li>Add the stages between here and there on your path map.</li>
+            <li>Come back here for one clear session each day.</li>
           </ol>
-          <Button asChild size="lg" className="min-h-11">
-            <Link href="/path/map">
-              Make my path
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button asChild size="lg" className="min-h-11">
+              <Link href="/start">
+                Set my goal
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         </section>
       </Shell>
     );

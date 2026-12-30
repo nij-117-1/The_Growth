@@ -1,7 +1,7 @@
 /**
  * One list of agents with search: the user's own, then those shared with everyone. Anyone can
- * chat and manage their own; only administrators change shared ones. With no agents yet, it explains
- * the three steps. Server data comes in as props from the setup page.
+ * chat and manage their own; only administrators change shared ones. With no agents yet, it asks for
+ * one sentence about the job and shows a worked example. Server data comes in as props from the setup page.
  */
 "use client";
 
@@ -12,6 +12,7 @@ import { Activity, Copy, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2,
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,10 +21,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useIsPhone } from "@/hooks/usePhoneViewport";
-import { VoiceInput } from "@/features/voice";
+import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { relativeTime } from "@/lib/utils";
 import { deleteAgentAction, duplicateAgentAction } from "../actions/agent-actions";
 import type { PublicAgent } from "../lib/agent-store";
+import { EXAMPLE_AGENT, IDEA_MAX, buildHref } from "../lib/build-prefill";
 import { INSTRUCTION_TEMPLATES } from "../lib/instruction-templates";
 import type { PersonalAgent } from "../lib/personal-model";
 import { savePersonalAgent } from "../actions/personal-actions";
@@ -62,11 +64,6 @@ const FILTERS: { value: AgentFilter; label: string }[] = [
 
 /** A search box is only worth its space once the list is long. */
 const SEARCH_FROM = 6;
-const STEPS = [
-  ["Describe it", "Give it a name and tell it what to do, in plain words."],
-  ["Test it", "Try it beside the form and adjust until the answers are right."],
-  ["Use it", "Save, then chat with it."],
-];
 
 function abilities(agent: PublicAgent): string[] {
   const count = (n: number, word: string) => (n ? `${n} ${word}${n === 1 ? "" : "s"}` : "");
@@ -78,6 +75,7 @@ function abilities(agent: PublicAgent): string[] {
   ].filter(Boolean);
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: with no agents, the first step is one sentence that opens the builder with the idea filled in, plus a worked example, instead of a three-step explainer and four buttons. Phone bar and list layout are unchanged.
 export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgentId, editId, view }: AgentsManagerProps) {
   const router = useRouter();
   const [editing, setEditing] = useState<PersonalAgent | "new" | null>(() => personal.find((agent) => agent.id === editId) ?? null);
@@ -113,6 +111,35 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
   }
 
   // Administrators say who the agent is for; everyone else can only make their own.
+  const personaButton = (
+    <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => openNew(true)}>
+      <UsersRound aria-hidden="true" />
+      New persona
+    </Button>
+  );
+  const newAgentButton = isAdmin ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="h-11 flex-1 md:h-9 md:flex-none">
+          <Plus aria-hidden="true" />
+          New agent
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-md:min-w-52">
+        <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => setEditing("new")}>
+          Only for me
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
+          <Link href="/agent-builder/setup/new">For everyone (tools, skills, memory)</Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Button className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setEditing("new")}>
+      <Plus aria-hidden="true" />
+      New agent
+    </Button>
+  );
   const createButtons = (
     <>
       <Button asChild variant="secondary" className="h-11 flex-1 md:h-9 md:flex-none">
@@ -121,33 +148,8 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
           Build with AI
         </Link>
       </Button>
-      <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => openNew(true)}>
-        <UsersRound aria-hidden="true" />
-        New persona
-      </Button>
-      {isAdmin ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button className="h-11 flex-1 md:h-9 md:flex-none">
-              <Plus aria-hidden="true" />
-              New agent
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="max-md:min-w-52">
-            <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => setEditing("new")}>
-              Only for me
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
-              <Link href="/agent-builder/setup/new">For everyone (tools, skills, memory)</Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <Button className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setEditing("new")}>
-          <Plus aria-hidden="true" />
-          New agent
-        </Button>
-      )}
+      {personaButton}
+      {newAgentButton}
     </>
   );
 
@@ -201,28 +203,58 @@ export function AgentsManager({ agents, activity, isAdmin, personal, defaultAgen
 
   if (total === 0) {
     return (
-      <div className="space-y-6 rounded-xl border border-dashed p-4 md:p-6">
-        <ol className="grid gap-4 md:grid-cols-3">
-          {STEPS.map(([title, text], index) => (
-            <li key={title} className="space-y-1">
-              <p className="font-medium">{index + 1}. {title}</p>
-              <p className="text-sm text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch">
-          {createButtons}
-          {isAdmin && (
-            <>
-              <span className="text-sm text-muted-foreground max-md:text-center">or start from</span>
+      <div className="space-y-4">
+        <form action="/agent-builder/setup/build" method="get" className="space-y-3 rounded-xl border bg-card p-4 md:p-6">
+          <div className="space-y-1">
+            <Label htmlFor="agent-idea" className="text-base font-semibold">What should your first agent do?</Label>
+            <p className="text-sm text-muted-foreground">Describe the job in one sentence. AI drafts its instructions as cards, and you check and test them before you save.</p>
+          </div>
+          <VoiceTextarea
+            id="agent-idea"
+            name="idea"
+            rows={2}
+            required
+            maxLength={IDEA_MAX}
+            placeholder={`e.g. ${EXAMPLE_AGENT.idea}`}
+            className="min-h-16 text-base md:text-sm"
+          />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Your sentence goes to the AI model set in Settings &gt; AI.</p>
+            <Button type="submit" className="h-11 md:h-9">
+              <Sparkles aria-hidden="true" />
+              Build with AI
+            </Button>
+          </div>
+        </form>
+
+        <div className="space-y-2 rounded-xl border border-dashed p-4 md:p-6">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Example</p>
+          <h2 className="font-semibold">{EXAMPLE_AGENT.title}</h2>
+          <p className="text-sm text-muted-foreground">{EXAMPLE_AGENT.summary}</p>
+          <Button asChild variant="link" className="h-11 px-0 md:h-8">
+            <Link href={buildHref(EXAMPLE_AGENT.idea)}>Start from this example</Link>
+          </Button>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">Or set one up by hand:</p>
+          <div className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch">
+            {personaButton}
+            {newAgentButton}
+          </div>
+        </div>
+        {isAdmin && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Or start from a template:</p>
+            <div className="flex flex-wrap gap-2">
               {INSTRUCTION_TEMPLATES.slice(1).map((template) => (
-                <Button key={template.label} asChild variant="outline" className="h-11 md:h-9">
+                <Button key={template.label} asChild variant="outline" size="sm" className="h-11 md:h-7">
                   <Link href={`/agent-builder/setup/new?template=${encodeURIComponent(template.label)}`}>{template.label}</Link>
                 </Button>
               ))}
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
         {editor}
       </div>
     );

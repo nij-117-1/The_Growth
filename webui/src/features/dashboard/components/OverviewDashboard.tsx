@@ -4,7 +4,7 @@
  */
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusWindow } from "@/features/activity-log/components/StatusWindow";
 import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
@@ -18,7 +18,7 @@ import { BodyTodayCard } from "@/features/body/components/BodyTodayCard";
 import { CategoryCards } from "@/features/dashboard/components/CategoryCards";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
 import { DashboardNotices } from "@/features/dashboard/components/DashboardNotices";
-import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
+import { DailyQuote, DailyQuoteSkeleton } from "@/features/dashboard/components/DailyQuote";
 import { PendingTasksSection } from "@/features/dashboard/components/PendingTasksSection";
 import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
@@ -41,6 +41,7 @@ const CARD = "rounded-2xl border border-border bg-card p-4 sm:p-5";
 const LINK =
   "inline-flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the one-line quote replaces the motivation card so the next step is near the top; the "More places" grid is collapsed (the navbar's More menu lists the same places); the rest keeps the Overview's sections and their order.
 export async function OverviewDashboard({ denied }: { denied: boolean }) {
   const identity = await validateIdentity();
   const isAdmin = hasAdminRole(identity.groups);
@@ -92,9 +93,9 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
       </p>
 
       {/* Own boundary: the external quote call must not hold back the rest of the page.
-          It sits right under the header so the motivation is the first thing seen. */}
-      <Suspense fallback={<MotivationQuoteSkeleton />}>
-        <MotivationQuote />
+          One quiet line under the greeting; the next step follows it. */}
+      <Suspense fallback={<DailyQuoteSkeleton />}>
+        <DailyQuote />
       </Suspense>
 
       <DashboardNotices
@@ -174,25 +175,31 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
       <QuickActions />
       <CategoryCards categories={cards} />
 
-      <nav aria-labelledby="more-heading">
-        <h2 id="more-heading" className="mb-3 text-lg font-semibold">More</h2>
-        <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
-          {places.map((place) => (
-            <li key={place.href} className="min-w-0">
-              <Link href={place.href} className="group flex h-full min-h-16 items-center gap-3 rounded-xl border border-border bg-card p-3 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring">
-                <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-lg border", place.accent)}>
-                  <place.icon className="size-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold group-hover:text-primary">{place.title}</span>
-                  <span className="line-clamp-2 text-xs text-muted-foreground max-sm:hidden">{place.description}</span>
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* Collapsed by default: these places are also in the navbar's More menu. */}
+      <details className="group rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          More places ({places.length})
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <nav aria-label="More places" className="mt-3">
+          <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
+            {places.map((place) => (
+              <li key={place.href} className="min-w-0">
+                <Link href={place.href} className="group/place flex h-full min-h-16 items-center gap-3 rounded-xl border border-border bg-background p-3 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-lg border", place.accent)}>
+                    <place.icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold group-hover/place:text-primary">{place.title}</span>
+                    <span className="line-clamp-2 text-xs text-muted-foreground max-sm:hidden">{place.description}</span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
     </div>
   );
 }

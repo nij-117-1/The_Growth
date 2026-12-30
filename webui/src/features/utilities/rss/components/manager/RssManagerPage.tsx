@@ -16,13 +16,8 @@ import { RssTabs } from "../RssTabs";
 import { FeedCard } from "./FeedCard";
 import { FeedFormDialog } from "./FeedFormDialog";
 import { useRssFeeds } from "../../hooks/useRssFeeds";
+import { SUGGESTED_FEEDS } from "../../lib/suggested-feeds";
 import type { RssFeedConfig, RssFeedInput } from "../../types";
-
-const EXAMPLE_FEEDS = [
-  { label: "Hacker News", url: "https://hnrss.org/frontpage" },
-  { label: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
-  { label: "NASA", url: "https://www.nasa.gov/feed/" },
-];
 
 function FeedSkeletons() {
   return (
@@ -123,7 +118,7 @@ export function RssManagerPage() {
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
-              {EXAMPLE_FEEDS.map((example) => (
+              {SUGGESTED_FEEDS.map((example) => (
                 <Button key={example.url} onClick={() => openCreate(example.url)} variant="outline" className="h-11 sm:h-8">
                   <Plus />
                   {example.label}

@@ -14,25 +14,24 @@ test.describe("/path", () => {
     await expectHealthy(page, problems);
   });
 
-  test("first run: shows the start steps and a button to make a path", async ({ page }) => {
+  test("first run: shows the start steps and a button to set the goal", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/path");
     await expect(page.getByRole("heading", { name: "Start with your goal" })).toBeVisible();
-    await expect(page.getByText("See the stages between here and there.")).toBeVisible();
-    const make = page.getByRole("link", { name: "Make my path" });
-    await expect(make).toBeVisible();
+    await expect(page.getByText("Add the stages between here and there on your path map.")).toBeVisible();
+    const set = page.getByRole("link", { name: "Set my goal" });
+    await expect(set).toBeVisible();
+    await expect(set).toHaveAttribute("href", "/start");
     await expectHealthy(page, problems);
   });
 
-  test("Make my path opens the path map setup without calling the AI", async ({ page }) => {
+  test("Set my goal opens the goal form without calling the AI", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/path");
-    await page.getByRole("link", { name: "Make my path" }).click();
-    await expect(page).toHaveURL(/\/path\/map/);
-    await expect(page.getByRole("heading", { name: "Path map", level: 1 })).toBeVisible();
-    // The AI draft button is shown and enabled, but not clicked (it calls the model).
-    await expect(page.getByRole("button", { name: "Draft my path with AI" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Use a starter template (no AI)" })).toBeEnabled();
+    await page.getByRole("link", { name: "Set my goal" }).click();
+    await expect(page).toHaveURL(/\/start/);
+    await expect(page.getByRole("heading", { name: "Start here", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save my goal" })).toBeEnabled();
     await expectHealthy(page, problems);
   });
 

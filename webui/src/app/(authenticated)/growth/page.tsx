@@ -4,6 +4,7 @@ import { GrowthOverview } from "@/features/growth/components/GrowthOverview";
 import { loadGrowth } from "@/features/growth/lib/data";
 import { suggestSteps } from "@/features/growth/lib/next-step";
 import { isReviewDue } from "@/features/growth/lib/reviews";
+import { loadWeekStrip } from "@/features/growth/lib/week-days";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default async function GrowthPage() {
   const identity = await validateIdentity();
   const now = new Date();
-  const data = await loadGrowth(identity.username, now);
+  const [data, week] = await Promise.all([loadGrowth(identity.username, now), loadWeekStrip(identity.username, now)]);
   const { practice } = data;
 
   const steps = suggestSteps({
@@ -35,7 +36,7 @@ export default async function GrowthPage() {
   return (
     <>
       <SetPageTitle title="" />
-      <GrowthOverview data={data} steps={steps} />
+      <GrowthOverview data={data} steps={steps} week={week} />
     </>
   );
 }

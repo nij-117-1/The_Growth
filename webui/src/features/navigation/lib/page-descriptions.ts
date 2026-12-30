@@ -84,7 +84,6 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
 
   "/personal/food-diary": ["Log meals and supplements and see calories, vitamins and minerals.", "diet nutrition eating calories weight health"],
   "/personal/trip-checklist": ["Get ready for a trip with a checklist.", "travel packing holiday journey"],
-  "/tools/brain-dump": ["Put everything on your mind in one box, then search, tag and edit your notes.", "notes capture overwhelmed ideas jot"],
   "/general/rss/manager": ["Set up the news feeds the RSS viewer reads.", "rss atom subscribe feeds"],
   "/general/rss/viewer": ["Browse and filter articles from your feeds.", "news articles blogs rss"],
 

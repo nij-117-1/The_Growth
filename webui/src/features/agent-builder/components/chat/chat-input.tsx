@@ -7,9 +7,11 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
+import { isNoModel } from "./chat-model";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -47,10 +49,12 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel, dr
     }
   }
   const disabled = loadingHistory;
+  // With no model there is nothing to answer the message. The draft stays in the box.
+  const noModel = isNoModel(modelLabel);
 
   function handleSend() {
     const text = input.trim();
-    if (!text || busy || disabled) return;
+    if (!text || busy || disabled || noModel) return;
     onSend(text);
     setInput("");
   }
@@ -70,7 +74,7 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel, dr
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Message your agent"
+          placeholder={noModel ? "Set a model to start chatting" : "Message your agent"}
           aria-label="Message"
           enterKeyHint="send"
           disabled={disabled}
@@ -86,7 +90,7 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel, dr
             size="icon"
             className="size-11 shrink-0 rounded-full"
             onClick={handleSend}
-            disabled={disabled || !input.trim()}
+            disabled={disabled || noModel || !input.trim()}
             aria-label="Send message"
           >
             <ArrowUp />
@@ -94,12 +98,22 @@ export function ChatInput({ onSend, busy, loadingHistory, onStop, modelLabel, dr
         )}
       </div>
       {/* Shown on every screen: where messages go, and what editing or regenerating does. */}
-      <p className="mx-auto mt-1.5 max-w-3xl px-2 text-center text-xs text-muted-foreground">
-        {modelLabel && <>Sent to {modelLabel}. </>}
-        <span className="md:hidden">Edits and retries make a branch.</span>
-        <span className="hidden md:inline">Editing or regenerating a reply creates a branch; the original stays.</span>
-        <span className="hidden [@media(pointer:fine)]:inline"> Enter to send · Shift + Enter for a new line.</span>
-      </p>
+      {noModel ? (
+        <p role="status" className="mx-auto mt-1.5 max-w-3xl px-2 text-center text-xs text-muted-foreground">
+          No model is set, so messages cannot be answered yet.{" "}
+          <Link href="/settings/ai" className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline max-md:min-h-11">
+            Set one in AI settings
+          </Link>
+          . Your draft is kept.
+        </p>
+      ) : (
+        <p className="mx-auto mt-1.5 max-w-3xl px-2 text-center text-xs text-muted-foreground">
+          {modelLabel && <>Sent to {modelLabel}. </>}
+          <span className="md:hidden">Edits and retries make a branch.</span>
+          <span className="hidden md:inline">Editing or regenerating a reply creates a branch; the original stays.</span>
+          <span className="hidden [@media(pointer:fine)]:inline"> Enter to send · Shift + Enter for a new line.</span>
+        </p>
+      )}
     </div>
   );
 }

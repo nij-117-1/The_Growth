@@ -11,7 +11,7 @@ async function ensureFakeSkill(page: Page): Promise<void> {
   if (await existing.count()) return;
   await page.getByRole("button", { name: /^(New skill|Add your first skill)$/ }).first().click();
   await page.getByLabel("Name").fill(FAKE_SKILL);
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Skip and add" }).click();
   await expect(page.getByRole("heading", { name: FAKE_SKILL })).toBeVisible({ timeout: 20_000 });
 }
@@ -36,7 +36,7 @@ test.describe("/dashboard", () => {
     await expect(toggle.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
     await expect(toggle.getByRole("link", { name: "By skill" })).not.toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { name: "What do you want to do?" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
+    await expect(page.getByText("More places", { exact: false })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

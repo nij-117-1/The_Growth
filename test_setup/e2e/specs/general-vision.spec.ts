@@ -49,6 +49,8 @@ test.describe("/general/vision", () => {
   test("Convert with no image shows the choose-an-image error", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/general/vision");
+    // Wait for hydration: a click before it does nothing, so the error would never appear.
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Convert to Markdown", exact: true }).click();
     await expect(page.getByText("Choose an image to convert first.")).toBeVisible();
     await expectHealthy(page, problems);

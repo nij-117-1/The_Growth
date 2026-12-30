@@ -24,7 +24,8 @@ function Chip({ label, ...input }: { label: string } & React.InputHTMLAttributes
 }
 
 export function GoalFinder({ profile }: { profile: GymProfile | null }) {
-  const [open, setOpen] = useState(profile === null);
+  // Closed at first, so a new person gets today's exercise before any questions. Optional, not a gate.
+  const [open, setOpen] = useState(false);
   const [goals, setGoals] = useState<Goal[]>(profile?.goals ?? []);
   const [field, setField] = useState(profile?.field ?? "");
   const [minutes, setMinutes] = useState<Minutes | null>(profile?.minutes ?? null);
@@ -67,7 +68,9 @@ export function GoalFinder({ profile }: { profile: GymProfile | null }) {
     return (
       <section aria-label="Your goals" className="space-y-2 rounded-xl border bg-card p-4">
         <p className="text-sm break-words">
-          {summary.length ? `Picked for: ${summary.join(" · ")}` : "Want picks that fit you better?"}
+          {summary.length
+            ? `Picked for: ${summary.join(" · ")}`
+            : "Optional. Tell us what you want to grow, your field and your time, and the pick will fit you."}
         </p>
         <Button
           variant="outline"

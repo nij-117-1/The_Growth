@@ -30,6 +30,7 @@ import { CanvasBar } from "./canvas-bar";
 import { CanvasPanel } from "./canvas-panel";
 import { CardsPanel } from "./cards-panel";
 import { ChatInput } from "./chat-input";
+import { isNoModel } from "./chat-model";
 import { ChatSettingsBar } from "./chat-settings-bar";
 import { StartForm, type FormSubmission } from "./start-form";
 import { ChatMessages } from "./chat-messages";
@@ -433,7 +434,7 @@ export function Conversation({
         loadingHistory={loadingHistory}
         agentName={agentName}
         agentDescription={agentDescription}
-        starters={mustFill ? undefined : starters}
+        starters={mustFill || isNoModel(agentModel) ? undefined : starters}
         startForm={form && <StartForm agentId={agentId} fields={form} onStart={startFromForm} />}
         feedback={feedback}
         feedbackReasons={feedbackReasons}

@@ -85,7 +85,7 @@ export async function saveSharedGoal(input: SharedGoalInput): Promise<ActionResu
         return {
           activeId: found.id,
           paths: current.paths.map((path) =>
-            path.id === found.id ? PathSchema.parse({ ...path, hoursPerWeek, updatedAt: now }) : path,
+            path.id === found.id ? PathSchema.parse({ ...path, pack, hoursPerWeek, updatedAt: now }) : path,
           ),
         };
       }

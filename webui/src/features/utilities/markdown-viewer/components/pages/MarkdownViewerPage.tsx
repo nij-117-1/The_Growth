@@ -1,5 +1,5 @@
 // src/features/utilities/markdown-viewer/components/pages/MarkdownViewerPage.tsx
-// Adopted design (design-lab, 2026-12-30). Differs on purpose: a "Sections" list above the preview (tap to jump, built from the headings), a visible "Saved in this browser" state beside the word count instead of a toast only, and the phone tabs and actions use the Button's own 44px touch sizing.
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a "Sections" list in the preview heading row (tap to jump, built from the headings, opens as a popover so the two columns stay level), a visible "Saved in this browser" or "Not saved" state beside the word count instead of a toast only, and phone buttons use the Button's built-in 44px touch size (the phone tabs keep an explicit 44px height).
 /**
  * Markdown Viewer: edit Markdown and preview the rendered output. Side by
  * side from `lg`; on phones the editor and preview are tabs so each gets the

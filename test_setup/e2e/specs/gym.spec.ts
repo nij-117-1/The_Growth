@@ -34,8 +34,8 @@ test.describe("/gym", () => {
   test("the goal finder opens, takes fake choices and saves them", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/gym");
-    const opener = page.getByRole("button", { name: /Choose my goals|Change/ });
-    if (await opener.isVisible()) await opener.click();
+    // The goal form is closed at first, so the opener is always there to wait for.
+    await page.getByRole("button", { name: /Choose my goals|Change/ }).click();
     const form = page.getByRole("form", { name: "Make it fit you" });
     await expect(form).toBeVisible();
     // The chips are visually hidden inputs inside labels, so click the visible chip text.
@@ -62,7 +62,7 @@ test.describe("/gym", () => {
     const problems = watchPage(page);
     await page.goto("/gym");
     await expect(
-      page.getByText(/New here\? Just press Start\.|Days practised this week: \d+\./),
+      page.getByText(/New here\? Just press Start\.|You practised on \d+ days? this week\./),
     ).toBeVisible();
     await page.getByRole("link", { name: "My progress" }).click();
     await expect(page).toHaveURL(/\/gym\/progress/);

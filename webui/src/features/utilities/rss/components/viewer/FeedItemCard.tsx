@@ -8,6 +8,7 @@
 "use client";
 
 import { Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { RssFeedItem } from "../../types";
 import { formatRelativeTime, truncate } from "../../lib/format";
@@ -15,10 +16,12 @@ import { formatRelativeTime, truncate } from "../../lib/format";
 interface FeedItemCardProps {
   item: RssFeedItem;
   selected: boolean;
+  /** True when the article has not been opened yet. Shown as a label, not only a colour. */
+  unread: boolean;
   onSelect: () => void;
 }
 
-export function FeedItemCard({ item, selected, onSelect }: FeedItemCardProps) {
+export function FeedItemCard({ item, selected, unread, onSelect }: FeedItemCardProps) {
   return (
     <button
       type="button"
@@ -30,6 +33,7 @@ export function FeedItemCard({ item, selected, onSelect }: FeedItemCardProps) {
       )}
     >
       <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        {unread && <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">Unread</Badge>}
         <span className="font-medium text-foreground">{item.feedName || "Feed"}</span>
         {item.pubDate && (
           <span className="inline-flex items-center gap-1">
@@ -38,7 +42,14 @@ export function FeedItemCard({ item, selected, onSelect }: FeedItemCardProps) {
           </span>
         )}
       </span>
-      <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{item.title}</span>
+      <span
+        className={cn(
+          "line-clamp-2 break-words text-sm leading-snug",
+          unread ? "font-semibold" : "font-medium text-muted-foreground"
+        )}
+      >
+        {item.title}
+      </span>
       {item.description && (
         <span className="line-clamp-2 text-sm text-muted-foreground">{truncate(item.description, 160)}</span>
       )}

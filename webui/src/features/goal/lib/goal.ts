@@ -22,6 +22,7 @@ export async function readSharedGoal(username: string): Promise<SharedGoal | nul
 
   return {
     goal,
+    pack: path?.pack ?? null,
     minutesPerDay: minutesFromHours(path?.hoursPerWeek ?? subject?.profile.hoursPerWeek),
     subjectName: subject?.name ?? null,
     hasPath: path !== null,

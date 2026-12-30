@@ -1,6 +1,6 @@
 # 136 Motivation (/personal/motivation)
 
-Status: partial. Changes are small and verified on screen; one spec result is pending (see Verified).
+Status: partial. The page changes are done and checked on screen and by type check. The Motivation specs have 12 failures, mostly sign-in on the QA server (see Verified).
 
 ## Goal
 One page for two things: a short quote for how you feel right now, with one small step, and three journaling questions for a mood, answered in the same place. The person should get a useful result in one or two taps and keep what helped.
@@ -32,7 +32,7 @@ Partly. Seen on 1366 and 390 wide, light and dark.
 - Screenshots (qa136): Quote and Reflect, 1366 and 390, light; Quote 1366 and 390 dark; Reflect 1366 dark. Sideways overflow 0 on every shot. No console errors on the Quote views.
 - Filled states: fake saved quote and reflection (browser storage only). The quote result shows Save to notes; the reflection answers and copy buttons render.
 - Save to notes on qa136: button changed to "Saved to Notes", and the notice said the note was saved as "Motivational quote 2026-12-30.md".
-- Playwright, five Motivation specs, against `http://127.0.0.1:8120`: see the last line of this section.
+- Playwright, five Motivation specs (33 tests) against `http://127.0.0.1:8120`, one worker: 21 passed, 12 failed. Eleven failures are the sign-in step: the spec account (e2e258) was sent back to `/login` before the page loaded. One is a 60-second timeout on a reload. None of the failing assertions is about the new copy or the Save button. The QA server's sign-in is the likely cause, but this is not confirmed. Rerun once the QA sign-in is stable before relying on these specs.
 
 ## Not verified
 - Real AI output (no model in QA). The success layout uses fake stored results.

@@ -14,6 +14,10 @@ import { useAiDetectorWizard } from "../../hooks/useAiDetectorWizard";
 import { countWords, DetectFormSchema, SHORT_TEXT_WORDS } from "../../types";
 import { AiDetectorResultPanel } from "./AiDetectorResultPanel";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the checked text is shown again with
+// the phrases the model flagged marked in place (MarkedTextCard), so the person sees where, not only
+// a list of quotes; the example button explains why it is off once text is typed; the rest keeps the
+// shared two-column shell, the single "Check text" action and the existing rewrite flow.
 export function AiDetectorPage() {
   const wizard = useAiDetectorWizard();
   const { draft, hydrated, text, isBusy, patch } = wizard;

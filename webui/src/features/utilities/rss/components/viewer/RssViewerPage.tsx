@@ -3,12 +3,13 @@
  * RSS Feed Viewer page. Loads feed providers, fetches their items through the
  * useFeedViewer hook, and renders the FilterBar plus the filtered item list.
  * Shows skeletons while fetching, an error banner on failure, and empty
- * states for "no feeds" / "no results".
+ * states for "no feeds" / "no results" / "all caught up". Opening an article
+ * marks it read (useReadState); the header shows how many are still unread.
  */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Newspaper, RefreshCw, Rss } from "lucide-react";
+import { Check, Loader2, Newspaper, Plus, RefreshCw, Rss } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +20,10 @@ import { FeedItemCard } from "./FeedItemCard";
 import { ArticleReader } from "./ArticleReader";
 import { useRssFeeds } from "../../hooks/useRssFeeds";
 import { useFeedViewer } from "../../hooks/useFeedViewer";
+import { useReadState } from "../../hooks/useReadState";
+import { itemKey } from "../../lib/read-state";
+import { SUGGESTED_FEEDS, suggestedFeedInput, type SuggestedFeed } from "../../lib/suggested-feeds";
+import type { RssFeedItem } from "../../types";
 
 function ItemSkeletons() {
   return (
@@ -43,8 +48,10 @@ function ItemSkeletons() {
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a one-tap "Follow" for suggested feeds in the empty state (no trip to the Manager first); read/unread tracking with an "Unread" label, an unread count in the header, "Unread only", "Mark all read", and "Next unread article"; a "caught up" success state. Layout, navigation and the two-pane reader are unchanged.
 export function RssViewerPage() {
-  const { feeds, loading: feedsLoading, error: feedsError } = useRssFeeds();
+  const { feeds, loading: feedsLoading, error: feedsError, createFeed } = useRssFeeds();
+  const { readKeys, ready: readReady, markRead } = useReadState();
   const {
     filters,
     setFilter,
@@ -58,16 +65,29 @@ export function RssViewerPage() {
     refreshAll,
   } = useFeedViewer(feeds);
 
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [followingUrl, setFollowingUrl] = useState<string | null>(null);
+  const [followError, setFollowError] = useState<string | null>(null);
+
   // Disabled feeds are hidden from the viewer, so they are left out of the
   // channel picker and the "has feeds" checks too.
   const enabledFeeds = useMemo(() => (feeds ?? []).filter((feed) => feed.enabled), [feeds]);
   const hasFeeds = (feeds?.length ?? 0) > 0;
   const hasEnabled = enabledFeeds.length > 0;
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const keyOf = (item: { feedId: string; guid: string }) => `${item.feedId}-${item.guid}`;
-  const picked = filteredItems.find((item) => keyOf(item) === selectedKey) ?? null;
+  const picked = filteredItems.find((item) => itemKey(item) === selectedKey) ?? null;
   // Desktop always shows an article; phones show the list until one is picked.
   const reading = picked ?? filteredItems[0] ?? null;
+  const readingKey = reading ? itemKey(reading) : null;
+  const isUnread = (item: RssFeedItem) => !readKeys.has(itemKey(item));
+
+  const unreadTotal = filteredItems.filter(isUnread).length;
+  // "Unread only" hides read articles, but an article the person opened stays so it does not vanish mid-read.
+  const listItems = unreadOnly
+    ? filteredItems.filter((item) => isUnread(item) || itemKey(item) === selectedKey)
+    : filteredItems;
+  const readingIndex = reading ? filteredItems.indexOf(reading) : -1;
+  const nextUnread = filteredItems.slice(readingIndex + 1).find(isUnread) ?? null;
 
   // Below the two-pane width the article is its own screen: the browser's Back
   // closes it, and the list returns to where the reader left it.
@@ -86,8 +106,10 @@ export function RssViewerPage() {
     requestAnimationFrame(() => window.scrollTo({ top }));
   }, [selectedKey]);
 
-  const openItem = (key: string) => {
-    if (window.matchMedia("(max-width: 1023px)").matches) {
+  const openItem = (item: RssFeedItem) => {
+    const key = itemKey(item);
+    if (!readKeys.has(key)) markRead([key]);
+    if (window.matchMedia("(max-width: 1023px)").matches && !window.history.state?.rssReader) {
       listScroll.current = window.scrollY;
       window.history.pushState({ rssReader: true }, "");
     }
@@ -97,6 +119,19 @@ export function RssViewerPage() {
   const closeItem = () => {
     if (window.history.state?.rssReader) window.history.back();
     else setSelectedKey(null);
+  };
+  // Closing the open article lets "Unread only" show the caught-up state once everything is read.
+  const markAllRead = () => {
+    markRead(filteredItems.filter(isUnread).map(itemKey));
+    if (picked) closeItem();
+  };
+
+  const follow = async (suggestion: SuggestedFeed) => {
+    setFollowingUrl(suggestion.url);
+    setFollowError(null);
+    const failure = await createFeed(suggestedFeedInput(suggestion));
+    setFollowingUrl(null);
+    if (failure) setFollowError(failure);
   };
 
   return (
@@ -129,7 +164,7 @@ export function RssViewerPage() {
         </Card>
       ) : !hasEnabled ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
+          <CardContent className="flex flex-col items-center gap-3 py-14 text-center max-sm:py-8">
             <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Rss className="h-6 w-6" />
             </div>
@@ -141,9 +176,37 @@ export function RssViewerPage() {
                   : "Follow a blog or news site, such as Hacker News or BBC World, and read its new posts here."}
               </p>
             </div>
-            <Button asChild variant="outline" className="h-11 sm:h-8">
-              <Link href="/general/rss/manager">{hasFeeds ? "Open Manager" : "Add your first feed"}</Link>
-            </Button>
+            {hasFeeds ? (
+              <Button asChild variant="outline" className="h-11 sm:h-8">
+                <Link href="/general/rss/manager">Open Manager</Link>
+              </Button>
+            ) : (
+              <>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {SUGGESTED_FEEDS.map((suggestion) => (
+                    <Button
+                      key={suggestion.url}
+                      type="button"
+                      variant="outline"
+                      className="h-11 sm:h-8"
+                      onClick={() => void follow(suggestion)}
+                      disabled={followingUrl !== null}
+                    >
+                      {followingUrl === suggestion.url ? <Loader2 className="animate-spin" /> : <Plus />}
+                      Follow {suggestion.label}
+                    </Button>
+                  ))}
+                </div>
+                {followError && (
+                  <p role="alert" className="max-w-sm text-sm text-destructive break-words">
+                    {followError}
+                  </p>
+                )}
+                <Button asChild variant="ghost" className="h-11 sm:h-8">
+                  <Link href="/general/rss/manager">Add your own feed</Link>
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -195,22 +258,79 @@ export function RssViewerPage() {
           ) : (
             <div className="grid gap-4 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
               <div className={`min-w-0 space-y-2 ${picked ? "hidden lg:block" : ""}`}>
-                <p className="text-xs text-muted-foreground" role="status">
-                  {filteredItems.length} {filteredItems.length === 1 ? "article" : "articles"}
-                </p>
-                <div className="space-y-2 lg:max-h-[calc(100dvh-20rem)] lg:overflow-y-auto lg:pr-1">
-                  {filteredItems.map((item) => (
-                    <FeedItemCard
-                      key={keyOf(item)}
-                      item={item}
-                      selected={reading !== null && keyOf(reading) === keyOf(item)}
-                      onSelect={() => openItem(keyOf(item))}
-                    />
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground" role="status">
+                    {readReady && (
+                      unreadTotal > 0 ? (
+                        <span className="font-semibold text-foreground">{unreadTotal} unread · </span>
+                      ) : (
+                        <span>All read · </span>
+                      )
+                    )}
+                    {filteredItems.length} {filteredItems.length === 1 ? "article" : "articles"}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant={unreadOnly ? "secondary" : "ghost"}
+                      size="sm"
+                      className="h-11 sm:h-8"
+                      aria-pressed={unreadOnly}
+                      onClick={() => setUnreadOnly((value) => !value)}
+                      disabled={!readReady}
+                    >
+                      Unread only
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-11 sm:h-8"
+                      onClick={markAllRead}
+                      disabled={unreadTotal === 0}
+                    >
+                      Mark all read
+                    </Button>
+                  </div>
                 </div>
+
+                {listItems.length === 0 ? (
+                  <Card>
+                    <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                      <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <Check className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-semibold">You&apos;re all caught up</h2>
+                        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                          Every article in this list is read. New posts appear here after the next refresh.
+                        </p>
+                      </div>
+                      <Button type="button" variant="outline" className="h-11 sm:h-8" onClick={() => setUnreadOnly(false)}>
+                        Show all articles
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-2 lg:max-h-[calc(100dvh-22rem)] lg:overflow-y-auto lg:pr-1">
+                    {listItems.map((item) => (
+                      <FeedItemCard
+                        key={itemKey(item)}
+                        item={item}
+                        selected={readingKey === itemKey(item)}
+                        unread={isUnread(item)}
+                        onSelect={() => openItem(item)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
               <div className={`min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto ${picked ? "" : "hidden lg:block"}`}>
-                <ArticleReader item={reading} onBack={closeItem} />
+                <ArticleReader
+                  item={reading}
+                  onBack={closeItem}
+                  onNextUnread={nextUnread ? () => openItem(nextUnread) : undefined}
+                />
               </div>
             </div>
           )}

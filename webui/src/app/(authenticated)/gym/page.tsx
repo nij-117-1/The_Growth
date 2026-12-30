@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { APP_INFO, EXERCISES } from "@/features/gym/catalog";
 import { GoalFinder } from "@/features/gym/journey/components/GoalFinder";
 import { TodayPick } from "@/features/gym/journey/components/TodayPick";
+import { WeekStrip } from "@/features/gym/journey/components/WeekStrip";
 import { rankExercises } from "@/features/gym/journey/lib/pick";
 import { daysPractised, weekDays } from "@/features/gym/journey/lib/progress";
 import { readProfile } from "@/features/gym/journey/lib/store";
@@ -23,6 +24,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Today | Mind Gym" };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one solid primary action (today's pick), the daily session moved to a quiet row below, the goal form closed for new people, and a visible week strip instead of a count sentence.
 export default async function GymPage() {
   const { username } = await validateIdentity();
   const today = dateKey(new Date());
@@ -103,16 +105,6 @@ export default async function GymPage() {
           <p className="text-sm text-muted-foreground">One short session to train your mind.</p>
         </header>
 
-        <section aria-labelledby="gym-session" className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 id="gym-session" className="text-lg font-semibold">Daily brain session</h2>
-            <p className="text-sm text-muted-foreground">Review, memory and thinking. About 15 minutes.</p>
-          </div>
-          <Button asChild className="h-11">
-            <Link href="/think/session">Open session</Link>
-          </Button>
-        </section>
-
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="min-w-0 space-y-3">
             <TodayPick
@@ -123,17 +115,27 @@ export default async function GymPage() {
             {attempts === null ? (
               <p role="alert" className="text-sm text-destructive">Your saved work could not be loaded, so this pick ignores it.</p>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                {practised.length === 0 ? "New here? Just press Start. You cannot get it wrong." : `Days practised this week: ${days}.`}{" "}
-                <Link href="/gym/progress" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-6">
-                  My progress
-                </Link>{" "}
-                {attempts.length > 0 && (
-                  <Link href="/gym/work" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-6">
-                    See my work
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground" role="status">
+                  {practised.length === 0
+                    ? "New here? Just press Start. You cannot get it wrong."
+                    : `You practised on ${days} ${days === 1 ? "day" : "days"} this week.`}
+                </p>
+                <WeekStrip days={weekDays(today)} done={new Set(practised.map((item) => item.day))} />
+                <p className="text-sm text-muted-foreground">
+                  <Link href="/gym/progress" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-6">
+                    My progress
                   </Link>
-                )}
-              </p>
+                  {attempts.length > 0 && (
+                    <>
+                      {" · "}
+                      <Link href="/gym/work" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-6">
+                        See my work
+                      </Link>
+                    </>
+                  )}
+                </p>
+              </div>
             )}
           </div>
           {profile === undefined ? (
@@ -142,6 +144,16 @@ export default async function GymPage() {
             <GoalFinder profile={profile} />
           )}
         </div>
+
+        <section aria-labelledby="gym-session" className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="gym-session" className="font-semibold">Daily brain session</h2>
+            <p className="text-sm text-muted-foreground">Review, memory and thinking. About 15 minutes, when you have the time.</p>
+          </div>
+          <Button asChild variant="outline" className="h-11 shrink-0">
+            <Link href="/think/session">Open session</Link>
+          </Button>
+        </section>
 
         <section aria-labelledby="gym-areas" className="space-y-3">
           <h2 id="gym-areas" className="text-lg font-semibold">Or choose an area</h2>

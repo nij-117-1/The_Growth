@@ -41,7 +41,8 @@ test.describe("/general/rss", () => {
     const problems = watchPage(page);
     await page.goto("/general/rss/viewer");
     await expect(page.getByRole("heading", { name: "No feeds yet" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add your first feed" })).toHaveAttribute("href", "/general/rss/manager");
+    await expect(page.getByRole("button", { name: "Follow Hacker News" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add your own feed" })).toHaveAttribute("href", "/general/rss/manager");
     // Refresh would fetch real feed addresses, so it is only checked for presence.
     await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
     await expectHealthy(page, problems);

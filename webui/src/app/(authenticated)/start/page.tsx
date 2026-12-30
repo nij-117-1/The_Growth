@@ -1,3 +1,4 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the saved kind of field is shown in the form (it was always reset to "Any other field"), the success state points to today's training, and the form says what saving changes. Same access check and the same shared goal.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";

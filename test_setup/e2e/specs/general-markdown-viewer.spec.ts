@@ -36,6 +36,21 @@ test.describe("/general/markdown-viewer", () => {
     await expect(preview.getByRole("heading", { name: "Fake Notes", level: 2 })).toBeVisible();
     await expect(preview.locator("strong", { hasText: "bold" })).toBeVisible();
     await expect(page.getByText("10 words", { exact: false })).toBeVisible();
+    await expect(page.getByText("Saved in this browser")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("Sections lists the headings and a tap jumps the preview to one", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.setViewportSize(DESKTOP);
+    await page.goto("/general/markdown-viewer");
+    const sections = Array.from({ length: 12 }, (_, i) => `## Step ${i + 1}\n\nFake text for step ${i + 1}.\n`).join("\n");
+    await page.getByRole("textbox", { name: "Markdown source" }).fill(`# Fake plan\n\n\`\`\`md\n# not a heading\n\`\`\`\n\n${sections}`);
+    await page.locator("details summary", { hasText: "Sections" }).click();
+    const list = page.getByRole("list", { name: "Sections in this document" });
+    await expect(list.getByRole("button")).toHaveCount(13);
+    await list.getByRole("button", { name: "Step 9", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Preview" }).getByRole("heading", { name: "Step 9", level: 2 })).toBeInViewport();
     await expectHealthy(page, problems);
   });
 

@@ -65,3 +65,72 @@ export function itemSummary(item: StudioItem): StudioSummary {
     updatedAt: item.updatedAt,
   };
 }
+
+export type StudioKind = "prompt" | "skill";
+
+/** A ready-made starting point. Choosing one fills the form; nothing is saved until Create. */
+export interface StudioExample {
+  title: string;
+  summary: string;
+  body: StudioBody;
+}
+
+export const SKILL_EXAMPLES: StudioExample[] = [
+  {
+    title: "Summarise meeting notes",
+    summary: "A short summary with decisions, owners and dates.",
+    body: {
+      name: "summarise-meeting-notes",
+      description: "Use when turning meeting notes into a short summary",
+      instructions:
+        "1. Read the whole note before you write anything.\n2. List each decision, its owner, and any date.\n3. Keep the summary under 150 words.\n4. Flag anything unclear as a question instead of guessing.",
+    },
+  },
+  {
+    title: "Check a draft for plain language",
+    summary: "Finds long sentences and jargon, then suggests simpler words.",
+    body: {
+      name: "plain-language-check",
+      description: "Use when a draft must be easy to read",
+      instructions:
+        "1. Mark sentences longer than 25 words.\n2. Replace jargon with everyday words.\n3. Keep the meaning and never add facts.\n4. Give the list of changes first, then the revised text.",
+    },
+  },
+];
+
+export const PROMPT_EXAMPLES: StudioExample[] = [
+  {
+    title: "Friendly support reply",
+    summary: "A calm, short reply to a customer message.",
+    body: {
+      name: "Friendly support reply",
+      description: "Replies to customer messages",
+      content:
+        "You are a warm, concise support agent. Thank the customer, answer in two or three short sentences, and offer one clear next step.",
+    },
+  },
+  {
+    title: "Weekly progress note",
+    summary: "A short update on what was done and what comes next.",
+    body: {
+      name: "Weekly progress note",
+      description: "Summarises a week of work for a manager",
+      content:
+        "Write a progress note with three headings: Done, Next, Blocked. Use short bullet points and keep each bullet under 15 words.",
+    },
+  },
+];
+
+/** Names of the fields whose text differs between two versions, in field order. */
+export function changedFields(before: StudioBody, after: StudioBody, fields: StudioField[]): string[] {
+  return fields.filter((field) => (before[field.key] ?? "") !== (after[field.key] ?? "")).map((field) => field.label);
+}
+
+/**
+ * The text to copy for a saved version. A skill becomes a SKILL.md file: a YAML front
+ * matter block, then the instructions. JSON quoting keeps odd characters valid YAML.
+ */
+export function studioExportText(kind: StudioKind, body: StudioBody): string {
+  if (kind === "prompt") return body.content ?? "";
+  return `---\nname: ${JSON.stringify(body.name ?? "")}\ndescription: ${JSON.stringify(body.description ?? "")}\n---\n\n${body.instructions ?? ""}\n`;
+}

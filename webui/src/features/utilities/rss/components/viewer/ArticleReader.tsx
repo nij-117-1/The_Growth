@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { ArrowLeft, ExternalLink, Newspaper } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Newspaper } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { RssFeedItem } from "../../types";
@@ -16,9 +16,11 @@ import { formatDate } from "../../lib/format";
 interface ArticleReaderProps {
   item: RssFeedItem | null;
   onBack: () => void;
+  /** Opens the next unread article. Omitted when there is none left in the list. */
+  onNextUnread?: () => void;
 }
 
-export function ArticleReader({ item, onBack }: ArticleReaderProps) {
+export function ArticleReader({ item, onBack, onNextUnread }: ArticleReaderProps) {
   if (!item) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-16 text-center">
@@ -69,15 +71,23 @@ export function ArticleReader({ item, onBack }: ArticleReaderProps) {
         </div>
       )}
 
-      {item.link && (
-        <Button asChild className="h-11 gap-2 sm:h-9">
-          <a href={item.link} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4" />
-            Open original
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </Button>
-      )}
+      <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        {item.link && (
+          <Button asChild className="h-11 gap-2 sm:h-9">
+            <a href={item.link} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4" />
+              Open original
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </Button>
+        )}
+        {onNextUnread && (
+          <Button type="button" variant="outline" className="h-11 gap-2 sm:h-9 sm:ml-auto" onClick={onNextUnread}>
+            Next unread article
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Button>
+        )}
+      </div>
     </article>
   );
 }

@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { AiDetectorWizard } from "../../hooks/useAiDetectorWizard";
 import { HumanizeControls } from "../HumanizeControls";
 import { DetectionResultCard } from "../results/DetectionResultCard";
+import { MarkedTextCard } from "../results/MarkedTextCard";
 import { RewriteCard } from "../results/RewriteCard";
 import { ScoreComparison } from "../results/ScoreComparison";
 
@@ -41,6 +42,11 @@ export function AiDetectorResultPanel({ wizard }: { wizard: AiDetectorWizard }) 
           >
             Fill in an example
           </Button>
+          {wizard.text.trim() !== "" && (
+            <p className="text-xs text-muted-foreground">
+              The example is for an empty text box, so your text is not replaced.
+            </p>
+          )}
         </CardContent>
       </Card>
     );
@@ -61,6 +67,7 @@ export function AiDetectorResultPanel({ wizard }: { wizard: AiDetectorWizard }) 
     return (
       <>
         <DetectionResultCard title="Estimate for your text" result={detect} detailsOpen />
+        <MarkedTextCard text={draft.originalText} flagged={detect.flagged_patterns} />
         {errorBanner}
         <Card className="max-sm:py-0">
           <CardContent className="space-y-3 p-4 sm:p-5">
@@ -121,6 +128,7 @@ export function AiDetectorResultPanel({ wizard }: { wizard: AiDetectorWizard }) 
         <div className="space-y-3 p-2 sm:p-3">
           {draft.recheck && <DetectionResultCard title="The rewrite" result={draft.recheck} />}
           <DetectionResultCard title="Your original text" result={detect} />
+          <MarkedTextCard text={draft.originalText} flagged={detect.flagged_patterns} />
         </div>
       </details>
     </>

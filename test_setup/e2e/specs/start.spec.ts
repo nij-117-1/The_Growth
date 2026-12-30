@@ -65,16 +65,19 @@ test.describe("/start", () => {
     await page.getByLabel("Minutes per day").selectOption({ label: "20 minutes" });
     await page.getByRole("button", { name: "Save my goal" }).click();
 
-    await expect(page.getByText("Your goal is saved. Next, try one short exercise.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Do your first exercise" })).toHaveAttribute("href", "/gym");
+    // The QA dev server recompiles after edits, so the save can take longer than the default wait.
+    await expect(page.getByText("Your goal is saved. Pick your next step.")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("link", { name: "Go to today's training" })).toHaveAttribute("href", "/path");
     await expect(page.getByRole("link", { name: "Add the stages of your path" })).toHaveAttribute("href", "/path/map");
+    await expect(page.getByRole("link", { name: "Do a short Mind Gym exercise" })).toHaveAttribute("href", "/gym");
 
     await page.reload();
     await expect(page.getByLabel("What do you want to become?")).toHaveValue("Run 800 m at national level");
+    await expect(page.getByLabel("Kind of field")).toHaveValue("sport");
     await expect(page.getByRole("link", { name: "Go to the dashboard" })).toHaveAttribute("href", "/dashboard");
     await expectHealthy(page, problems);
   });
 
-  // Not exercised: the "Do your first exercise" and "Add the stages" links are only checked for their target.
+  // Not exercised: the next-step links are only checked for their target.
   // No AI control exists on this page, so nothing here calls a model.
 });

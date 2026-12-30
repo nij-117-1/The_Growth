@@ -1,11 +1,14 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a seven-day strip shows what was finished each day (the proof of progress), Today is a short list of rows instead of four tiles, and the next step stays first with its action beside it.
 // src/features/growth/components/GrowthOverview.tsx
-/** My Growth: one next step, then what is left today and how the last 7 days went. */
+/** My Growth: one next step, what this week looked like, what is left today, then the numbers. */
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/common/components/page-header";
 import type { GrowthData } from "../lib/data";
 import type { Step } from "../lib/next-step";
+import type { WeekStrip as Strip } from "../lib/week-strip";
+import { WeekStrip } from "./WeekStrip";
 
 interface Stat {
   label: string;
@@ -14,6 +17,9 @@ interface Stat {
   note: string;
   href: string;
 }
+
+const TILE_LINK =
+  "block h-full rounded-xl border border-border bg-card p-3 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:p-4";
 
 function StatGrid({ title, stats }: { title: string; stats: Stat[] }) {
   const id = `growth-${title.toLowerCase().replace(/\W+/g, "-")}`;
@@ -25,12 +31,9 @@ function StatGrid({ title, stats }: { title: string; stats: Stat[] }) {
       <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {stats.map((stat) => (
           <li key={stat.label} className="min-w-0">
-            <Link
-              href={stat.href}
-              className="block h-full rounded-xl border border-border bg-card p-3 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
-            >
+            <Link href={stat.href} className={TILE_LINK}>
               <span className="block text-sm text-muted-foreground">{stat.label}</span>
-              <span className="block text-2xl font-bold tracking-tight">{stat.value ?? "—"}</span>
+              <span className="block text-2xl font-bold tracking-tight tabular-nums">{stat.value ?? "—"}</span>
               <span className="block text-xs text-muted-foreground">{stat.value === null ? "Could not load" : stat.note}</span>
             </Link>
           </li>
@@ -40,7 +43,37 @@ function StatGrid({ title, stats }: { title: string; stats: Stat[] }) {
   );
 }
 
-export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[] }) {
+/** Today as rows: the label and value on one line, so a zero does not look like a card to read. */
+function TodayRows({ stats }: { stats: Stat[] }) {
+  return (
+    <section aria-labelledby="growth-today">
+      <h2 id="growth-today" className="mb-3 text-lg font-semibold">
+        Today
+      </h2>
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {stats.map((stat) => (
+          <li key={stat.label}>
+            <Link
+              href={stat.href}
+              className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{stat.label}</span>
+                <span className="block text-xs text-muted-foreground">{stat.value === null ? "Could not load" : stat.note}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-lg font-semibold tabular-nums">{stat.value ?? "—"}</span>
+                <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function GrowthOverview({ data, steps, week }: { data: GrowthData; steps: Step[]; week: Strip }) {
   const { memory, questionsDue, practice, milestones, feedback, goals, tasks, habits, reviews, gym, path } = data;
   const [first, ...rest] = steps;
   const lastChange = reviews?.find((review) => review.changeNext)?.changeNext;
@@ -56,7 +89,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
     {
       label: "Habits today",
       value: habits ? `${habits.today.done}/${habits.today.scheduled}` : null,
-      note: habits?.today.scheduled ? "done" : "none scheduled",
+      note: habits?.today.scheduled ? "done so far" : "none scheduled",
       href: "/tasks/daily-schedule",
     },
     {
@@ -73,7 +106,7 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
     },
   ];
 
-  const week: Stat[] = [
+  const week7: Stat[] = [
     {
       label: "Practice",
       value: practice ? `${practice.totalMinutesLast7Days} min` : null,
@@ -135,15 +168,15 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
         }
         actions={
           <>
-          <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/personal/log">Activity log</Link>
-          </Button>
-          <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/personal/review">
-              <CalendarCheck className="size-4" aria-hidden="true" />
-              Weekly review
-            </Link>
-          </Button>
+            <Button asChild variant="outline" className="h-11 sm:h-9">
+              <Link href="/personal/log">Activity log</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-11 sm:h-9">
+              <Link href="/personal/review">
+                <CalendarCheck className="size-4" aria-hidden="true" />
+                Weekly review
+              </Link>
+            </Button>
           </>
         }
       />
@@ -195,6 +228,8 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
         )}
       </section>
 
+      <WeekStrip strip={week} />
+
       {lastChange && (
         <p className="rounded-xl border border-border bg-card p-4 text-sm break-words">
           <span className="font-medium">The change you chose: </span>
@@ -202,16 +237,13 @@ export function GrowthOverview({ data, steps }: { data: GrowthData; steps: Step[
         </p>
       )}
 
-      <StatGrid title="Today" stats={today} />
-      <StatGrid title="Last 7 days" stats={week} />
+      <TodayRows stats={today} />
+      <StatGrid title="Last 7 days" stats={week7} />
       <StatGrid title="Overall" stats={overall} />
 
       {(path === null || path.active) && (
         <p className="text-sm">
-          <Link
-            href="/path"
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card p-4 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
-          >
+          <Link href="/path" className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card p-4 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring">
             <span className="min-w-0 flex-1 break-words">
               <span className="font-medium">My Path: </span>
               {path?.active

@@ -74,6 +74,12 @@ export function trends(results: SessionResult[], now: Date): Trend[] {
     .sort((a, b) => RESULT_AREAS.indexOf(a.area) - RESULT_AREAS.indexOf(b.area) || a.activity.localeCompare(b.activity));
 }
 
+/** Share right, 0 to 100, for a bar. Null for areas that are not a right-or-wrong share, or with no questions. */
+export function shareRight(area: ResultArea, { correct, total }: Period): number | null {
+  if (area === "ideas" || area === "focus" || !total) return null;
+  return Math.min(100, Math.round((correct / total) * 100));
+}
+
 /** One session or period in words. Null when there is nothing to say. */
 export function describe(area: ResultArea, { sessions, correct, total }: Period): string | null {
   if (!sessions) return null;

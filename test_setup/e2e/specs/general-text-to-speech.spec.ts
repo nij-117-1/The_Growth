@@ -45,6 +45,23 @@ test.describe("/general/text-to-speech", () => {
     await expectHealthy(page, problems);
   });
 
+  test("an empty box offers two samples; choosing one fills the box and hides the samples", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/text-to-speech");
+    await page.waitForLoadState("networkidle");
+    const sample = page.getByRole("button", { name: "Morning note", exact: true });
+    await expect(page.getByText("Nothing typed yet. Start with a sample, or type your own text.")).toBeVisible();
+    // Wait until React has attached the click handler, not only until the markup appears.
+    await expect(async () => {
+      await sample.click();
+      await expect(page.getByLabel("Text to speak")).toHaveValue(/Good morning\./, { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(page.getByLabel("Text to speak")).toHaveValue(/Good morning\./);
+    await expect(page.getByRole("button", { name: "Read aloud" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Morning note", exact: true })).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+
   test("text over the 4000 character limit shows a message and blocks Read aloud", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/general/text-to-speech");

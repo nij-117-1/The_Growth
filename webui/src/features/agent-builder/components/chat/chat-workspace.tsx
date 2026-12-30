@@ -426,6 +426,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: an agent with no model shows a setup step with a link to AI settings in place of the example prompts and start form, and the composer keeps the draft but cannot send (house style would show the composer as ready); the note under the composer says why.
 export function ChatWorkspace({
   agents,
   defaultAgentId = "",

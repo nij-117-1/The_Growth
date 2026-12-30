@@ -42,7 +42,7 @@ export function SkillStatusPanel({ rows, logFailed }: { rows: SkillRow[]; logFai
           <Link href="/learn" className="font-medium text-primary underline-offset-4 hover:underline">
             Choose a master subject
           </Link>{" "}
-          to start a skill.
+          to start one, for example Spanish or Thai boxing.
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">

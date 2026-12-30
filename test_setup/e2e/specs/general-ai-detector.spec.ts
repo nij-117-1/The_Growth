@@ -45,6 +45,46 @@ test.describe("/general/ai-detector", () => {
     await expectHealthy(page, problems);
   });
 
+  test("typing text explains why the example button is off", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/ai-detector");
+    await page.getByLabel("Your text").fill("Some words of my own");
+    await expect(page.getByRole("button", { name: "Fill in an example" })).toBeDisabled();
+    await expect(page.getByText("The example is for an empty text box, so your text is not replaced.")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("a saved result marks the flagged phrases inside the checked text", async ({ page }) => {
+    const problems = watchPage(page);
+    const text = "Good start. Furthermore, the plan works. In conclusion, we ship.";
+    const draft = JSON.stringify({
+      step: "detect",
+      originalText: text,
+      text,
+      detect: {
+        ai_score: 0.8,
+        verdict: "Likely AI",
+        reason: "Stacked transitions.",
+        flagged_patterns: ['"Furthermore"', '"In conclusion"'],
+        suggested_changes: [],
+      },
+      humanize: null,
+      recheck: null,
+    });
+    // Seeded before the page reads storage, and only when empty, so the page's own saves cannot undo it.
+    await page.addInitScript(
+      ([key, value]) => {
+        if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value);
+      },
+      ["tools.ai-detector.wizard.v1", draft],
+    );
+    await page.goto("/general/ai-detector");
+    const marked = page.getByRole("region", { name: "Your text with flagged phrases marked" });
+    await expect(marked).toBeVisible();
+    await expect(marked.locator("mark")).toHaveText(["Furthermore", "In conclusion"]);
+    await expectHealthy(page, problems);
+  });
+
   test("the Check text button is shown and enabled, and empty submit shows a validation message", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/general/ai-detector");

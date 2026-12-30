@@ -157,6 +157,8 @@ export function ChartsPage() {
       description="Turn your numbers into a chart you can download or paste into a web page."
       hasResult={Boolean(result)}
       showResultKey={drawCount}
+      backLabel="Edit data"
+      resultLabel="View chart"
       busy={tool.isPending}
       busyLabel="Plotting your chart…"
       onStop={tool.cancel}

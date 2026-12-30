@@ -1,6 +1,9 @@
 import { Metadata } from "next";
+import { PanelsTopLeft } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { ToolsDirectory } from "@/features/learning/components/ToolsDirectory";
+import { MenuHub } from "@/features/menu-hubs/components/MenuHub";
+import { groupsFromToolSections } from "@/features/menu-hubs/lib/hub-groups";
 import { utilitiesSections } from "@/features/utilities/lib/utilities-sections";
 
 export const metadata: Metadata = {
@@ -13,17 +16,22 @@ export default function UtilitiesPage() {
   const groupCount = utilitiesSections.filter((section) => section.label).length;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
       <SetPageTitle title="Utilities" />
-
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Utilities</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          {utilityCount} utilities in {groupCount} groups: visuals, content, speech, search, and reading. Pick a group below.
-        </p>
-      </header>
-
-      <ToolsDirectory sections={utilitiesSections} compactOnPhone />
+      <PageHeader
+        icon={PanelsTopLeft}
+        title="Utilities"
+        description={`${utilityCount} utilities in ${groupCount} groups: visuals, content, speech, search, and reading. Search by name or pick a group.`}
+      />
+      <MenuHub
+        hubId="utilities"
+        groups={groupsFromToolSections(utilitiesSections)}
+        noun="utility"
+        plural="utilities"
+        searchLabel="Search utilities"
+        placeholder="Search by name or need"
+        searchExample="chart"
+      />
     </div>
   );
 }

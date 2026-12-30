@@ -29,11 +29,12 @@ test.describe("/general/rss/viewer", () => {
     await expectHealthy(page, problems);
   });
 
-  test("a first-run account sees the empty state with an add-feed link", async ({ page }) => {
+  test("a first-run account sees one-tap suggestions and a link to add its own feed", async ({ page }) => {
     await page.goto("/general/rss/viewer");
     await expect(page.getByRole("heading", { name: "No feeds yet" })).toBeVisible();
     await expect(page.getByText("Follow a blog or news site", { exact: false })).toBeVisible();
-    const addFeed = page.getByRole("link", { name: "Add your first feed" });
+    await expect(page.getByRole("button", { name: "Follow Hacker News" })).toBeVisible();
+    const addFeed = page.getByRole("link", { name: "Add your own feed" });
     await expect(addFeed).toBeVisible();
     await addFeed.click();
     await expect(page).toHaveURL(/\/general\/rss\/manager/);

@@ -39,34 +39,37 @@ test.describe("/skills", () => {
   test("first-run state: no skills shows the empty message and add button", async ({ page }) => {
     await page.goto("/skills");
     await expect(page.getByRole("heading", { level: 1, name: "Skills" })).toBeVisible();
-    test.skip((await page.getByRole("list", { name: "Your skills" }).count()) > 0, "account already has skills; the empty state only shows on a fresh account");
+    test.skip((await page.getByRole("heading", { level: 2, name: "0 skills" }).count()) === 0, "account already has skills; the empty state only shows on a fresh account");
     await expect(page.getByRole("heading", { level: 2, name: "0 skills" })).toBeVisible();
     await expect(page.getByText("No skills yet")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add your first skill" })).toBeVisible();
+    await expect(page.getByText("Example", { exact: true })).toBeVisible();
   });
 
   test("adding a skill through the two-step dialog lists it", async ({ page }) => {
     const problems = watchPage(page);
     await ensureSkill(page, SKILL_A);
     await page.goto("/skills");
-    const list = page.getByRole("list", { name: "Your skills" });
-    await expect(list.getByRole("heading", { level: 3, name: SKILL_A })).toBeVisible();
-    await expect(list.getByRole("button", { name: `Edit ${SKILL_A}` })).toBeVisible();
+    // The skill is either the one in use (top panel) or a row under "Other skills".
+    await expect(page.getByRole("heading", { level: 3, name: SKILL_A })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Edit ${SKILL_A}` })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
-  test("using a skill marks it In use and offers its board", async ({ page }) => {
+  test("using a skill moves it to the In use panel and offers its board", async ({ page }) => {
     const problems = watchPage(page);
     await ensureSkill(page, SKILL_A);
     await page.goto("/skills");
-    const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name: SKILL_A }) });
-    const use = card.getByRole("button", { name: "Use this skill" });
+    const row = page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name: SKILL_A }) });
+    const use = row.getByRole("button", { name: "Use this skill" });
     if (await use.count()) {
       await use.click();
       await expect(page.getByText(`${SKILL_A} is now the skill in use`)).toBeVisible();
     }
-    await expect(card.getByText("In use", { exact: true })).toBeVisible();
-    await expect(card.getByRole("link", { name: "Open its board" })).toHaveAttribute("href", "/dashboard?view=skill");
+    const panel = page.getByRole("region", { name: "In use now" });
+    await expect(panel.getByRole("heading", { level: 3, name: SKILL_A })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Open its board" })).toHaveAttribute("href", "/dashboard?view=skill");
+    await expect(panel.getByRole("link", { name: "Maps and trees" })).toHaveAttribute("href", "/learn/knowledge-map");
     await expectHealthy(page, problems);
   });
 

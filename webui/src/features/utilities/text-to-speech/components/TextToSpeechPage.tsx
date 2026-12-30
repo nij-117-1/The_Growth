@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { AudioLines, Pause, Play, Square, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { clearSpeechHistory, loadSpeechHistory, recordSpeech } from "../actions"
 import { isSpeechOutputSupported, listVoices, speakText, stopSpeaking } from "../lib/browser-speech";
 import { MAX_SPEECH_CHARS, validateSpeechText, type SpeechEntry } from "../lib/history";
 import { toSpeechParts } from "../lib/parts";
+import { estimateSecondsLeft, formatDuration, SAMPLE_TEXTS } from "../lib/follow";
 
 const DEFAULT_VOICE = "__default__";
 const RATES = ["0.75", "1", "1.25", "1.5", "2"];
@@ -39,6 +40,8 @@ type Playback =
 const noSubscribe = () => () => undefined;
 const notSupportedOnServer = () => false;
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a follow-along list of passages (the one being read is
+// highlighted and each can be tapped to start there), an estimated time left, and sample texts in the empty box.
 export function TextToSpeechPage() {
   const supported = useSyncExternalStore(noSubscribe, isSpeechOutputSupported, notSupportedOnServer);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -104,6 +107,11 @@ export function TextToSpeechPage() {
   const paused = playback.status === "paused";
   const busy = speaking || paused;
   const tooLong = text.length > MAX_SPEECH_CHARS;
+  const source = playback.status === "idle" ? null : playback.source;
+  const currentIndex = playback.status === "idle" ? -1 : playback.index;
+  // The passages exactly as the voice reads them, so the list matches what is heard.
+  const parts = useMemo(() => (source === null ? [] : toSpeechParts(source)), [source]);
+  const secondsLeft = playback.status === "idle" ? 0 : estimateSecondsLeft(parts, playback.index, Number(rate));
 
   const play = (source: string, from: number, voiceURI = chosen?.voiceURI, speed = rate) => {
     speakText(source, {
@@ -233,6 +241,18 @@ export function TextToSpeechPage() {
               {tooLong && ` · remove ${text.length - MAX_SPEECH_CHARS} characters`}
               <span className="hidden md:inline"> · Ctrl+Enter reads aloud</span>
             </p>
+            {!text.trim() && (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs text-muted-foreground">Nothing typed yet. Start with a sample, or type your own text.</p>
+                <div className="flex flex-wrap gap-2">
+                  {SAMPLE_TEXTS.map((sample) => (
+                    <Button key={sample.title} variant="outline" size="sm" onClick={() => changeText(sample.text)}>
+                      {sample.title}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <div className="grid gap-4 max-sm:grid-cols-[minmax(0,1fr)_6rem] max-sm:gap-2 sm:grid-cols-[1fr_8rem]">
             <div className="min-w-0 space-y-2">
@@ -277,8 +297,32 @@ export function TextToSpeechPage() {
           )}
           <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
             {playback.status !== "idle" &&
-              `${speaking ? "Speaking" : "Paused at"} part ${playback.index + 1} of ${playback.total}`}
+              `${speaking ? "Speaking" : "Paused at"} part ${playback.index + 1} of ${playback.total} · about ${formatDuration(secondsLeft)} left (estimate)`}
           </p>
+          {source !== null && parts.length > 0 && (
+            <section aria-labelledby="tts-follow" className="space-y-2">
+              <h2 id="tts-follow" className="text-sm font-medium">
+                Following along
+              </h2>
+              <p className="text-xs text-muted-foreground">Tap a passage to start there. The highlighted one is being read.</p>
+              <ol className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-1">
+                {parts.map((part, index) => (
+                  <li key={index}>
+                    <button
+                      type="button"
+                      aria-current={index === currentIndex ? "step" : undefined}
+                      onClick={() => play(source, index)}
+                      className={`min-h-11 w-full rounded-sm px-2 py-2 text-left text-sm break-words transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                        index === currentIndex ? "bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary" : "hover:bg-muted"
+                      }`}
+                    >
+                      {part}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
           <div className="sticky bottom-0 -mx-1 flex flex-wrap gap-2 border-t bg-card/95 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {speaking ? (
               <Button onClick={pause} className="h-11 flex-1 sm:h-11 sm:flex-none lg:h-8">

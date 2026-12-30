@@ -1,6 +1,6 @@
 # 130 Path map (/path/map, /path/map/new)
 
-Status: done for the design work. Phone and desktop checked in light and dark. The spec run was affected by QA sign-in timeouts (see below).
+Status: partial. The design work is done and checked in light and dark at both widths. The Playwright run is not clean: the QA server caused sign-in and 60-second test timeouts (see below), so the specs are not a clean pass.
 
 ## Goal
 A person with a goal sees their stages from today to the top, ticks what they have done, and knows the next thing to do. Setup gets them from a blank form to a first path.
@@ -24,14 +24,16 @@ Partly. Every stage was a closed-looking accordion with no clear next action, so
 - `node:test`: `stages.test.ts` 7 of 7 pass (3 new tests).
 - Screenshots (qa130, filled with fake data): 1366 and 390, light and dark. No sideways scrolling, no console errors on the final pass. One dev-only React warning appeared once on a recompile and did not come back in two runs or a direct console check.
 - Flow on qa130: created a starter path, marked checkpoints done (counter 0, then 2, then 4 of 18), finished stage 1, used "Move to" (stage 2 became "You are here").
-- Specs updated: `path-map.spec.ts` (new test: the next-step card ticks and the progress changes), `path-map-new.spec.ts` (new test: an example chip fills goal and field, and nothing is created).
+- Chip and delete checked in a browser on qa130: a chip fills goal and field and stays on the form; "Delete this path" shows "Path deleted." (after about 9.5 s on this server).
+- Specs updated: `path-map.spec.ts` (new test: the next-step card ticks and the progress changes; it passed on the last run), `path-map-new.spec.ts` (new test: an example chip fills goal and field; it failed on sign-in in all three attempts, so it is not spec-verified yet).
+- Last spec run (`--retries=2`, 25 results): most failures were sign-in (login still showing after 20 s) or the 60 s test timeout in the starter-template tests, which includes the slow delete cleanup. Not map errors as far as the logs show.
 
 ## Not verified
 - The error and loading states were not seen on screen (no way to trigger them in QA without breaking the account).
 - The AI draft and "Draft again with AI" are unchanged and could not run (QA model keys are dummy).
 - Screen reader and a full keyboard walk-through were not run.
 - Layout at 768 (tablet) was not checked.
-- Spec runs: most failures in this run were sign-in timeouts in the shared `signIn` helper (login page still showing after 20 seconds on the slow QA server), not map code. A retried run is reported below.
+- A clean spec pass. The starter-template tests are slow here (60 s limit, delete cleanup included).
 
 ## Shared requests
 None. Uses `features/common/components/page-header` and `states.tsx` as they are.

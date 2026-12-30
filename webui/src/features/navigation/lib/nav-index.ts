@@ -186,7 +186,6 @@ const EXTRA_PAGES: [area: string, title: string, href: string][] = [
   ["Learn", "Question Bank", "/remember/memory-questions"],
   ["Learn", "Memory Quiz", "/remember/memory-quiz"],
   ["Learn", "Saved revision sets", "/remember/memory-revision/sets"],
-  ["Tools", "Brain Dump & Notes", "/tools/brain-dump"],
   ["Tools", "RSS Feed Manager", "/general/rss/manager"],
   ["Tools", "RSS Viewer", "/general/rss/viewer"],
   ["Chat", "Chat agents", "/chat/agents"],

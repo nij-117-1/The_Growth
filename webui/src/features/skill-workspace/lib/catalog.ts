@@ -29,7 +29,7 @@ export interface CatalogEntry {
 /** Menus, set-up screens and links that only redirect: not something to practise with. */
 const NOT_APPS = new Set([
   "/dashboard", "/learning", "/learning/tools", "/learn", "/learn/tools", "/practice", "/linguistic", "/tools",
-  "/linguistic/language-profiles", "/chat", "/general/rss", "/tools/brain-dump",
+  "/linguistic/language-profiles", "/chat", "/general/rss",
   // Skill management: the skills are chosen here, so this page is not one to add to a board.
   "/skills",
 ]);

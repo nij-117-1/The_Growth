@@ -59,7 +59,7 @@ export function PromisesSection({ open, doneCount, today, limit = 5 }: PromisesS
         <p className="text-sm text-muted-foreground">
           {doneCount > 0
             ? `All ${doneCount} done. Add a new goal in Promise Land when you are ready.`
-            : "No goals or promises yet. Write one in Promise Land and draw from it when you need focus."}
+            : "No goals or promises yet. Write one in Promise Land, for example “Run 5 km by June”, and draw from it when you need focus."}
         </p>
       ) : (
         <ul className="space-y-2">

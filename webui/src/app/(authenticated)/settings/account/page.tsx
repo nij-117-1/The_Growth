@@ -48,8 +48,8 @@ export default async function AccountPage() {
         </dl>
       </section>
 
-      <AccountSecurity />
       <Appearance />
+      <AccountSecurity />
     </div>
   );
 }

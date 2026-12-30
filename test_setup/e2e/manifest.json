@@ -2348,27 +2348,6 @@
       "role": "user"
     },
     {
-      "route": "/tools/brain-dump",
-      "slug": "tools-brain-dump",
-      "specFile": "e2e/specs/tools-brain-dump.spec.ts",
-      "user": "e2e335",
-      "role": "user"
-    },
-    {
-      "route": "/tools/brain-dump/[id]",
-      "slug": "tools-brain-dump-id",
-      "specFile": "e2e/specs/tools-brain-dump-id.spec.ts",
-      "user": "e2e336",
-      "role": "user"
-    },
-    {
-      "route": "/tools/brain-dump/new",
-      "slug": "tools-brain-dump-new",
-      "specFile": "e2e/specs/tools-brain-dump-new.spec.ts",
-      "user": "e2e337",
-      "role": "user"
-    },
-    {
       "route": "/tools/chatbot",
       "slug": "tools-chatbot",
       "specFile": "e2e/specs/tools-chatbot.spec.ts",

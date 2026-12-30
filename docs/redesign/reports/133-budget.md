@@ -13,7 +13,7 @@ Verdict on today's page: Partly. The sum is right and saving works, but the tota
 - Empty month: a note says what to type, with an example.
 - Pure logic added to `features/money/lib/budget.ts`: `monthLabel`, `monthSummaries`, `outgoingShares`, `sameLines`.
 - New components: `BudgetSummary.tsx`, `SavedMonths.tsx`. `BudgetSheet.tsx` rewritten; its top comment is the "Adopted design" note.
-- Spec `test_setup/e2e/specs/personal-budget.spec.ts`: exact "Month" label match, plus one test for the saved-months list.
+- Spec `test_setup/e2e/specs/personal-budget.spec.ts`: exact "Month" label match (the new "Saved months" heading also matched), a hydration wait before typing, longer waits for saves, plus one test for the saved-months list. Shared `session.ts` is not changed.
 
 Unchanged: server actions, stored data format (`money.budget`), saved-activity credits, the two-tap delete, the warning text, every label the spec used, `page.tsx`, and the shared `MoneyShell`.
 
@@ -24,6 +24,7 @@ Unchanged: server actions, stored data format (`money.budget`), saved-activity c
 - Filled states seen on screen: totals, share bars, saved list, selected month, empty month note.
 - Scripted flow (Playwright on qa133): reset via two-tap delete, save two months, copy the latest into the current month, switch months and keep a typed draft, open a month from the list, over-spend warning. All pass.
 - Phone: every visible button and input is 44px or taller.
+- Spec `personal-budget.spec.ts` (updated): on the shared QA server (load average about 17) the last runs passed 3 of 6, and the failures were timeouts (page never idle, a save still "Saving the month" after 45s, a navigation aborted). The earlier runs also hit a sign-in race, which the spec now avoids with a local sign-in that waits for hydration. No failing assertion was about budget content. Rerun the spec on a quieter server before relying on it.
 
 ## Not verified
 - Screen reader walk-through and a full keyboard-only pass (only Playwright focus and clicks were used).

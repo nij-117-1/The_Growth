@@ -11,7 +11,7 @@ import { StartFormField } from "./start-form-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { ArrowLeft, Loader2, MessageSquare, Save } from "lucide-react";
+import { Loader2, MessageSquare, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -247,11 +247,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     <div className="space-y-4">
       <div className={cn("flex flex-wrap items-center justify-between gap-2 max-md:flex-nowrap", testing && "max-md:hidden")}>
         <div className="min-w-0">
-          {/* Phones have the breadcrumb for this. */}
-          <Link href="/agent-builder/setup" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:hidden md:min-h-6">
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            My agents
-          </Link>
+          {/* The breadcrumb above the page is the way back to My agents. */}
           <h1 className="truncate text-xl font-semibold md:text-2xl tracking-tight">{agent ? agent.name : "New agent"}</h1>
         </div>
         {agent && (

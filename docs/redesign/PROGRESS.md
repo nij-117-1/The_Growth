@@ -134,34 +134,34 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 127 Reminders /tasks/reminders
 - [!] 128 Counter & Countdown /tasks/counters (partial: two spec tests blocked by sign-in limiter on QA; not run to completion)
 - [!] 129 Promise Land /tasks/promise-land (partial: specs not clean; sign-in timeouts on loaded QA server; new spec test not run)
-- [~] 130 Path map /path/map (+new)
-- [~] 131 Coach circle /path/coach (+view)
+- [!] 130 Path map /path/map (+new) (partial: chip spec failed on sign-in three times; QA timeouts)
+- [!] 131 Coach circle /path/coach (+view) (partial: e2e not green on later runs; first run 10 of 11)
 - [!] 132 Trip checklist /personal/trip-checklist (partial: spec not green in four runs; sign-in and slow-action timeouts on loaded QA)
-- [~] 133 Budget /personal/budget
+- [!] 133 Budget /personal/budget (partial: spec 3 of 6 on loaded QA server, timeouts not assertions)
 - [x] 134 Money Calculators /personal/calculators (note: a spec file was swapped to original content mid-run; re-check the spec)
-- [~] 135 Decision journal /personal/decisions
-- [~] 136 Motivation /personal/motivation
+- [!] 135 Decision journal /personal/decisions (partial: spec not clean; sign-in and save timeouts on loaded QA)
+- [!] 136 Motivation /personal/motivation (partial: 12 spec failures, 11 sent to login; sign-in cause unconfirmed)
 - [x] 137 Web Search /general/web-search
-- [~] 138 Diagram /general/diagram
+- [x] 138 Diagram /general/diagram (note: spec 4 of 5 last run, failure at sign-in; passes alone)
 - [~] 139 Vision Converter /general/vision
-- [~] 140 Charts /general/charts
+- [x] 140 Charts /general/charts (note: spec 8 of 9, one sign-in redirect that passes alone)
 - [~] 141 Markdown Viewer /general/markdown-viewer
-- [~] 142 Live Transcription /general/live-transcription
-- [~] 143 Text to Speech /general/text-to-speech
-- [ ] 144 AI Detector /general/ai-detector
-- [ ] 145 RSS Reader /general/rss (viewer, manager)
-- [ ] 146 Today dashboard /dashboard
-- [ ] 147 My Path /path and My goal /start
-- [ ] 148 Mind Gym /gym, /gym/progress, /gym/work
-- [ ] 149 My Growth /growth
-- [ ] 150 Menu hubs /practice /tools /utilities /general /personal
-- [ ] 151 Brain Dump /tools/brain-dump (+new, [id])
-- [ ] 152 Manage skills /skills
-- [ ] 153 Settings /settings/account /settings/ai /settings/quest
-- [ ] 154 Chat and built-in agents /chat/agents
-- [ ] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId])
-- [ ] 156 Agent builder: skills and prompts studios
-- [ ] 157 Agent builder: traces, memory, a2a, approvals
+- [!] 142 Live Transcription /general/live-transcription (partial: spec 2 pass, 1 skip, 5 fail on sign-in timeouts; clean rerun needed)
+- [x] 143 Text to Speech /general/text-to-speech (note: spec passed after one retry)
+- [!] 144 AI Detector /general/ai-detector (partial: error state and real model output not verified; sign-in timeouts)
+- [~] 145 RSS Reader /general/rss (viewer, manager)
+- [!] 146 Today dashboard /dashboard (partial: spec 2 of 6 passed; sign-in timeouts and a By skill toggle not navigating)
+- [x] 147 My Path /path and My goal /start
+- [x] 148 Mind Gym /gym, /gym/progress, /gym/work (note: work page checked, not changed)
+- [!] 149 My Growth /growth (partial: spec not reflecting page; sign-in redirects 2 to 3 of 6; new strip test not yet passing under Playwright)
+- [~] 150 Menu hubs /practice /tools /utilities /general /personal
+- [x] 151 Brain Dump: removed by owner decision (routes, UI, specs, nav and catalog entries deleted; data lib kept for Notes import)
+- [~] 152 Manage skills /skills
+- [~] 153 Settings /settings/account /settings/ai /settings/quest
+- [~] 154 Chat and built-in agents /chat/agents
+- [~] 155 Agent builder: my agents /agent-builder/setup (+new, build, [agentId])
+- [~] 156 Agent builder: skills and prompts studios
+- [~] 157 Agent builder: traces, memory, a2a, approvals
 - [ ] 158 Agent builder: by-skill, noticeboard, prebuilt, profile, subject
 - [ ] 159 Admin: users and pages
 - [ ] 160 Admin: billing and settings

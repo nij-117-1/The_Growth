@@ -20,7 +20,7 @@ export function GoalSetup({ current }: { current: SharedGoal | null }) {
   const router = useRouter();
   const [goal, setGoal] = useState(current?.goal.slice(0, LIMITS.goal) ?? "");
   const [minutes, setMinutes] = useState<GoalMinutes>(nearestGoalMinutes(current?.minutesPerDay));
-  const [pack, setPack] = useState<PackId>("general");
+  const [pack, setPack] = useState<PackId>(current?.pack ?? "general");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -93,9 +93,12 @@ export function GoalSetup({ current }: { current: SharedGoal | null }) {
         </div>
       </fieldset>
 
-      <p className="text-xs text-muted-foreground">
-        Your AI tools use this goal as background, so leave out names and private details. {PACKS[pack].safety}
-      </p>
+      <div className="space-y-1 text-xs text-muted-foreground">
+        <p>
+          Saving sets your My Path goal and time, your master subject and your Mind Gym time. Your AI tools use this goal as background, so leave out names and private details.
+        </p>
+        <p>{PACKS[pack].safety}</p>
+      </div>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -111,16 +114,19 @@ export function GoalSetup({ current }: { current: SharedGoal | null }) {
       <div role="status">
         {saved && !pending && (
           <div className="space-y-2 border-t pt-4">
-            <p className="font-medium">Your goal is saved. Next, try one short exercise.</p>
+            <p className="font-medium">Your goal is saved. Pick your next step.</p>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button asChild variant="secondary" className="min-h-11">
-                <Link href="/gym">
-                  Do your first exercise
+              <Button asChild className="min-h-11">
+                <Link href="/path">
+                  Go to today&apos;s training
                   <ArrowRight aria-hidden />
                 </Link>
               </Button>
               <Button asChild variant="outline" className="min-h-11">
                 <Link href="/path/map">Add the stages of your path</Link>
+              </Button>
+              <Button asChild variant="outline" className="min-h-11">
+                <Link href="/gym">Do a short Mind Gym exercise</Link>
               </Button>
             </div>
           </div>

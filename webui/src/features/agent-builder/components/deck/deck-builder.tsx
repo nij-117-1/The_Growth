@@ -48,6 +48,8 @@ interface DeckBuilderProps {
   isAdmin: boolean;
   models: DeckModels;
   source?: DeckSource;
+  /** The sentence to start a new build with, from `?idea=`. */
+  initialIdea?: string;
 }
 
 interface Content {
@@ -74,7 +76,7 @@ function initialContent(source: DeckSource | undefined): Content {
 
 const unreachable = () => ({ ok: false as const, error: "Could not reach the server. Try again." });
 
-export function DeckBuilder({ isAdmin, models, source }: DeckBuilderProps) {
+export function DeckBuilder({ isAdmin, models, source, initialIdea = "" }: DeckBuilderProps) {
   const router = useRouter();
   const [content, setContent] = useState(() => initialContent(source));
   const [saved, setSaved] = useState(() => JSON.stringify(initialContent(source)));
@@ -83,7 +85,7 @@ export function DeckBuilder({ isAdmin, models, source }: DeckBuilderProps) {
   const [profileId, setProfileId] = useState(
     () => models.defaultId ?? models.profiles[0]?.id ?? (models.sharedConfigured ? SHARED_PROFILE_ID : ""),
   );
-  const [idea, setIdea] = useState("");
+  const [idea, setIdea] = useState(initialIdea);
   const [questions, setQuestions] = useState<string[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [locked, setLocked] = useState<CardId[]>([]);

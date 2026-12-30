@@ -5,6 +5,7 @@
  */
 import "server-only";
 import type { ChatAgentOption } from "../components/chat/chat-workspace";
+import { NO_MODEL_LABEL } from "../components/chat/chat-model";
 import { listOwnedThreads } from "./chat-threads";
 import { userAgentDefinitions } from "./definitions";
 import { coachSubjectId } from "./coach-id";
@@ -37,7 +38,7 @@ export async function loadPrebuiltChatOptions(username: string): Promise<ChatAge
         keyConcepts: agent.keyConcepts,
         math: agent.math,
         memoryEnabled: agent.memory ?? false,
-        model: model || "No model set",
+        model: model || NO_MODEL_LABEL,
         kind: "agent",
         prebuilt: true,
         disabled: !on,
@@ -61,7 +62,7 @@ export async function loadPersonalChatOptions(username: string): Promise<{ optio
         startForm: agent.startForm,
         settings: chatFields(undefined, agent.startForm),
         memoryEnabled: false,
-        model: model || "No model set",
+        model: model || NO_MODEL_LABEL,
         kind: "agent",
         personal: true,
         persona: agent.persona === true,

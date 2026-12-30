@@ -1,10 +1,16 @@
 // src/features/agent-builder/components/chat/new-chat.tsx
-/** An agent with no conversations yet: the greeting and the composer, ready to type. */
+/**
+ * An agent with no conversations yet: the greeting, example prompts, and the
+ * composer. With no model set, the example prompts and start form are replaced by
+ * a short setup step, because nothing could answer them.
+ */
 "use client";
 
+import Link from "next/link";
 import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatInput } from "./chat-input";
+import { isNoModel } from "./chat-model";
 import { PersonaBadge } from "./persona-badge";
 import { StartForm } from "./start-form";
 import type { ChatAgentOption } from "./chat-workspace";
@@ -13,6 +19,7 @@ export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (te
   const form = agent.startForm ?? [];
   // With required fields the form is the way in; otherwise the user can also just type.
   const mustFill = form.some((field) => field.required);
+  const noModel = agent.kind === "agent" && isNoModel(agent.model);
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center]">
@@ -26,19 +33,34 @@ export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (te
           </h3>
           {agent.description && <p className="max-w-md text-sm text-muted-foreground">{agent.description}</p>}
         </div>
-        <div className="flex w-full max-w-3xl flex-wrap justify-center gap-2">
-          {!mustFill && (agent.starters ?? []).map((prompt) => (
-            <Button
-              key={prompt}
-              variant="outline"
-              className="h-auto min-h-11 max-w-full whitespace-normal rounded-full px-4 py-2 text-left font-normal max-md:w-full max-md:justify-start max-md:rounded-xl"
-              onClick={() => onSend(prompt)}
-            >
-              {prompt}
+
+        {noModel && (
+          <section aria-labelledby="setup-model-title" className="w-full max-w-md rounded-xl border bg-card p-4 text-left">
+            <h4 id="setup-model-title" className="text-sm font-semibold">Set a model to start chatting</h4>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {agent.name} answers with the model chosen in AI settings. Nothing is sent until one is set, and anything you type stays in the box.
+            </p>
+            <Button asChild className="mt-3 w-full sm:w-auto">
+              <Link href="/settings/ai">Open AI settings</Link>
             </Button>
-          ))}
-        </div>
-        {form.length > 0 && (
+          </section>
+        )}
+
+        {!noModel && (
+          <div className="flex w-full max-w-3xl flex-wrap justify-center gap-2">
+            {!mustFill && (agent.starters ?? []).map((prompt) => (
+              <Button
+                key={prompt}
+                variant="outline"
+                className="h-auto min-h-11 max-w-full whitespace-normal rounded-full px-4 py-2 text-left font-normal max-md:w-full max-md:justify-start max-md:rounded-xl"
+                onClick={() => onSend(prompt)}
+              >
+                {prompt}
+              </Button>
+            ))}
+          </div>
+        )}
+        {!noModel && form.length > 0 && (
           <StartForm agentId={agent.id} fields={form} onStart={({ message, settings }) => onSend(message, settings)} />
         )}
       </div>

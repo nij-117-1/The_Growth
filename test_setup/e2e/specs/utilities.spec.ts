@@ -30,18 +30,20 @@ test.describe("/utilities", () => {
     await expect(page.locator('main a[href="/general/text-to-speech"]:has(h3)')).toBeVisible();
     await expect(page.locator('main a[href="/general/web-search"]:has(h3)')).toBeVisible();
     await expect(page.locator('main a[href="/general/rss"]:has(h3)')).toBeVisible();
-    await expect(page.getByText("Open tool")).toHaveCount(9);
+    await expect(page.locator("main a:has(h3)")).toHaveCount(9);
     await expectHealthy(page, problems);
   });
 
-  test("the group jump bar links to each group", async ({ page }) => {
+  test("the group filter shows one group, and All brings everything back", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/utilities");
-    for (const id of ["visual", "content", "speech", "search", "reading"]) {
-      await expect(page.locator(`main nav a[href="#${id}"]`).first()).toBeVisible();
-    }
-    await page.locator('main nav a[href="#reading"]').first().click();
-    await expect(page.locator('main a[href="/general/rss"]:has(h3)')).toBeInViewport();
+    const filters = page.getByRole("group", { name: "Show a group" });
+    await filters.getByRole("button", { name: "Reading" }).click();
+    await expect(filters.getByRole("button", { name: "Reading" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('main a[href="/general/rss"]:has(h3)')).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Visual", exact: true })).toHaveCount(0);
+    await filters.getByRole("button", { name: "All" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Visual", exact: true })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

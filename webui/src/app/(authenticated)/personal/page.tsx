@@ -1,6 +1,6 @@
-/** Personal: the category's own dashboard, opened from the Overview card. */
+/** Personal: the category's own menu hub, opened from the Overview card. */
 import { Metadata } from "next";
-import { CategoryDashboard } from "@/features/dashboard/components/CategoryDashboard";
+import { CategoryHub } from "@/features/menu-hubs/components/CategoryHub";
 import { loadCatalogue, sectionOf } from "@/features/dashboard/lib/catalogue";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 
@@ -15,5 +15,5 @@ export const metadata: Metadata = {
 export default async function PersonalPage() {
   const identity = await validateIdentity();
   const { categories } = await loadCatalogue(identity.username);
-  return <CategoryDashboard category={sectionOf(categories, "Personal")} />;
+  return <CategoryHub hubId="personal" category={sectionOf(categories, "Personal")} />;
 }
