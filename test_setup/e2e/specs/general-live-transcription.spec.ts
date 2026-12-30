@@ -35,6 +35,20 @@ test.describe("/general/live-transcription", () => {
     await expectHealthy(page, problems);
   });
 
+  test("with no session open, the empty state offers Record, and a disabled Record says why", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/live-transcription");
+    await expect(page.getByRole("heading", { name: "Start your first recording" })).toBeVisible();
+    await expect(page.getByText("Example, not your data")).toBeVisible();
+    const record = page.getByRole("button", { name: "Record", exact: true });
+    await expect(record).toBeVisible();
+    if (await record.isDisabled()) {
+      // Not set up: the reason is linked to the button, so a screen reader hears it too.
+      await expect(record).toHaveAccessibleDescription(/AI Settings|Loading your sessions/);
+    }
+    await expectHealthy(page, problems);
+  });
+
   test("New session creates a session with an empty transcript and a Session name field", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/general/live-transcription");

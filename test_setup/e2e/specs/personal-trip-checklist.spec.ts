@@ -96,6 +96,20 @@ test.describe("/personal/trip-checklist", () => {
     await expectHealthy(page, problems);
   });
 
+  test("Next up marks the first item done, and the section count and bar follow", async ({ page }) => {
+    const problems = watchPage(page);
+    await clearTrip(page);
+    await expect(page.getByRole("region", { name: "Next step" })).toContainText(PASSPORT);
+    await page.getByRole("button", { name: "Mark done" }).click();
+    await expect(page.getByRole("checkbox", { name: PASSPORT })).toBeChecked();
+    await expect(page.getByRole("region", { name: "Next step" })).toContainText(VISA);
+    await expect(page.getByRole("status").filter({ hasText: "ready." })).toHaveText(new RegExp(`^1 of ${FIXED_ITEMS} ready`));
+    await expect(page.getByRole("progressbar", { name: "Trip checklist progress" })).toHaveAttribute("aria-valuenow", "1");
+    await expect(page.getByRole("heading", { level: 2, name: "Documents" }).locator("..")).toContainText("1 of 4");
+    await clearTrip(page);
+    await expectHealthy(page, problems);
+  });
+
   test("the roleplay link is offered, and the lost-luggage practice button is shown without being opened", async ({ page }) => {
     const problems = watchPage(page);
     await clearTrip(page);

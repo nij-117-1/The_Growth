@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Pencil, Trash2 } from "lucide-react";
+import { ClipboardList, Download, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/features/common/components/states";
 import type { DayLog } from "../../types";
 import { load, longDayName, toCsv } from "../lib/recovery";
 
@@ -83,7 +84,9 @@ export function History({ logs, today, pending, onEdit, onDelete, onDeleteAll }:
         server may be able to access its files. Other My Path pages, such as Today, can use it to suggest how hard your day should be.
       </p>
       {logs.length === 0 ? (
-        <p className="text-sm">No entries yet. Your first one appears here after you save it.</p>
+        <EmptyState icon={ClipboardList} title="No entries yet">
+          Your first one appears here after you save it. For example: sleep 7.5 hours, energy 4 out of 5, soreness 2, stress 2. That is a normal day. This is only an example and is not saved.
+        </EmptyState>
       ) : (
         <>
           <ul className="divide-y">

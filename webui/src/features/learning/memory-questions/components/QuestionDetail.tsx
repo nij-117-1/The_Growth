@@ -10,13 +10,14 @@ import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, ArrowLeft, Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Eye, EyeOff, Pencil, Play, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteMemoryQuestionAction, editMemoryQuestionAction } from "../actions/crud";
+import { recallLabel } from "../lib/topics";
 import type { MemoryQuestion } from "../types";
 
 const QUESTION_MAX = 1000;
@@ -97,7 +98,6 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
     });
   }
 
-  const reviewed = question.timesAsked > 0;
   const canSave = draftQuestion.trim().length >= 3 && draftAnswer.trim().length > 0 && !isPending;
   const deletePreview = question.question.length > 60 ? `${question.question.slice(0, 60).trimEnd()}…` : question.question;
 
@@ -182,10 +182,18 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
                       <MarkdownContent content={question.answer} listen={false} />
                     </div>
                   </div>
-                  <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" onClick={() => setRevealed(false)}>
-                    <EyeOff className="h-4 w-4" aria-hidden />
-                    Hide answer
-                  </Button>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" onClick={() => setRevealed(false)}>
+                      <EyeOff className="h-4 w-4" aria-hidden />
+                      Hide answer
+                    </Button>
+                    <Button asChild variant="outline" className="h-11 gap-2 sm:h-11 md:h-9">
+                      <Link href={`/remember/memory-quiz?topic=${encodeURIComponent(question.label)}`}>
+                        <Play className="h-4 w-4" aria-hidden />
+                        Quiz this topic
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <Button type="button" className="h-12 w-full gap-2 sm:w-auto" onClick={() => setRevealed(true)}>
@@ -196,7 +204,7 @@ export function QuestionDetail({ question: initial, asOf }: { question: MemoryQu
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground" role="status">
-                  {reviewed ? `Recalled ${question.timesCorrect} of ${question.timesAsked} times` : "Not quizzed yet"}
+                  {recallLabel(question)}
                 </p>
                 <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={startEdit}>
                   <Pencil className="h-4 w-4" aria-hidden />

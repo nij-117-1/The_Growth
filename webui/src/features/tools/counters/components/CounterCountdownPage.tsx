@@ -1,7 +1,11 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a strip of running and finished timers sits above the Counter tab, so a timer is never hidden by the tab; quick starts stay on screen while a name is unused, not only in the empty state; the title uses the shared PageHeader.
 // src/features/tools/counters/components/CounterCountdownPage.tsx
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { Timer } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
+import { LoadingState } from "@/features/common/components/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCountdownClock } from "../hooks/useCountdownClock";
 import { useCounterStore } from "../hooks/useCounterStore";
@@ -9,6 +13,7 @@ import type { CounterData } from "../lib/counters";
 import type { CounterTab } from "../types";
 import { CountdownTool } from "./CountdownTool";
 import { CounterTool } from "./CounterTool";
+import { LiveTimersStrip } from "./LiveTimersStrip";
 
 interface CounterCountdownPageProps {
   initialData: CounterData;
@@ -27,12 +32,11 @@ export function CounterCountdownPage({ initialData }: CounterCountdownPageProps)
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Counter &amp; Countdown</h1>
-        <p className="text-sm text-muted-foreground">
-          Tap to count toward a target and keep a streak, or time a block of work with a countdown.
-        </p>
-      </header>
+      <PageHeader
+        icon={Timer}
+        title="Counter & Countdown"
+        description="Tap to count toward a target and keep a streak, or time a block of work with a countdown."
+      />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as CounterTab)}>
         <TabsList className="h-11! w-full sm:w-fit md:h-8!">
@@ -43,7 +47,8 @@ export function CounterCountdownPage({ initialData }: CounterCountdownPageProps)
         </TabsList>
         {mounted ? (
           <>
-            <TabsContent value="counter" className="mt-2">
+            <TabsContent value="counter" className="mt-2 space-y-4">
+              <LiveTimersStrip store={store} now={now} onOpenTimers={() => setTab("countdown")} />
               <CounterTool store={store} />
             </TabsContent>
             <TabsContent value="countdown" className="mt-2">
@@ -51,7 +56,9 @@ export function CounterCountdownPage({ initialData }: CounterCountdownPageProps)
             </TabsContent>
           </>
         ) : (
-          <p role="status" className="text-sm text-muted-foreground">Loading…</p>
+          <div className="mt-2">
+            <LoadingState label="Loading your counters and timers" />
+          </div>
         )}
       </Tabs>
     </div>

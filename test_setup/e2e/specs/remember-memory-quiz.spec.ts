@@ -119,4 +119,13 @@ test.describe.serial("/remember/memory-quiz", () => {
     await expect(page.getByText("You're caught up")).toBeVisible();
     await expectHealthy(page, problems);
   });
+
+  test("the topic chooser marks the current topic and links back to all topics", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto(`/remember/memory-quiz?topic=${encodeURIComponent(topic)}`);
+    const chooser = page.getByRole("navigation", { name: "Quiz by topic" });
+    await expect(chooser.getByRole("link", { name: new RegExp(`^${topic}`) })).toHaveAttribute("aria-current", "page");
+    await expect(chooser.getByRole("link", { name: /^All topics/ })).toHaveAttribute("href", "/remember/memory-quiz");
+    await expectHealthy(page, problems);
+  });
 });

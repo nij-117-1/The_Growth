@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { ToolSessions } from "@/features/sessions/components/tool-sessions";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { GraderPage } from "@/features/practice/grader/components/pages/GraderPage";
+import { GraderWorkbench } from "@/features/practice/grader/components/pages/GraderWorkbench";
 
 export const metadata: Metadata = {
   title: "Performance Grader | Practice",
@@ -13,7 +13,7 @@ export default function GraderRoutePage() {
     <>
       <SetPageTitle title="Performance Grader" />
       <ToolSessions toolId="practice.grader" label="grading" picker description={metadata.description}>
-        <GraderPage />
+        <GraderWorkbench />
       </ToolSessions>
     </>
   );

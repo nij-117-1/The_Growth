@@ -2,21 +2,31 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
+/** Clicks a tab until it is selected. A click before the page hydrates does nothing, so retry. */
+async function openTab(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole("tab", { name, exact: true });
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 /** Creates a yes/no task with a fake name through the Daily Schedule Manage tab and returns its detail path. */
 async function createTask(page: Page, baseName: string): Promise<string> {
   const name = `${baseName} ${Date.now().toString(36)}`;
   await page.goto("/tasks/daily-schedule");
-  await page.getByRole("tab", { name: "Manage" }).click();
+  await openTab(page, "Manage");
   await page.getByRole("button", { name: "Add a task" }).click();
   await page.getByLabel("Task name").fill(name);
   await page.getByRole("form", { name: "New task" }).getByRole("button", { name: "Add task" }).click();
-  // Saving is not awaited by the page, so reload until the task is stored on the server.
+  // Wait for the server to confirm the save, then reload until the task shows on the server-rendered list.
+  await expect(page.getByRole("status").filter({ hasText: "Saving…" })).toHaveCount(0, { timeout: 30_000 });
   const link = page.getByRole("link", { name, exact: true });
   await expect(async () => {
     await page.goto("/tasks/daily-schedule");
-    await page.getByRole("tab", { name: "Manage" }).click();
-    await expect(link).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
+    await openTab(page, "Manage");
+    await expect(link).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
   const href = await link.getAttribute("href");
   expect(href).toMatch(/^\/tasks\/daily-schedule\/.+/);
   return href as string;

@@ -1,8 +1,8 @@
 // src/features/practice/testing-portal/components/quiz/McqQuestionCard.tsx
 /**
  * A single MCQ with instant right/wrong feedback on option click, the answer
- * explanation once revealed, a per-question retry, and a "Recheck with AI"
- * button. If the AI recheck picks a different option from the answer key, the
+ * explanation once revealed, an optional "How sure were you?" check, a
+ * per-question retry, and a "Recheck with AI" button. If the AI recheck picks a different option from the answer key, the
  * card says so and shows both, rather than leaving the user to guess.
  */
 "use client";
@@ -15,6 +15,7 @@ import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
 import { solveMcqAction } from "../../actions/solveMcq";
+import { CONFIDENCE_OPTIONS, type Confidence } from "../../lib/quiz-progress";
 import { SolverResult } from "../results/SolverResult";
 import { InlineCode } from "./InlineCode";
 import type { McqItem, McqSolverResponse, SolverFormValues } from "../../types";
@@ -26,6 +27,9 @@ interface McqQuestionCardProps {
   question: McqItem;
   selected?: string;
   onSelect: (option: string) => void;
+  /** How sure the reader said they were, once answered. Optional: it can be skipped. */
+  confidence?: Confidence;
+  onConfidence: (level: Confidence) => void;
   /** Clears this question's answer so it can be tried again. */
   onClear: () => void;
   /** Moves to the next question. Passed only in one-by-one mode, after the card is answered. */
@@ -38,6 +42,8 @@ export function McqQuestionCard({
   question,
   selected,
   onSelect,
+  confidence,
+  onConfidence,
   onClear,
   onNext,
   contextSetting,
@@ -156,6 +162,25 @@ export function McqQuestionCard({
 
         {revealed && (
           <div className="space-y-2 border-t border-border pt-3">
+            <div role="group" aria-label="How sure were you?" className="flex flex-wrap items-center gap-2">
+              <span className="w-full text-sm text-muted-foreground sm:w-auto">How sure were you?</span>
+              {CONFIDENCE_OPTIONS.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-pressed={confidence === option.value}
+                  className={cn(
+                    "h-11 flex-1 lg:h-7 sm:flex-none",
+                    confidence === option.value && "border-primary bg-primary/10 text-primary"
+                  )}
+                  onClick={() => onConfidence(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 lg:h-7" onClick={onClear}>
                 <RefreshCcw className="h-4 w-4" aria-hidden />

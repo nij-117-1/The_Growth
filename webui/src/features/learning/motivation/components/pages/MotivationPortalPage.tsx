@@ -20,6 +20,9 @@ const stickyTopStyle = {
 
 const LAYOUT_TOP_PADDING = "-mt-14";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the Quote and Reflect tabs keep one
+// shared tab bar, and each empty state now shows a concrete example of what the result looks like,
+// so the first visit explains the page. Quote results can be saved to notes like reflections.
 export function MotivationPortalPage() {
   const router = useRouter();
   const searchParams = useSearchParams();

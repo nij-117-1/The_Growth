@@ -75,6 +75,34 @@ export function summarize(log: readonly ActivityEntry[], today: string) {
   };
 }
 
+/** Completions in the 7 days before the last 7 days. Shown beside this week's count, with no judgement. */
+export function previousWeek(log: readonly ActivityEntry[], today: string): number {
+  const from = daysBack(today, 13);
+  const to = daysBack(today, 7);
+  return log.filter((entry) => entry.day >= from && entry.day <= to).length;
+}
+
+/** The whole log, newest first (by day, then time). */
+export function newestFirst(log: readonly ActivityEntry[]): ActivityEntry[] {
+  return [...log].sort(oldestFirst).reverse();
+}
+
+export interface DayGroup {
+  day: string;
+  entries: ActivityEntry[];
+}
+
+/** Groups entries that are already newest first, keeping that order. Days come out newest first too. */
+export function groupByDay(newest: readonly ActivityEntry[]): DayGroup[] {
+  const groups = new Map<string, ActivityEntry[]>();
+  for (const entry of newest) {
+    const list = groups.get(entry.day);
+    if (list) list.push(entry);
+    else groups.set(entry.day, [entry]);
+  }
+  return [...groups].map(([day, entries]) => ({ day, entries }));
+}
+
 /** One cell per day for the last `weeks` weeks, starting on a Monday, ending today. */
 export function calendar(log: readonly ActivityEntry[], today: string, weeks = 12) {
   const counts = new Map<string, number>();

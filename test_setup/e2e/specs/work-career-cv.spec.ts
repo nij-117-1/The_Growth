@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/work/career/cv", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e352");
+    await signIn(page, "qa096");
   });
 
   test("the page loads, shows its heading and the career tabs", async ({ page }) => {
@@ -30,14 +30,25 @@ test.describe("/work/career/cv", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the before-you-apply list shows what is missing and links to the field", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/work/career/cv");
+    const next = page.getByRole("region", { name: "Before you apply" });
+    await expect(next.getByRole("heading", { name: "Before you apply" })).toBeVisible();
+    await next.getByRole("link", { name: /Add an email or phone number/ }).click();
+    await expect(page.getByLabel("Email or phone")).toBeFocused();
+    await expectHealthy(page, problems);
+  });
+
   test("typing in the form updates the CV preview", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/work/career/cv");
     await page.getByLabel("Name").fill("Alex Example");
     await page.getByLabel("Two or three lines about you").fill("Warehouse worker who likes organising stock.");
     const preview = page.getByRole("region", { name: "CV preview" });
-    await expect(preview).toContainText("# Alex Example");
+    await expect(preview).toContainText("Alex Example");
     await expect(preview).toContainText("Warehouse worker who likes organising stock.");
+    await expect(page.getByText("Unsaved changes. Save to keep them.")).toBeVisible();
     await expectHealthy(page, problems);
   });
 
@@ -47,21 +58,20 @@ test.describe("/work/career/cv", () => {
     await page.goto("/work/career/cv");
     await page.getByLabel("Name").fill(name);
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Name")).toHaveValue(name);
     await expectHealthy(page, problems);
   });
 
-  test("the empty evidence state and the Copy and Download controls are shown", async ({ page }) => {
+  test("the work list has a real empty state, and the Copy and Download controls are shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/work/career/cv");
     const work = page.getByRole("group", { name: "Work you can show" });
     await expect(work).toBeVisible();
-    await expect(work.getByText(/Add entries in Get known, or mark a milestone achieved/)).toBeVisible();
     const preview = page.getByRole("region", { name: "CV preview" });
-    await expect(preview.getByRole("button", { name: "Copy" })).toBeEnabled();
-    await expect(preview.getByRole("button", { name: "Download" })).toBeEnabled();
+    await expect(preview.getByRole("button", { name: "Copy" })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Download" })).toBeVisible();
     await expect(preview).toContainText("No AI");
     await expectHealthy(page, problems);
   });

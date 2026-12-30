@@ -32,7 +32,7 @@ test.describe("/remember/memory-revision", () => {
     if ((await startReview.count()) > 0) {
       await startReview.first().click();
       await expect(page).toHaveURL(/\/remember\/memory-revision\/[^/]+$/);
-      await expect(page.getByRole("heading", { level: 1, name: "Spaced Revision" })).toBeVisible();
+      await expect(page.getByLabel(/Write what you remember/)).toBeVisible();
       await page.getByRole("button", { name: "Show facts and hooks" }).click();
       await expect(page.getByRole("heading", { name: "What you are remembering" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Retention plan" })).toBeVisible();

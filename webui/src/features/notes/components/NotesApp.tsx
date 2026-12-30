@@ -149,6 +149,7 @@ function parentOf(path: string): string {
   return i === -1 ? "" : path.slice(0, i);
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the phone start screen (no note open, no notes yet) sizes to its content instead of a fixed-height box, so nothing is clipped; the start templates show a real example line.
 export function NotesApp({ owner }: { owner: string }) {
   const [entries, setEntries] = useState<TreeEntry[]>([]);
   const [index, setIndex] = useState<IndexedNote[]>([]);
@@ -231,11 +232,12 @@ export function NotesApp({ owner }: { owner: string }) {
     [activeTag, index],
   );
 
-  const refreshAll = useCallback(async () => {
+  const refreshAll = useCallback(async (): Promise<TreeEntry[] | null> => {
     const [tree, idx] = await Promise.all([listNotesAction(), getIndexAction()]);
     if (tree.ok) setEntries(tree.data);
     else setMessage(tree.error);
     if (idx.ok) setIndex(idx.data);
+    return tree.ok ? tree.data : null;
   }, []);
 
   function updateDoc(next: NoteDoc) {
@@ -379,7 +381,12 @@ export function NotesApp({ owner }: { owner: string }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await refreshAll();
+      const tree = await refreshAll();
+      // A few top-level folders open on the first visit, so saved notes are visible without a click.
+      const topFolders = (tree ?? []).filter((e) => e.kind === "folder" && !e.path.includes("/")).map((e) => e.path);
+      if (!cancelled && topFolders.length > 0 && topFolders.length <= 5) {
+        setOpenFolders((prev) => (prev.size > 0 ? prev : new Set(topFolders)));
+      }
       const pinned = await getPinsAction();
       if (!cancelled && pinned.ok) setPins(pinned.data);
       const savedMode = readStored(MODE_STORAGE_KEY) as ViewMode | null;
@@ -817,9 +824,16 @@ export function NotesApp({ owner }: { owner: string }) {
     onSelectTag: setActiveTag,
   };
   const writing = mode !== "preview";
+  // With no note open and no notes yet, the start screen sets its own height on phones.
+  const welcome = !loading && !hasNotes && !doc;
 
   return (
-    <div className="flex h-[calc(100dvh-11rem)] min-h-[420px] flex-col gap-2 lg:h-[calc(100dvh-11rem)]">
+    <div
+      className={cn(
+        "flex flex-col gap-2",
+        welcome ? "lg:h-[calc(100dvh-11rem)] lg:min-h-[420px]" : "h-[calc(100dvh-11rem)] min-h-[420px] lg:h-[calc(100dvh-11rem)]",
+      )}
+    >
       {notice ? (
         <div role="status" className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm">
           <span>{notice}</span>

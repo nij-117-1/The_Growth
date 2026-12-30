@@ -66,6 +66,11 @@ export function finishedToday(tasks: Task[], today: string): number {
   }).length;
 }
 
+/** Open tasks due on one day (YYYY-MM-DD). Used for "what is set for tomorrow". */
+export function openDueOn(tasks: Task[], day: string): number {
+  return tasks.filter((task) => !task.completed && task.dueDate === day).length;
+}
+
 /** Most lines one paste can add at once. */
 export const MAX_PASTED_TASKS = 50;
 

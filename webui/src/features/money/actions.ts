@@ -62,14 +62,20 @@ export async function deleteMonthAction(month: string): Promise<ActionResult<nul
 }
 
 /** Records a finished practice month, once a day. */
-export async function finishPracticeAction(picks: number[]): Promise<void> {
+export async function finishPracticeAction(picks: number[]): Promise<ActionResult<null>> {
   const { username } = await validateIdentity();
   const valid = Array.isArray(picks) && picks.length === TURNS.length && picks.every((pick, index) => Number.isInteger(pick) && pick >= 0 && pick < TURNS[index].choices.length);
-  if (!valid) return;
-  const day = await getDeviceDay();
-  await recordActivity(username, [
-    { key: `money-practice:${day}`, day, at: null, source: "tools", area: "life", proof: "session", label: "Practice money month" },
-  ]);
+  if (!valid) return { ok: false, error: "That month is not complete yet." };
+  try {
+    const day = await getDeviceDay();
+    await recordActivity(username, [
+      { key: `money-practice:${day}`, day, at: null, source: "tools", area: "life", proof: "session", label: "Practice money month" },
+    ]);
+  } catch (error) {
+    console.error("[money] Could not record the practice month:", error);
+    return { ok: false, error: "This month could not be saved to your activity log. Your choices are still here, so try again." };
+  }
+  return { ok: true, data: null };
 }
 
 /** Adds the money path beside any other path, without replacing the one being worked on. */

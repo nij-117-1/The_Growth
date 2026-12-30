@@ -15,12 +15,29 @@ test.describe("/personal/feel", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the start section offers check-in, a conversation practice and help", async ({ page }) => {
+  test("the front door asks how you feel, then offers a next step, a conversation practice and help", async ({ page }) => {
     await page.goto("/personal/feel");
-    await expect(page.getByText("How are you feeling right now?")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Check in" })).toHaveAttribute("href", "/personal/feel/check-in");
+    await expect(page.getByRole("heading", { level: 2, name: "How are you right now?" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Afraid" })).toBeAttached();
+    await expect(page.getByRole("link", { name: "Write it down" })).toHaveAttribute("href", "/personal/feel/check-in");
     await expect(page.getByRole("link", { name: "Practise a conversation" })).toHaveAttribute("href", "/communicate/everyday-talk");
     await expect(page.getByText("This is practice, not therapy.")).toBeVisible();
+  });
+
+  test("the record shows what is saved, or a real example when nothing is", async ({ page }) => {
+    await page.goto("/personal/feel");
+    const record = page.getByRole("region", { name: "Your record" });
+    await expect(record).toBeVisible();
+    await expect(record.getByText(/Nothing saved yet\.|Last check-in:/)).toBeVisible();
+    await expect(record.getByRole("link", { name: "See what helps me" })).toHaveAttribute("href", "/personal/feel/patterns");
+  });
+
+  test("choosing a feeling and strength on the front door shows one action to try", async ({ page }) => {
+    await page.goto("/personal/feel");
+    await page.locator("label").filter({ hasText: /^Afraid$/ }).click();
+    await page.locator("label").filter({ hasText: /^Strong$/ }).click();
+    await expect(page.getByText("Slow breathing")).toBeVisible();
+    await expect(page.getByText("When you are done: how strong is it now?")).toBeVisible();
   });
 
   test("the help section opens and lists helplines", async ({ page }) => {
@@ -42,10 +59,10 @@ test.describe("/personal/feel", () => {
     await expect(page.getByRole("link", { name: /What helps me.*Your patterns/ })).toHaveAttribute("href", "/personal/feel/patterns");
   });
 
-  test("the Check in button opens the emotion check-in page", async ({ page }) => {
+  test("the Write it down link opens the emotion check-in page", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/feel");
-    await page.getByRole("link", { name: "Check in" }).click();
+    await page.getByRole("link", { name: "Write it down" }).click();
     await expect(page).toHaveURL(/\/personal\/feel\/check-in/);
     await expect(page.getByRole("heading").first()).toBeVisible();
     await expectHealthy(page, problems);

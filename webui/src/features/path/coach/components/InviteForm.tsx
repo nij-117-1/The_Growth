@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { inviteCoachAction } from "../actions";
 import { COACH_LIMITS } from "../types";
 import { Messages, PANEL } from "./Messages";
@@ -10,16 +11,25 @@ import { useAction } from "./useAction";
 
 const CHECK = "size-5 shrink-0 accent-primary";
 
-export function InviteForm({ paths, activeId }: { paths: { id: string; goal: string }[]; activeId: string }) {
+/** `collapsible` folds the form away behind one button, for people who already have a coach. */
+export function InviteForm({
+  paths,
+  activeId,
+  collapsible = false,
+}: {
+  paths: { id: string; goal: string }[];
+  activeId: string;
+  collapsible?: boolean;
+}) {
   const [pathId, setPathId] = useState(activeId);
   const [coach, setCoach] = useState("");
   const [shareScores, setShareScores] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const { pending, error, notice, run } = useAction();
 
-  return (
+  const form = (
     <form
-      className={`${PANEL} space-y-4`}
+      className={cn("space-y-4", !collapsible && PANEL)}
       onSubmit={(event) => {
         event.preventDefault();
         run(
@@ -32,7 +42,7 @@ export function InviteForm({ paths, activeId }: { paths: { id: string; goal: str
         );
       }}
     >
-      <h2 className="text-lg font-semibold">Invite a coach</h2>
+      {!collapsible && <h2 className="text-lg font-semibold">Invite a coach</h2>}
 
       <label className="block space-y-1 text-sm font-medium">
         Which path?
@@ -95,5 +105,16 @@ export function InviteForm({ paths, activeId }: { paths: { id: string; goal: str
         {pending ? "Saving…" : "Invite coach"}
       </Button>
     </form>
+  );
+
+  if (!collapsible) return form;
+  return (
+    <details className={PANEL}>
+      <summary className="block min-h-11 cursor-pointer py-1 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        Invite another coach
+        <span className="block text-sm font-normal text-muted-foreground">Only if someone else should follow this path.</span>
+      </summary>
+      <div className="pt-4">{form}</div>
+    </details>
   );
 }

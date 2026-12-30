@@ -9,8 +9,9 @@ import { getDeviceDay } from "@/features/device-day/server";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { shiftDay } from "@/features/tools/food-diary/lib/days";
 import { emptyDoc, sleepHours, upsertByDate } from "./lib/body";
+import { setTick } from "./lib/sleep-view";
 import { addTrainingMinutes, clearDaySleep, patchDayLog, readBody, updateBody } from "./lib/store";
-import { CheckSchema, EXPERIMENTS, MoveSchema, PLATE_HABITS, SettingsSchema, SleepSchema, type ActionResult, type BodyDoc } from "./types";
+import { CheckSchema, EXPERIMENTS, MoveSchema, PLATE_HABITS, SettingsSchema, SleepSchema, WIND_DOWN, type ActionResult, type BodyDoc } from "./types";
 
 async function change(update: (doc: BodyDoc) => BodyDoc, then?: (username: string, doc: BodyDoc) => Promise<unknown>): Promise<ActionResult<BodyDoc>> {
   const { username } = await validateIdentity();
@@ -54,6 +55,14 @@ export async function deleteNightAction(date: string): Promise<ActionResult<Body
       await removeActivity(username, [`body-sleep:${String(date)}`]);
     },
   );
+}
+
+/** Ticks or unticks one wind-down step for today. Idempotent, so a repeated tap cannot flip it twice. */
+export async function setWindDownAction(id: string, checked: boolean): Promise<ActionResult<BodyDoc>> {
+  const step = WIND_DOWN.find((item) => item.id === id);
+  if (!step) return { ok: false, error: "Pick a step from the list." };
+  const today = await getDeviceDay();
+  return change((doc) => ({ ...doc, windDown: setTick(doc.windDown, today, step.id, checked) }));
 }
 
 export async function saveSettingsAction(input: unknown): Promise<ActionResult<BodyDoc>> {

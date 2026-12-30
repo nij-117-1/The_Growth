@@ -110,4 +110,25 @@ test.describe("/tasks/counters", () => {
     await expect(page.getByRole("tab", { name: /Countdown \(\d+ running\)/ })).toBeVisible();
     await expectHealthy(page, problems);
   });
+
+  test("a running countdown stays visible in the timers strip on the Counter tab", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/tasks/counters");
+    await page.getByRole("tab", { name: /^Countdown/ }).click();
+
+    const name = `Strip ${Date.now()}`;
+    if (!(await page.getByLabel("Countdown name").isVisible())) {
+      await page.getByRole("button", { name: /^New countdown$/ }).click();
+    }
+    await page.getByLabel("Countdown name").fill(name);
+    await page.getByLabel("Minutes", { exact: true }).fill("2");
+    await page.getByRole("button", { name: "Add countdown" }).click();
+    await page.getByRole("button", { name: `Start ${name}` }).click();
+
+    await page.getByRole("tab", { name: /^Counter$/ }).click();
+    const strip = page.getByRole("region", { name: "Timers" });
+    await expect(strip.getByText(name, { exact: true })).toBeVisible();
+    await expect(strip.getByRole("button", { name: `Pause ${name}` })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
 });

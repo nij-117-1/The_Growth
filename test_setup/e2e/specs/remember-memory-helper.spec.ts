@@ -39,6 +39,8 @@ test.describe("/remember/memory-helper", () => {
   test("a topic shorter than 5 characters is refused with a message before any model call", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory-helper");
+    // Wait for hydration first: text typed before it is applied is lost or appended to the prefilled topic.
+    await page.waitForLoadState("networkidle");
     const topic = page.getByLabel("Facts or Data to Memorize");
     await topic.fill("abc");
     await expect(page.getByText("At least 5 characters. 3/2000")).toBeVisible();
@@ -51,6 +53,7 @@ test.describe("/remember/memory-helper", () => {
   test("the typed topic is kept after a reload", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory-helper");
+    await page.waitForLoadState("networkidle");
     const topic = page.getByLabel("Facts or Data to Memorize");
     const text = "Tove's grocery list: lemons, oats, basil, rye";
     await topic.fill(text);
@@ -61,6 +64,21 @@ test.describe("/remember/memory-helper", () => {
     ).toBeAttached({ timeout: 10_000 });
     await page.reload();
     await expect(page.getByLabel("Facts or Data to Memorize")).toHaveValue(text);
+    await expectHealthy(page, problems);
+  });
+
+  test("an example asks before it replaces text the person typed, and keeps the text on Keep my text", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/remember/memory-helper");
+    await page.waitForLoadState("networkidle");
+    const topic = page.getByLabel("Facts or Data to Memorize");
+    const text = "Tove's grocery list: lemons, oats, basil, rye";
+    await topic.fill(text);
+    await page.getByRole("button", { name: "The 8 planets", exact: true }).click();
+    // Not run yet: the first tap only asks. Running an example would call the model.
+    await expect(page.getByText("Replace your text with the “The 8 planets” example?")).toBeVisible();
+    await page.getByRole("button", { name: "Keep my text" }).click();
+    await expect(topic).toHaveValue(text);
     await expectHealthy(page, problems);
   });
 

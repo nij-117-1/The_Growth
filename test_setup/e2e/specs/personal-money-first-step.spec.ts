@@ -2,9 +2,12 @@ import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
-// /personal/money-first-step: eight yes/no questions pick a first ladder. Nothing is saved except the
-// optional "Add a money path" button. No model is called on this page.
+// /personal/money-first-step: one yes/no question at a time picks a first ladder. Stops at the first no
+// (or "not sure"). Nothing is saved except the optional "Add a money path" button. No model is called.
 // Ladder logic: features/money/lib/check.ts (first "no" wins; all "yes" gives "Start investing carefully").
+
+const yes = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Yes", exact: true });
+const no = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "No", exact: true });
 
 test.describe("/personal/money-first-step", () => {
   test.beforeEach(async ({ page }) => {
@@ -24,39 +27,62 @@ test.describe("/personal/money-first-step", () => {
     await expectHealthy(page, problems);
   });
 
-  test("first run shows eight unticked questions and no result yet", async ({ page }) => {
+  test("first run asks the first question only, with a progress line and no result yet", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/money-first-step");
     await expect(page.getByRole("heading", { name: "Where do I start?" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("checkbox")).toHaveCount(8);
-    await expect(page.getByRole("checkbox").first()).not.toBeChecked();
-    await expect(page.getByRole("button", { name: "Show my first step" })).toBeEnabled();
-    await expect(page.getByRole("status").filter({ hasText: "Start with" })).toHaveCount(0);
+    await expect(page.getByText("Question 1 of 8")).toBeVisible();
+    await expect(page.getByText("I know roughly what I spent last month")).toBeVisible();
+    await expect(yes(page)).toBeVisible();
+    await expect(no(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Not sure", exact: true })).toBeVisible();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Know where your money goes" })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 
-  test("answering no to the first question shows the budgeting first step", async ({ page }) => {
+  test("answering no to the first question shows the budgeting first step and stops there", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/money-first-step");
-    await page.getByRole("button", { name: "Show my first step" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Start with" })).toContainText("Know where your money goes", { timeout: 10_000 });
+    await no(page).click();
+    await expect(page.getByRole("heading", { name: "Know where your money goes", level: 3 })).toBeFocused({ timeout: 10_000 });
+    await expect(page.getByText("Stopped at question 1 of 8")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open My budget" })).toHaveAttribute("href", "/personal/budget");
+    await expect(page.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 
-  test("ticking every question shows the investing step, and changing an answer hides it", async ({ page }) => {
+  test("not sure counts as no and points at the same step", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/money-first-step");
-    const boxes = page.getByRole("checkbox");
-    await expect(boxes).toHaveCount(8, { timeout: 20_000 });
-    for (let i = 0; i < 8; i++) await boxes.nth(i).check();
-    await page.getByRole("button", { name: "Show my first step" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Start with" })).toContainText("Start investing carefully", { timeout: 10_000 });
+    await yes(page).click();
+    await page.getByRole("button", { name: "Not sure", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Know where your money goes", level: 3 })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Stopped at question 2 of 8")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
 
-    // Un-ticking the second question should point to the budgeting step and clear the old result until resubmitted.
-    await boxes.nth(1).uncheck();
-    await expect(page.getByRole("status").filter({ hasText: "Start with" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Show my first step" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Start with" })).toContainText("Know where your money goes", { timeout: 10_000 });
+  test("answering yes to all eight shows the investing step; changing the last answer goes back", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/money-first-step");
+    await expect(page.getByText("Question 1 of 8")).toBeVisible({ timeout: 20_000 });
+    for (let i = 0; i < 8; i++) await yes(page).click();
+    await expect(page.getByRole("heading", { name: "Start investing carefully", level: 3 })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("All 8 questions answered")).toBeVisible();
+
+    await page.getByRole("button", { name: "Change last answer", exact: true }).click();
+    await expect(page.getByText("Question 8 of 8")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Start investing carefully", level: 3 })).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+
+  test("start again returns to question one", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/money-first-step");
+    await no(page).click();
+    await expect(page.getByRole("heading", { name: "Know where your money goes", level: 3 })).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Start again", exact: true }).click();
+    await expect(page.getByText("Question 1 of 8")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

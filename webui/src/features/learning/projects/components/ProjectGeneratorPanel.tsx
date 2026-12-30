@@ -12,8 +12,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Plus, Save } from "lucide-react";
+import Link from "next/link";
+import { Hammer, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState, LoadingState } from "@/features/common/components/states";
 import {
   Dialog,
   DialogClose,
@@ -91,6 +93,9 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** Topics to tap on the empty results panel, so the first run is one tap away. */
+const EXAMPLE_TOPICS = ["Python web scraping", "React habit tracker", "SQL sales dashboard"] as const;
+
 export function ProjectGeneratorPanel({
   savedKeys,
   run,
@@ -113,7 +118,8 @@ export function ProjectGeneratorPanel({
   }, [session]);
 
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  /** `saved` adds a link to My Projects, the next step after saving. */
+  const [notice, setNotice] = useState<{ text: string; saved: boolean } | null>(null);
   const [pendingFresh, setPendingFresh] = useState<ProjectRecommenderFormValues | null>(null);
   const [generating, startGenerate] = useTransition();
   const scrollPending = useRef(false);
@@ -191,11 +197,12 @@ export function ProjectGeneratorPanel({
       () => saveProjectsAction({ projects: list }),
       () => {
         if (added === 0) {
-          setNotice("Those ideas are already in your saved list.");
+          setNotice({ text: "Those ideas are already in your saved list.", saved: false });
         } else {
-          setNotice(
-            `Saved ${plural(added, "project")}.${skipped > 0 ? ` ${plural(skipped, "idea")} already in your list ${skipped === 1 ? "was" : "were"} skipped.` : ""}`,
-          );
+          setNotice({
+            text: `Saved ${plural(added, "project")}.${skipped > 0 ? ` ${plural(skipped, "idea")} already in your list ${skipped === 1 ? "was" : "were"} skipped.` : ""}`,
+            saved: true,
+          });
         }
       },
     );
@@ -285,30 +292,52 @@ export function ProjectGeneratorPanel({
 
       <section aria-label="Generator results" className="min-w-0 space-y-4">
         {notice && (
-          <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
-            {notice}
+          <p role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+            <span className="min-w-0 break-words">{notice.text}</span>
+            {notice.saved && (
+              <Link
+                href="/work/projects"
+                className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                View in My Projects
+              </Link>
+            )}
           </p>
         )}
         {batches.length === 0 ? (
           generating ? (
-            <p role="status" className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-              Finding projects…
-            </p>
+            <LoadingState label="Finding projects that fit your topic. This can take a minute." />
           ) : (
-            <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">No ideas yet</p>
-              <p className="mt-1">
-                For example, topic &quot;Python web scraping&quot; with medium size returns three projects you can save.
+            <EmptyState
+              icon={Hammer}
+              title="No ideas yet"
+              action={
+                <>
+                  <span className="w-full text-xs">Try one of these topics:</span>
+                  {EXAMPLE_TOPICS.map((topic) => (
+                    <Button
+                      key={topic}
+                      type="button"
+                      variant="outline"
+                      className="h-11 sm:h-9"
+                      disabled={generating}
+                      onClick={() => persisted.form.setValue("topic", topic, { shouldDirty: true, shouldValidate: true })}
+                    >
+                      {topic}
+                    </Button>
+                  ))}
+                </>
+              }
+            >
+              <p>
+                Type a topic in the form, or tap one below, then press Generate. Pick what you like and save it. Saved
+                ideas stay under My Projects.
               </p>
-            </div>
+            </EmptyState>
           )
         ) : (
           <>
-            {generating && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Finding new projects that avoid the ones on screen…
-              </p>
-            )}
+            {generating && <LoadingState label="Finding new projects that avoid the ones on screen." />}
             <ProjectRecommenderResult
               projects={projects}
               advice={latest?.advice}
@@ -339,7 +368,7 @@ export function ProjectGeneratorPanel({
                     onClick={() => saveProjects(unsaved)}
                   >
                     <Save className="h-4 w-4" aria-hidden />
-                    Save all ({unsaved.length})
+                    {unsaved.length === 0 ? "All saved" : `Save all (${unsaved.length})`}
                   </Button>
                 </>
               }

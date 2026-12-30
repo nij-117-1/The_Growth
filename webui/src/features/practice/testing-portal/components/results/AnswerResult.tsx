@@ -29,9 +29,16 @@ export function AnswerResult({ result, onRegenerate, regenerating = false, onAsk
   const followUps = (result.follow_up_questions ?? []).slice(0, 3);
   const body = (
     <>
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" aria-hidden />
-          <h2 className="text-lg font-semibold">Expert Answer</h2>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" aria-hidden />
+            <h2 className="text-lg font-semibold">Expert Answer</h2>
+          </div>
+          {result.question && (
+            <p className="break-words text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">Question:</span> {result.question}
+            </p>
+          )}
         </div>
         <MarkdownContent content={result.answer_text} layout={sectioned ? "cards" : "prose"} />
         {result.key_concepts_covered.length > 0 && (

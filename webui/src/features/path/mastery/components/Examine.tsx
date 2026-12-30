@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { Chip } from "@/features/gym/feel/components/Chip";
-import { answerAction, cancelExamAction, disputeAction, startExamAction } from "../actions";
+import { answerAction, cancelExamAction, disputeAction, draftTopicsAction, startExamAction } from "../actions";
 import { CONFIDENCE, CONFIDENCE_LABELS, LIMITS, PROOF_LEVELS, VERDICT_LABELS, type Confidence, type Field } from "../types";
 import { ConfirmButton } from "./ConfirmButton";
 import type { Run } from "./MasteryApp";
@@ -93,12 +93,17 @@ export function Examine({ field, run, busy }: { field: Field; run: Run; busy: bo
   if (!last) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-3 rounded-xl border bg-card p-6 text-center">
-        <p className="text-sm">
-          {field.topics.length
-            ? "One question, then follow-ups that push on your answer. Confident mistakes and topics due for a check come first."
-            : "Start in Territory: let the AI draft your topics, or add your own."}
-        </p>
-        {next}
+        {field.topics.length ? (
+          <>
+            <p className="text-sm">One question, then follow-ups that push on your answer. Confident mistakes and topics due for a check come first.</p>
+            {next}
+          </>
+        ) : (
+          <>
+            <p className="text-sm">There are no topics yet. Let the AI draft a list, then remove what does not belong. Or add your own in Territory, for example “Offer and acceptance”.</p>
+            <Button type="button" className="h-11" disabled={busy} onClick={() => run("Drafting topics…", () => draftTopicsAction(field.id))}>Draft my topics</Button>
+          </>
+        )}
       </div>
     );
   }

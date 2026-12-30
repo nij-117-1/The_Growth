@@ -32,10 +32,18 @@ test.describe("/work/projects/generate", () => {
     const problems = watchPage(page);
     await page.goto("/work/projects/generate");
     await expect(page.getByText("No ideas yet")).toBeVisible();
-    await expect(
-      page.getByText('For example, topic "Python web scraping" with medium size returns three projects you can save.'),
-    ).toBeVisible();
+    await expect(page.getByText("Try one of these topics:")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save all (0)" })).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+
+  test("tapping an example topic fills the topic field without generating", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/work/projects/generate");
+    await page.getByRole("button", { name: "Python web scraping" }).click();
+    await expect(page.getByLabel("Topic / Technology")).toHaveValue("Python web scraping");
+    // Not clicked: "Generate projects" sends the topic to an AI model.
+    await expect(page.getByText("No ideas yet")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

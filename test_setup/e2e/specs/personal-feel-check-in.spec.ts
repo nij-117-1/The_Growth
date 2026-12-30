@@ -57,6 +57,24 @@ test.describe("/personal/feel/check-in", () => {
     await expect(page.getByText("When you are done: how strong is it now?")).toBeVisible();
   });
 
+  test("the save line says what will be saved, and the last check-in can be repeated in one tap", async ({ page }) => {
+    await page.goto("/personal/feel/check-in");
+    await chip(page, "Calm").click();
+    await chip(page, "Peaceful").click();
+    await expect(page.locator("#save-hint")).toHaveText("Saving: Calm, Peaceful, medium.");
+    await page.getByRole("button", { name: "Save check-in", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved. Well done for noticing." })).toBeVisible();
+
+    const aside = page.getByRole("complementary", { name: "Past check-ins" });
+    await expect(aside.getByText(/saved · \d+ in the last 7 days/)).toBeVisible();
+
+    const repeat = page.getByRole("button", { name: "Same as last time: Peaceful, medium" });
+    await expect(repeat).toBeVisible();
+    await repeat.click();
+    await expect(page.getByRole("button", { name: "Save check-in", exact: true })).toBeEnabled();
+    await expect(page.locator("#save-hint")).toHaveText("Saving: Calm, Peaceful, medium.");
+  });
+
   test("a saved check-in opens with its details and can be deleted after a second tap", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/feel/check-in");

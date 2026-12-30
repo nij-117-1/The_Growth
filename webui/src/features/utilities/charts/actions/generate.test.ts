@@ -5,6 +5,7 @@ import { generateChartAction } from "./generate";
 
 const VALID = {
   data_input: "Month,Sales\nJan,10\nFeb,12",
+  chart_type: "bar" as const,
   custom_instructions: "Bar chart of monthly sales, blue bars",
   previous_code: "",
 };

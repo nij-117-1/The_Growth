@@ -79,12 +79,24 @@ test.describe("/wellbeing/martial-arts", () => {
     await expect(path.getByText("Stage 1: Base")).toBeVisible();
     await expect(path.getByText("Stage 4: Defence and flow")).toBeVisible();
 
-    const first = path.locator("details").first();
+    // Stages are <details>; the technique <details> sit inside them. The stage with the next technique starts open.
+    const first = path.locator("details details").first();
     await first.locator("summary").click();
     await expect(first.getByText("Pass test:")).toBeVisible();
     await expect(first.getByRole("heading", { name: "Cues" })).toBeVisible();
     // A technique must be drilled in a finished session before it can be passed: not clicked here.
     await expect(first.getByRole("button", { name: /I passed this/ })).toBeDisabled();
+    await expectHealthy(page, problems);
+  });
+
+  test("the next-step card shows progress and the first technique to pass", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/wellbeing/martial-arts");
+    const next = page.getByRole("region", { name: "Your next step" });
+    await expect(next.getByRole("heading", { name: "Your next step", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(next.getByRole("progressbar", { name: "Techniques passed by self-check" })).toBeAttached();
+    await expect(next.getByText(/\d+ of \d+ passed by self-check/)).toBeVisible();
+    await expect(next.getByText("Self-check:")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

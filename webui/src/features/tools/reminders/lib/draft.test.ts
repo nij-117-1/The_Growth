@@ -2,7 +2,15 @@
 /** Tests for restoring the reminder form draft from browser storage. Untrusted input in, safe values out. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REMINDER_DRAFT_DEFAULTS, reminderFormKey, restoreDraft } from "./draft";
+import { previewDraft, REMINDER_DRAFT_DEFAULTS, reminderFormKey, restoreDraft } from "./draft";
+
+test("previewDraft describes a valid draft in words and is null while it is invalid", () => {
+  const valid = { ...REMINDER_DRAFT_DEFAULTS, name: "Drink water" };
+  assert.equal(previewDraft(valid), "Drink water · Every 2 hours · 09:00–21:00 · Every day");
+  assert.equal(previewDraft({ ...valid, name: "   " }), null);
+  assert.equal(previewDraft({ ...valid, every: "0" }), null);
+  assert.equal(previewDraft({ ...valid, weekdays: [] }), null);
+});
 
 test("nothing saved gives the defaults", () => {
   for (const raw of [null, undefined, "text", 42, [], ["x"]]) {

@@ -79,6 +79,8 @@ export function useWebSearch() {
     results,
     /** The request behind the results on screen. */
     shown: meta?.input ?? null,
+    /** The request in flight, or the last one sent (used to name the search while it runs). */
+    sent: attempt,
     hasMore: meta !== null && meta.nextStart !== null,
     isPending: request.isPending,
     error: request.error,

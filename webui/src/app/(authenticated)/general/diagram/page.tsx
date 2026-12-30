@@ -12,7 +12,7 @@ export default function DiagramRoutePage() {
   return (
     <>
       <SetPageTitle title="Diagram Generator" />
-      <ToolSessions toolId="tools.diagram" label="diagram" picker>
+      <ToolSessions toolId="tools.diagram" label="diagram">
         <DiagramPage />
       </ToolSessions>
     </>

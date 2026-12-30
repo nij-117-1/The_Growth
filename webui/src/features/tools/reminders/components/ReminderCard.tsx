@@ -19,21 +19,25 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { calendarEvents, downloadCalendar } from "../lib/calendar";
 import { describeNext, describeReminder } from "../lib/labels";
+import type { AnswerCounts } from "../lib/log";
 import type { Reminder } from "../types";
 
 interface ReminderCardProps {
   reminder: Reminder;
   /** Null until the first client render, so the "next" time is never computed on the server. */
   now: Date | null;
+  /** This reminder's answers from today, or null before the first client render. */
+  answers: AnswerCounts | null;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-/** One reminder: what, when, the next time, an on/off switch, edit, and delete (which asks first). */
-export function ReminderCard({ reminder, now, onToggle, onEdit, onDelete }: ReminderCardProps) {
+/** One reminder: what, when, the next time, today's answers, an on/off switch, edit, and delete (which asks first). */
+export function ReminderCard({ reminder, now, answers, onToggle, onEdit, onDelete }: ReminderCardProps) {
   const status = !reminder.enabled ? "Paused" : now ? describeNext(reminder, now) : "\u00a0";
   const events = calendarEvents(reminder);
+  const answered = answers !== null && answers.done + answers.skipped > 0;
 
   return (
     <Card>
@@ -91,6 +95,11 @@ export function ReminderCard({ reminder, now, onToggle, onEdit, onDelete }: Remi
             </AlertDialogContent>
           </AlertDialog>
         </div>
+        {answered && answers ? (
+          <p className="text-xs text-muted-foreground">
+            Today: {answers.done} done · {answers.skipped} skipped
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );

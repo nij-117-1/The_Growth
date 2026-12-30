@@ -1,7 +1,7 @@
 /** Run from webui/: node /tmp/opencode/run-test.cjs src/features/money/lib/calc.test.ts */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { growth, loan, payoff, type Debt } from "./calc";
+import { growth, growthGap, loan, orderSaving, payoff, type Debt } from "./calc";
 
 test("growth: no interest adds only the monthly payments", () => {
   const cases = [
@@ -134,4 +134,20 @@ test("payoff: does not change the debts passed in", () => {
   const debts = [debt("a", 300, 10, 30)];
   payoff(debts, 50, "balance");
   assert.deepEqual(debts, [debt("a", 300, 10, 30)]);
+});
+
+test("orderSaving: the highest-rate order saves the difference in interest, signed", () => {
+  assert.equal(orderSaving({ interest: 122.16 }, { interest: 158.35 }), 36.19);
+  assert.equal(orderSaving({ interest: 158.35 }, { interest: 122.16 }), -36.19);
+  assert.equal(orderSaving({ interest: 50 }, { interest: 50 }), 0);
+});
+
+test("orderSaving: null when either order never clears", () => {
+  assert.equal(orderSaving(null, { interest: 10 }), null);
+  assert.equal(orderSaving({ interest: 10 }, null), null);
+});
+
+test("growthGap: growth is total minus paid in, and goes negative when fees win", () => {
+  assert.equal(growthGap(growth(0, 100, 5, 10)), 3528.23);
+  assert.ok(growthGap(growth(1000, 100, 2, 5, 6)) < 0);
 });

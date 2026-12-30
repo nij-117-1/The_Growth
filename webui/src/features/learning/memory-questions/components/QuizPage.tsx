@@ -19,18 +19,22 @@
 import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, Brain, Check, Eye, Loader2, X } from "lucide-react";
+import { AlertTriangle, Check, Eye, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
-import { answerAndPickNextAction, pickQuizQuestionAction } from "../actions/crud";
+import { answerAndPickNextAction, loadQuestionBankAction, pickQuizQuestionAction } from "../actions/crud";
 import { suggestGrade } from "../lib/compare";
 import { bumpQuizSession, EMPTY_SESSION, QUIZ_SESSION_KEY, readQuizSession, resetQuizSession, type QuizSessionCounts } from "../lib/quiz-session";
 import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import type { MemoryQuestion, QuizMode, QuizPick, QuizPickParams } from "../types";
 import { CaughtUpPanel, EarlyDonePanel, SessionSummary } from "./QuizStates";
+import { summariseTopics, type TopicSummary } from "../../memory-quiz/lib/topics";
+import { QuizTopicChooser } from "../../memory-quiz/components/QuizTopicChooser";
+import { QuizRoundBar } from "../../memory-quiz/components/QuizRoundBar";
+import { QuizEmpty } from "../../memory-quiz/components/QuizEmpty";
 
 /** The step that failed, so Retry repeats only that step with the same inputs. */
 type RetryStep =
@@ -51,7 +55,14 @@ function newAttemptId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export function QuizPage({ topic }: { topic?: string }) {
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a topic chooser with due counts sits above the
+// quiz (no URL editing or Question Bank detour to quiz one topic), a round bar shows this round's
+// knew, missed and skipped, and an empty bank shows a worked example instead of a dead end.
+// The rest of the flow (reveal, typed answer, grading safety, keys) is unchanged.
+export function QuizPage({ topic, initialBank }: { topic?: string; initialBank: TopicSummary }) {
+  // Topic counts start from the server page and are re-read after each answer, so they match the status line.
+  const [bank, setBank] = useState<TopicSummary>(initialBank);
+  const bankRequest = useRef(0);
   const [pick, setPick] = useState<QuizPick | null>(null);
   const [revealed, setRevealed] = useState(false);
   // Optional answer typed before the reveal. Cleared when the next card loads.
@@ -88,6 +99,18 @@ export function QuizPage({ topic }: { topic?: string }) {
     if (revealed) answerLabelRef.current?.focus();
   }, [revealed]);
 
+  // Re-reads the bank for the topic chooser. Not awaited, so the next card is not delayed. An older reply never overwrites a newer one.
+  const refreshBank = useCallback(() => {
+    const request = ++bankRequest.current;
+    loadQuestionBankAction()
+      .then(({ questions, asOf }) => {
+        if (request === bankRequest.current) setBank(summariseTopics(questions, asOf));
+      })
+      .catch(() => {
+        // Keep the counts already shown. The quiz itself does not depend on them.
+      });
+  }, []);
+
   // Runs one server step and shows its result. Runs inside a transition.
   const execute = useCallback(async (step: RetryStep) => {
     try {
@@ -107,6 +130,7 @@ export function QuizPage({ topic }: { topic?: string }) {
       }
       setRevealed(false);
       setTyped("");
+      refreshBank();
     } catch (err) {
       setError(
         messageOf(
@@ -116,7 +140,7 @@ export function QuizPage({ topic }: { topic?: string }) {
       );
       setRetry(step);
     }
-  }, [quizKey]);
+  }, [quizKey, refreshBank]);
 
   const run = useCallback(
     (step: RetryStep) => {
@@ -271,16 +295,7 @@ export function QuizPage({ topic }: { topic?: string }) {
     }
     return (
       <div className="space-y-4">
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-            <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
-            <p className="text-sm font-medium">No questions to quiz yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">Generate some questions in the Question Bank, then come back here.</p>
-            <Button asChild className="h-11 sm:h-11 md:h-9">
-              <Link href="/remember/memory-questions">Go to Question Bank</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <QuizEmpty bankEmpty={bank.total === 0} topic={topic} />
         {summary}
       </div>
     );
@@ -292,25 +307,22 @@ export function QuizPage({ topic }: { topic?: string }) {
         <div className="min-w-0 space-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Memory Quiz</h1>
           <p className="text-sm text-muted-foreground max-md:hidden">Recall the answer in your head first, then reveal it to check.</p>
-          {topic && (
-            <p className="break-words text-sm">
-              Topic: <span className="font-medium">{topic}</span>.{" "}
-              <Link href="/remember/memory-quiz" className="text-primary underline underline-offset-2 max-md:flex max-md:min-h-11 max-md:items-center">
-                Quiz all topics
-              </Link>
-            </p>
-          )}
-        </div>
+          </div>
         <Button asChild variant="outline" className="h-11 sm:h-11 md:h-9">
           <Link href="/remember/memory-questions">Question Bank</Link>
         </Button>
       </header>
 
-      <p className="text-sm text-muted-foreground" role="status">
-        {pick?.kind === "question" && !practising && <span className="font-medium text-foreground">{pick.dueLeft} due. </span>}
-        This session: {session.knew} knew, {session.missed} missed, {session.skipped} skipped
-        {answered > 0 && ` (${score}% recalled)`}
-      </p>
+      <QuizTopicChooser summary={bank} active={topic} />
+
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground" role="status">
+          {pick?.kind === "question" && !practising && <span className="font-medium text-foreground">{pick.dueLeft} due. </span>}
+          This session: {session.knew} knew, {session.missed} missed, {session.skipped} skipped
+          {answered > 0 && ` (${score}% recalled)`}
+        </p>
+        <QuizRoundBar counts={session} />
+      </div>
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">

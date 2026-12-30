@@ -5,8 +5,13 @@
  */
 import { z } from "zod";
 
+export const CHART_TYPES = ["bar", "line", "doughnut"] as const;
+export const ChartTypeSchema = z.enum(CHART_TYPES);
+export type ChartType = z.infer<typeof ChartTypeSchema>;
+
 export const ChartsFormSchema = z.object({
   data_input: z.string().trim().min(1, "Data input is required").max(20000, "Keep the data under 20,000 characters"),
+  chart_type: ChartTypeSchema.default("bar"),
   custom_instructions: z
     .string()
     .trim()
@@ -37,6 +42,8 @@ export const ChartResponseSchema = z.object({
   answer_message: z.string(),
   chart_div_code: z.string(),
   status: z.string().default("success"),
+  /** "local": drawn in the browser from the data, no model call. Missing on older AI results. */
+  source: z.enum(["ai", "local"]).optional(),
 });
 export type ChartResponse = z.infer<typeof ChartResponseSchema>;
 

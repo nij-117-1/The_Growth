@@ -1,25 +1,28 @@
 // src/features/practice/interview/components/pages/InterviewPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a real example instead of an empty
+// message before the first interview, a per-question progress strip in the session, and a one-press
+// "Use my CV" fill from the CV Builder. The form and the saved profiles are otherwise unchanged.
 /**
  * Interview Simulator page: setup first, then answer → review for each question, and finally the report.
  */
 "use client";
 
 import { useState } from "react";
-import { Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useInterviewSession } from "../../hooks/useInterviewSession";
 import { useInterviewProfiles } from "../../hooks/useInterviewProfiles";
+import type { CvPrefill } from "../../lib/cv-prefill";
 import { useSetupDraft } from "../../lib/setup-form";
 import type { InterviewProfile } from "../../types/profile";
 import { ProfilePanel, type ProfileEditorState } from "../profiles/ProfilePanel";
 import { SetupForm } from "../setup/SetupForm";
 import { SessionHeader } from "../session/SessionHeader";
 import { AnswerStage } from "../session/AnswerStage";
+import { InterviewExample } from "../session/InterviewExample";
 import { ReviewStage } from "../session/ReviewStage";
 import { StageShell } from "../session/StageShell";
 import { InterviewReport } from "../results/InterviewReport";
@@ -34,7 +37,7 @@ export interface InterviewSeed {
   focus: string;
 }
 
-export function InterviewPage({ seed = null }: { seed?: InterviewSeed | null }) {
+export function InterviewPage({ seed = null, cv = null }: { seed?: InterviewSeed | null; cv?: CvPrefill | null }) {
   const interview = useInterviewSession();
   const draft = useSetupDraft();
   const { state, isPending, pending, error } = interview;
@@ -138,13 +141,7 @@ export function InterviewPage({ seed = null }: { seed?: InterviewSeed | null }) 
 
   let result: React.ReactNode;
   if (!state) {
-    result = (
-      <EmptyResult
-        icon={Briefcase}
-        title="Your interview appears here"
-        description="1. Answer one question at a time. 2. See your score and a stronger answer. 3. Get a report of what to work on."
-      />
-    );
+    result = <InterviewExample />;
   } else if (state.stage === "report") {
     result = (
       <InterviewReport
@@ -223,6 +220,7 @@ export function InterviewPage({ seed = null }: { seed?: InterviewSeed | null }) 
       error={state ? null : error}
       hasSession={inProgress}
       replaceArmed={replaceArmed}
+      cv={cv}
       onStart={handleStart}
     />
   );

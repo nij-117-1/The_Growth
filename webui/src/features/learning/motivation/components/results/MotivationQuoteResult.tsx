@@ -9,6 +9,7 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { MotivationResponse } from "../../types";
+import { SaveToNotesButton } from "../SaveToNotesButton";
 import { quoteTypeOptions } from "../../lib/options";
 
 export function MotivationQuoteResult({ result, onRegenerate }: { result: MotivationResponse; onRegenerate?: () => void }) {
@@ -40,6 +41,7 @@ export function MotivationQuoteResult({ result, onRegenerate }: { result: Motiva
     <Card>
       <CardContent className="space-y-4 p-4 sm:p-5">
         <ResultActions getText={() => markdown} filename="motivational-quote" onRegenerate={onRegenerate} />
+        <SaveToNotesButton baseTitle="Motivational quote" markdown={markdown} />
         {isAi ? (
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">

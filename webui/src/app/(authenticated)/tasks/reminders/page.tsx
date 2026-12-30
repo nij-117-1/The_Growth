@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { RemindersPage } from "@/features/tools/reminders/components/RemindersPage";
+import { normalizeLog, REMINDER_LOG_NAMESPACE } from "@/features/tools/reminders/lib/log";
 import { normalizeReminders, REMINDERS_NAMESPACE } from "@/features/tools/reminders/lib/validate";
 import { readUserData } from "@/features/user-data/lib/user-data-store";
 
@@ -12,12 +13,19 @@ export const metadata: Metadata = {
 
 export default async function TaskRemindersRoutePage() {
   const identity = await validateIdentity();
-  const stored = await readUserData<unknown>(identity.username, REMINDERS_NAMESPACE, []);
+  const [stored, storedLog] = await Promise.all([
+    readUserData<unknown>(identity.username, REMINDERS_NAMESPACE, []),
+    readUserData<unknown>(identity.username, REMINDER_LOG_NAMESPACE, []),
+  ]);
 
   return (
     <>
       <SetPageTitle title="Reminders" />
-      <RemindersPage initialReminders={normalizeReminders(stored)} owner={identity.username} />
+      <RemindersPage
+        initialReminders={normalizeReminders(stored)}
+        initialLog={normalizeLog(storedLog)}
+        owner={identity.username}
+      />
     </>
   );
 }

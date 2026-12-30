@@ -53,14 +53,14 @@ test.describe("/learn", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Skip and add" }).click();
 
     const card = page.getByRole("listitem").filter({ hasText: SUBJECT });
-    await expect(card.getByRole("heading", { name: SUBJECT })).toBeVisible();
-    await expect(card.getByText("Knowledge", { exact: true })).toBeVisible();
+    await expect(card.getByRole("heading", { name: SUBJECT })).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByText("Knowledge", { exact: true })).toBeVisible({ timeout: 30_000 });
   });
 
   test("selecting a subject moves to the dashboard", async ({ page }) => {
     await page.goto("/learn");
     const card = page.getByRole("listitem").filter({ hasText: SUBJECT });
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: 30_000 });
     await card.getByRole("button", { name: /Select and continue|Open dashboard/ }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
   });
@@ -68,7 +68,7 @@ test.describe("/learn", () => {
   test("removing a subject asks first, and Remove deletes it", async ({ page }) => {
     await page.goto("/learn");
     const card = page.getByRole("listitem").filter({ hasText: SUBJECT });
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: 30_000 });
 
     await card.getByRole("button", { name: `Remove ${SUBJECT}` }).click();
     const dialog = page.getByRole("alertdialog");

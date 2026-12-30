@@ -72,82 +72,82 @@ Status marks: [ ] queued, [~] running, [x] done, [!] partial or blocked.
 - [x] 065 Course Builder /learn/course-builder
 - [x] 066 Maps & Skills /learn/knowledge-map (+[id])
 - [x] 067 How to Be 1% /learn/how-to-be-1-percent
-- [~] 068 Topic of the Day /learn/topic-of-the-day (+sub-pages)
+- [!] 068 Topic of the Day /learn/topic-of-the-day (+sub-pages) (partial: topic page and new-topic form only got the loading fix)
 - [x] 069 Resources /learn/resource-suggestor
 - [x] 070 Trends /learn/trends
 - [x] 071 arXiv /learn/arxiv (+paper)
-- [~] 072 Margin Reader /learn/reader (+[id])
+- [!] 072 Margin Reader /learn/reader (+[id]) (partial: code done, Playwright runs failed on timeouts under load; rerun needed)
 - [x] 073 Next Topics /learn/topic-suggestions
 - [x] 074 80/20 Topics /learn/pareto-topics (+new, [id])
-- [~] 075 Learning Tasks /learn/tasks (+new)
-- [~] 076 Milestones /learn/milestones
+- [!] 075 Learning Tasks /learn/tasks (+new) (partial: main list spec setup fails on Add subject dialog; one generate spec fails)
+- [x] 076 Milestones /learn/milestones
 - [x] 077 Sessions /learn/sessions
 - [x] 078 Skill tree builder /learn/skill-architect
-- [~] 079 Learn hub and all tools /learn /learn/tools
-- [~] 080 Spaced Revision /remember/memory-revision (+[id], sets)
-- [~] 081 Memory Drills /remember/memory (+[exercise])
-- [~] 082 Memory palace /remember/memory/palace
-- [~] 083 Create mnemonics /remember/memory-helper
-- [~] 084 Question Bank /remember/memory-questions (+[id])
-- [~] 085 Memory Quiz /remember/memory-quiz
-- [ ] 086 MCQs /test-yourself/mcq
-- [ ] 087 Performance Grader /test-yourself/grader
-- [ ] 088 Mastery /test-yourself/mastery
-- [ ] 089 Theoretical /test-yourself/theoretical
-- [ ] 090 Challenges /test-yourself/challenges
-- [ ] 091 Scoreboard /test-yourself/scores
-- [ ] 092 Expert Answer /test-yourself/expert-answer
-- [ ] 093 Solve an MCQ /test-yourself/solve-mcq
-- [ ] 094 Boxing Coach /wellbeing/martial-arts
-- [ ] 095 Job board /work/career
-- [ ] 096 CV Builder /work/career/cv
-- [ ] 097 Choose a skill /work/career/choose
-- [ ] 098 Money Practice Month /money/practice
-- [ ] 099 Interview /work/interview
-- [ ] 100 Project Recommender /work/projects
-- [ ] 101 Get known /path/known
-- [ ] 102 Practice Log /organise/practice-log
-- [ ] 103 The Edge /gym/edge
-- [ ] 104 Feel /personal/feel
-- [ ] 105 Stressed now /personal/feel/stress
-- [ ] 106 Body Basics /personal/body
-- [ ] 107 Notes /personal/notes
-- [ ] 108 Tasks /tasks
-- [ ] 109 Daily Schedule /tasks/daily-schedule (+[id])
-- [ ] 110 Money first step /personal/money-first-step
-- [ ] 111 Pause and Reframe /personal/feel/pause
-- [ ] 112 Wait ten minutes /personal/feel/wait
-- [ ] 113 Bounce back /personal/feel/bounce-back
-- [ ] 114 Sleep /personal/body/sleep
-- [ ] 115 Exercise Timers /personal/body/timer
-- [ ] 116 Emotion Check-in /personal/feel/check-in
-- [ ] 117 Feeling patterns /personal/feel/patterns
-- [ ] 118 Body and recovery /path/recovery
-- [ ] 119 Weekly Review /personal/review
-- [ ] 120 Activity log /personal/log
-- [ ] 121 Brain Check-in /personal/brain-check-in
-- [ ] 122 Food Diary /personal/food-diary
-- [ ] 123 Nutrition /personal/nutrition
-- [ ] 124 Ingredients /personal/ingredients
-- [ ] 125 Recipes /personal/recipe-finder
-- [ ] 126 Promises /personal/promises
-- [ ] 127 Reminders /tasks/reminders
-- [ ] 128 Counter & Countdown /tasks/counters
-- [ ] 129 Promise Land /tasks/promise-land
-- [ ] 130 Path map /path/map (+new)
-- [ ] 131 Coach circle /path/coach (+view)
-- [ ] 132 Trip checklist /personal/trip-checklist
-- [ ] 133 Budget /personal/budget
-- [ ] 134 Money Calculators /personal/calculators
-- [ ] 135 Decision journal /personal/decisions
-- [ ] 136 Motivation /personal/motivation
-- [ ] 137 Web Search /general/web-search
-- [ ] 138 Diagram /general/diagram
-- [ ] 139 Vision Converter /general/vision
-- [ ] 140 Charts /general/charts
-- [ ] 141 Markdown Viewer /general/markdown-viewer
-- [ ] 142 Live Transcription /general/live-transcription
-- [ ] 143 Text to Speech /general/text-to-speech
+- [x] 079 Learn hub and all tools /learn /learn/tools
+- [x] 080 Spaced Revision /remember/memory-revision (+[id], sets)
+- [x] 081 Memory Drills /remember/memory (+[exercise]) (note: one hub spec check failed once and passed on recheck)
+- [x] 082 Memory palace /remember/memory/palace
+- [x] 083 Create mnemonics /remember/memory-helper
+- [x] 084 Question Bank /remember/memory-questions (+[id])
+- [!] 085 Memory Quiz /remember/memory-quiz (partial: committed spec fails in /learn setup helper; copy as qa085 passes 7 of 7)
+- [x] 086 MCQs /test-yourself/mcq
+- [x] 087 Performance Grader /test-yourself/grader
+- [x] 088 Mastery /test-yourself/mastery
+- [x] 089 Theoretical /test-yourself/theoretical
+- [x] 090 Challenges /test-yourself/challenges
+- [x] 091 Scoreboard /test-yourself/scores (note: one spec failure on first run did not reproduce; cause unconfirmed)
+- [x] 092 Expert Answer /test-yourself/expert-answer
+- [x] 093 Solve an MCQ /test-yourself/solve-mcq
+- [x] 094 Boxing Coach /wellbeing/martial-arts
+- [x] 095 Job board /work/career
+- [x] 096 CV Builder /work/career/cv
+- [x] 097 Choose a skill /work/career/choose
+- [x] 098 Money Practice Month /money/practice
+- [x] 099 Interview /work/interview (note: no clean full spec run after the fix; targeted reruns passed)
+- [x] 100 Project Recommender /work/projects (follow-up: "Keep going" does not open the project yet)
+- [x] 101 Get known /path/known
+- [x] 102 Practice Log /organise/practice-log
+- [x] 103 The Edge /gym/edge (note: no clean full serial spec run yet; model result not seen)
+- [x] 104 Feel /personal/feel
+- [x] 105 Stressed now /personal/feel/stress (note: one spec test failed at sign-in timeout, not the page)
+- [x] 106 Body Basics /personal/body
+- [x] 107 Notes /personal/notes (note: spec failures were sign-in flake and slow-server timeout; targeted reruns passed; no clean full run yet)
+- [!] 108 Tasks /tasks (partial: task editor and Upcoming, Completed, project views with filled data not verified)
+- [!] 109 Daily Schedule /tasks/daily-schedule (+[id]) (partial: last spec run 8 of 11, sign-in timeouts on loaded QA server; rerun needed)
+- [x] 110 Money first step /personal/money-first-step
+- [x] 111 Pause and Reframe /personal/feel/pause (note: one strength-save spec test flaky, passed on rerun)
+- [x] 112 Wait ten minutes /personal/feel/wait
+- [x] 113 Bounce back /personal/feel/bounce-back
+- [x] 114 Sleep /personal/body/sleep (note: spec has its own sign-in; shared support sign-in clicks before hydration)
+- [x] 115 Exercise Timers /personal/body/timer
+- [x] 116 Emotion Check-in /personal/feel/check-in
+- [x] 117 Feeling patterns /personal/feel/patterns
+- [x] 118 Body and recovery /path/recovery (note: spec passed only with one retry, slow QA server)
+- [x] 119 Weekly Review /personal/review (note: spec gets its own longer sign-in; shared helper unchanged)
+- [x] 120 Activity log /personal/log (note: one Quest-switch spec test flaky, passed on rerun)
+- [x] 121 Brain Check-in /personal/brain-check-in (note: spec passed on third attempt; first two failed on QA timeouts)
+- [x] 122 Food Diary /personal/food-diary (note: spec needed reruns for QA sign-in timeouts)
+- [x] 123 Nutrition /personal/nutrition
+- [x] 124 Ingredients /personal/ingredients (note: spec 7 of 7 only with retries)
+- [!] 125 Recipes /personal/recipe-finder (partial: committed spec account fails sign-in on QA; temp qa125 copy 7 of 8 once, then sign-in timeouts)
+- [x] 126 Promises /personal/promises (note: first spec run had sign-in timeouts; passed on re-run)
+- [x] 127 Reminders /tasks/reminders
+- [!] 128 Counter & Countdown /tasks/counters (partial: two spec tests blocked by sign-in limiter on QA; not run to completion)
+- [!] 129 Promise Land /tasks/promise-land (partial: specs not clean; sign-in timeouts on loaded QA server; new spec test not run)
+- [~] 130 Path map /path/map (+new)
+- [~] 131 Coach circle /path/coach (+view)
+- [!] 132 Trip checklist /personal/trip-checklist (partial: spec not green in four runs; sign-in and slow-action timeouts on loaded QA)
+- [~] 133 Budget /personal/budget
+- [x] 134 Money Calculators /personal/calculators (note: a spec file was swapped to original content mid-run; re-check the spec)
+- [~] 135 Decision journal /personal/decisions
+- [~] 136 Motivation /personal/motivation
+- [x] 137 Web Search /general/web-search
+- [~] 138 Diagram /general/diagram
+- [~] 139 Vision Converter /general/vision
+- [~] 140 Charts /general/charts
+- [~] 141 Markdown Viewer /general/markdown-viewer
+- [~] 142 Live Transcription /general/live-transcription
+- [~] 143 Text to Speech /general/text-to-speech
 - [ ] 144 AI Detector /general/ai-detector
 - [ ] 145 RSS Reader /general/rss (viewer, manager)
 - [ ] 146 Today dashboard /dashboard

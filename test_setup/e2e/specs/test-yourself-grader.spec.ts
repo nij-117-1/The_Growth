@@ -46,11 +46,13 @@ test.describe("/test-yourself/grader", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the empty state shows 'No grade yet' before any grading", async ({ page }) => {
+  test("the empty state shows 'No grade yet' and a labelled example before any grading", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
     await startNewSession(page);
     await expect(page.getByText("No grade yet")).toBeVisible();
+    // The example is made up, so it must say so.
+    await expect(page.getByText("This is a made-up example. Yours will look like this once you grade an answer.")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

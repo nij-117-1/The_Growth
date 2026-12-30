@@ -47,27 +47,31 @@ export function SupplementShelf({ supplements, busy, onAdd, onEdit, onDelete }: 
 function ShelfRow({ supplement, busy, onEdit, onDelete }: { supplement: SupplementEntry; busy: boolean; onEdit: (s: SupplementEntry) => void; onDelete: (id: string) => void }) {
   const confirm = useConfirmTap(() => onDelete(supplement.id));
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3">
-      <div className="min-w-0 flex-1">
+    <li className="grid gap-2 rounded-lg border border-border p-3">
+      <div className="min-w-0">
         <p className="font-medium break-words">{supplement.name}</p>
         <p className="text-xs text-muted-foreground">
           {supplement.portion_assumed || "Dose not set"} · {supplement.micronutrients.length} nutrients
         </p>
       </div>
-      <Badge variant="outline">{supplement.basis === "label" ? "From label" : "AI estimate"}</Badge>
-      <Button variant="ghost" size="sm" className="min-h-11 lg:min-h-8" onClick={() => onEdit(supplement)} disabled={busy} aria-label={`Edit ${supplement.name}`}>
-        <Pencil aria-hidden /> Edit
-      </Button>
-      <Button
-        variant={confirm.armed ? "destructive" : "ghost"}
-        size="sm"
-        className="min-h-11 lg:min-h-8"
-        onClick={confirm.tap}
-        disabled={busy}
-        aria-label={confirm.armed ? `Tap again to remove ${supplement.name}` : `Remove ${supplement.name}`}
-      >
-        <Trash2 aria-hidden /> {confirm.armed ? "Tap again" : "Remove"}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="outline">{supplement.basis === "label" ? "From label" : "AI estimate"}</Badge>
+        <div className="ml-auto flex gap-1">
+          <Button variant="ghost" size="sm" className="min-h-11 lg:min-h-8" onClick={() => onEdit(supplement)} disabled={busy} aria-label={`Edit ${supplement.name}`}>
+            <Pencil aria-hidden /> Edit
+          </Button>
+          <Button
+            variant={confirm.armed ? "destructive" : "ghost"}
+            size="sm"
+            className="min-h-11 lg:min-h-8"
+            onClick={confirm.tap}
+            disabled={busy}
+            aria-label={confirm.armed ? `Tap again to remove ${supplement.name}` : `Remove ${supplement.name}`}
+          >
+            <Trash2 aria-hidden /> {confirm.armed ? "Tap again" : "Remove"}
+          </Button>
+        </div>
+      </div>
     </li>
   );
 }

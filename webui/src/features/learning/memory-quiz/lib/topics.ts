@@ -1,4 +1,4 @@
-// src/app/(authenticated)/remember/memory-quiz/quiz-topics.ts
+// src/features/learning/memory-quiz/lib/topics.ts
 /**
  * Topic summary for the quiz's topic chooser: how many questions each topic holds and how many
  * are due at one point in time. Pure (no I/O), so the server page computes it on the same clock

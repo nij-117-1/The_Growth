@@ -6,7 +6,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Bug, Check, ChevronDown, ChevronUp, Circle, CircleCheck, Clock, Copy, Flame, Flag, Gauge, Hammer, Lightbulb, ListChecks, MessagesSquare, Puzzle, Sprout, type LucideIcon } from "lucide-react";
+import { Bookmark, Bug, Check, ChevronDown, ChevronUp, Circle, CircleCheck, Clock, Copy, Flame, Flag, Gauge, Hammer, Lightbulb, ListChecks, MessagesSquare, Puzzle, Sprout, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,6 +37,7 @@ export function ChallengeResults({
   challengeType,
   skillLevel,
   onToggleKept,
+  harder,
   giver,
 }: {
   giver: ChallengeGiverState;
@@ -44,17 +45,30 @@ export function ChallengeResults({
   challengeType: ChallengeType;
   skillLevel: ChallengeLevel;
   onToggleKept: (index: number) => void;
+  /** Runs a new batch one level up from a passed check. `activeIndex` is the card that started it. */
+  harder?: { activeIndex: number | null; error: string | null; pending: boolean; onRun: (index: number, level: ChallengeLevel) => void };
 }) {
   const hasCoachNote = result.coachNote.trim() !== "";
   const kept = keptCount(result.challenges);
+  const passed = result.challenges.filter((challenge) => challenge.feedback?.passed).length;
+  const total = result.challenges.length;
 
   return (
     <div className="space-y-4">
-      <p role="status" className="flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground">
-        {kept > 0 ? (
+      <p role="status" className="flex min-h-4 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {total > 0 ? (
           <>
-            <Check className="size-3.5 text-primary" />
-            {kept} kept
+            <span>
+              {total} {total === 1 ? "challenge" : "challenges"}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Bookmark className="size-3.5" aria-hidden />
+              {kept} kept
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Check className="size-3.5" aria-hidden />
+              {passed} passed
+            </span>
           </>
         ) : null}
       </p>
@@ -75,7 +89,23 @@ export function ChallengeResults({
             challengeType={challenge.challengeType ?? challengeType}
             skillLevel={challenge.skillLevel ?? skillLevel}
             onToggle={() => onToggleKept(index)}
-            answerPanel={<AnswerPanel challenge={challenge} index={index} giver={giver} />}
+            answerPanel={
+              <AnswerPanel
+                challenge={challenge}
+                index={index}
+                giver={giver}
+                skillLevel={challenge.skillLevel ?? skillLevel}
+                harder={
+                  harder
+                    ? {
+                        running: harder.pending && harder.activeIndex === index,
+                        error: harder.activeIndex === index ? harder.error : null,
+                        onRun: (level) => harder.onRun(index, level),
+                      }
+                    : undefined
+                }
+              />
+            }
           />
         ))
       )}

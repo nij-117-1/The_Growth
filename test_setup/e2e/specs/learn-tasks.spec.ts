@@ -115,6 +115,21 @@ test.describe("/learn/tasks", () => {
     await deleteSampleTask(page, RENAMED);
   });
 
+  test("My Tasks: the Next up panel shows an open task and Mark complete ticks it", async ({ page }) => {
+    await page.goto(ROUTE);
+    await page.getByLabel("Add your own task").fill(TASK);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("button", { name: `Edit "${TASK}"` })).toBeVisible();
+
+    // An open task exists, so the panel shows. Mark complete acts on the first open task in saved order,
+    // which may be another task on this account. Only the panel and its button are checked here.
+    const next = page.getByRole("region", { name: "Next up" });
+    await expect(next).toBeVisible();
+    await expect(next.getByRole("button", { name: "Mark complete", exact: true })).toBeVisible();
+
+    await deleteSampleTask(page, TASK);
+  });
+
   test("My Tasks: filter and sort controls, and the Generate tasks link", async ({ page }) => {
     await page.goto(ROUTE);
     await page.getByLabel("Add your own task").fill(TASK);

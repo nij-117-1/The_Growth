@@ -1,6 +1,40 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frontMatterAsCode, slugify } from "./preview";
+import { frontMatterAsCode, outlineFromMarkdown, slugify } from "./preview";
+
+test("outline lists headings with their level, in order", () => {
+  const items = outlineFromMarkdown("# Trip\n\nText\n\n## Train\n### Tickets\n## Packing");
+  assert.deepEqual(items, [
+    { index: 0, level: 1, text: "Trip" },
+    { index: 1, level: 2, text: "Train" },
+    { index: 2, level: 3, text: "Tickets" },
+    { index: 3, level: 2, text: "Packing" },
+  ]);
+});
+
+test("outline skips a '#' line inside a fenced code block", () => {
+  const items = outlineFromMarkdown("# Real\n```sh\n# not a heading\n```\n~~~\n## also not\n~~~\n## Real two");
+  assert.deepEqual(items.map((i) => i.text), ["Real", "Real two"]);
+});
+
+test("outline ignores front matter once it is shown as code", () => {
+  const items = outlineFromMarkdown(frontMatterAsCode("---\ntitle: X\n# not a heading\n---\n# Body"));
+  assert.deepEqual(items.map((i) => i.text), ["Body"]);
+});
+
+test("outline strips closing hashes and inline emphasis, code and links", () => {
+  const items = outlineFromMarkdown("## Set up `npm` ##\n# **Bold** and [docs](https://x.test)\n# C#");
+  assert.deepEqual(items.map((i) => i.text), ["Set up npm", "Bold and docs", "C#"]);
+});
+
+test("outline skips empty headings and accepts up to three spaces of indent", () => {
+  const items = outlineFromMarkdown("#\n   ## Indented\n####### seven hashes\n#nospace");
+  assert.deepEqual(items, [{ index: 0, level: 2, text: "Indented" }]);
+});
+
+test("outline is empty for a document with no headings", () => {
+  assert.deepEqual(outlineFromMarkdown("Just a paragraph.\n- a list"), []);
+});
 
 test("happy path: leading front matter is shown as a yaml code block", () => {
   const input = "---\ntitle: Trip plan\ntags: travel\n---\n# Body";

@@ -1,0 +1,42 @@
+# 130 Path map (/path/map, /path/map/new)
+
+Status: done for the design work. Phone and desktop checked in light and dark. The spec run was affected by QA sign-in timeouts (see below).
+
+## Goal
+A person with a goal sees their stages from today to the top, ticks what they have done, and knows the next thing to do. Setup gets them from a blank form to a first path.
+
+## Does today's page achieve it?
+Partly. Every stage was a closed-looking accordion with no clear next action, so the first step was hidden in the list. Progress was a line of text. The setup form had no real example to start from. The error boundary used the wrong prop (`retry`, where Next passes `reset`), so "Try again" could not work.
+
+## What changed
+- "Your next step" card at the top of the map: the next open checkpoint with a "Mark this done" button (the next one takes its place and keyboard focus stays put), or "Move to: <next stage>" once the stage is done. A progress bar sits beside it. The card replaces the old header line that counted ticks.
+- Stages are a numbered trail with a rail: done (check and "Done" badge), here ("You are here", open), ahead (closed). Checkboxes inside stages are unchanged.
+- The "Move to" button inside a stage was removed; the card now does this job. Nothing else was removed.
+- Setup: "Not sure what to write? Start from an example" chips per field kind. A tap fills goal and field. Nothing is created.
+- Side column: "Manage this path" groups edit details, draft again with AI, and delete. Sources stay visible.
+- `PageHeader` on both pages (one title block); `LoadingState`-style skeleton shaped like the new layout.
+- `error.tsx` uses the shared `ErrorState` and passes `reset`.
+- New pure helpers in `map/lib/stages.ts`: `openCheckpoint`, `percentDone`. New `map/lib/examples.ts` (examples, kept out of the shared `PACKS` type).
+- Adopted-design comment at the top of `MapView.tsx`.
+
+## Verified
+- Type check: no errors in `features/path/map` or `app/(authenticated)/path/map`. One unrelated error in `features/tools/counters` (another agent's work).
+- `node:test`: `stages.test.ts` 7 of 7 pass (3 new tests).
+- Screenshots (qa130, filled with fake data): 1366 and 390, light and dark. No sideways scrolling, no console errors on the final pass. One dev-only React warning appeared once on a recompile and did not come back in two runs or a direct console check.
+- Flow on qa130: created a starter path, marked checkpoints done (counter 0, then 2, then 4 of 18), finished stage 1, used "Move to" (stage 2 became "You are here").
+- Specs updated: `path-map.spec.ts` (new test: the next-step card ticks and the progress changes), `path-map-new.spec.ts` (new test: an example chip fills goal and field, and nothing is created).
+
+## Not verified
+- The error and loading states were not seen on screen (no way to trigger them in QA without breaking the account).
+- The AI draft and "Draft again with AI" are unchanged and could not run (QA model keys are dummy).
+- Screen reader and a full keyboard walk-through were not run.
+- Layout at 768 (tablet) was not checked.
+- Spec runs: most failures in this run were sign-in timeouts in the shared `signIn` helper (login page still showing after 20 seconds on the slow QA server), not map code. A retried run is reported below.
+
+## Shared requests
+None. Uses `features/common/components/page-header` and `states.tsx` as they are.
+
+## Notes for the owner
+- `/path/coach/error.tsx` (app 131) has the same `retry` prop bug. Not edited here; it belongs to another app.
+- Brand green with white text (the "Mark this done" button and the "Done" and "You are here" badges) is still under 4.5:1 (open decision from 001, `--primary`). The new "Your next step" label uses the foreground colour for this reason.
+- Fake data left in qa130: two paths named "Open a small test bakery" (one from a first, failed attempt) and some ticks.

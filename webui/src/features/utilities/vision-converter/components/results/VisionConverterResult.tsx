@@ -7,18 +7,27 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, Download, Eye, Pencil, Share2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Eye, Pencil, Share2 } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 
-export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: string }) {
+export function VisionConverterResult({
+  markdown: savedMarkdown,
+  sourceFile = null,
+}: {
+  markdown: string;
+  /** The image that produced this result, when it is still in this page session. Not saved. */
+  sourceFile?: File | null;
+}) {
   const [markdown, setMarkdown] = useState(savedMarkdown);
   const [lastOutput, setLastOutput] = useState(savedMarkdown);
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
+  // Read the file with FileReader (async), so no object URL needs revoking under React Strict Mode.
+  const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
 
   if (lastOutput !== savedMarkdown) {
     setLastOutput(savedMarkdown);
@@ -26,12 +35,23 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
   }
   // Edits live in this component only. They are not saved, so say so once the text differs.
   const isEdited = markdown !== savedMarkdown;
+  const sourceUrl = preview?.file === sourceFile ? preview.url : null;
 
   useEffect(() => {
     // Feature check runs after mount, so the server and first client render match.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCanShare(typeof navigator.share === "function");
   }, []);
+
+  useEffect(() => {
+    if (!sourceFile) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setPreview({ file: sourceFile, url: reader.result });
+    };
+    reader.readAsDataURL(sourceFile);
+    return () => reader.abort();
+  }, [sourceFile]);
 
   const handleCopy = async () => {
     try {
@@ -91,6 +111,20 @@ export function VisionConverterResult({ markdown: savedMarkdown }: { markdown: s
       <CardContent className="space-y-3">
         {markdown !== "" && (
           <p className="text-xs text-muted-foreground">AI-generated from your image. Check it against the original before you use it.</p>
+        )}
+        {sourceUrl && (
+          <details className="group rounded-lg border border-border bg-muted/30 p-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-1 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8 [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+              Compare with your image
+            </summary>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={sourceUrl}
+              alt="The image you converted"
+              className="mt-2 max-h-96 w-full rounded-md border border-border bg-background object-contain"
+            />
+          </details>
         )}
         {isEdited && (
           <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">

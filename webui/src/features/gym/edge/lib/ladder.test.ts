@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { barFor, calls, closeBar, GRACE_SECONDS, scoreChecks, TOP_LEVEL, type Line } from "./ladder";
+import { barFor, calls, closeBar, GRACE_SECONDS, LEVEL_CHANGES, scoreChecks, times, TOP_LEVEL, type Line } from "./ladder";
 
 const line = (over: Partial<Line> = {}): Line => ({ id: "l1", name: "Explaining", proven: 0, open: null, history: [], ...over });
 const open = { level: 1, call: false, task: "Explain DNS.", startedAt: "2026-01-01T00:00:00.000Z", submittedAt: "2026-01-01T00:01:00.000Z", response: "Names to numbers." };
@@ -49,4 +49,17 @@ test("a clear raises the line, a miss leaves it", () => {
 
 test("no checks never counts as a clear", () => {
   assert.equal(closeBar(line({ open }), [], "2026-01-01T00:02:00.000Z").proven, 0);
+});
+
+test("the level list matches the bar at each level", () => {
+  assert.equal(LEVEL_CHANGES.length, TOP_LEVEL);
+  for (let level = 1; level <= TOP_LEVEL; level++) {
+    assert.equal(LEVEL_CHANGES[level - 1], barFor(level).change);
+  }
+});
+
+test("counts read naturally in a sentence", () => {
+  assert.equal(times(0), "0 times");
+  assert.equal(times(1), "1 time");
+  assert.equal(times(4), "4 times");
 });

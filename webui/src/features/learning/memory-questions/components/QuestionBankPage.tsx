@@ -8,15 +8,16 @@
 
 import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Play, Search, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/features/common/components/states";
 import { cn } from "@/lib/utils";
 import { generateMemoryQuestionsAction } from "../actions/crud";
 import { AddQuestionForm } from "./AddQuestionForm";
+import { TopicShelves } from "./TopicShelves";
 import {
   AUTO_COUNT,
   COUNT_OPTIONS,
@@ -29,6 +30,7 @@ import {
   resolveQuestionType,
   type CountChoice,
 } from "../lib/options";
+import { recallLabel } from "../lib/topics";
 import type { MemoryQuestion } from "../types";
 
 const PAGE_SIZE = 10;
@@ -36,11 +38,20 @@ const CONTENT_MAX = 4000;
 const LABEL_MAX = 80;
 const ALL_TOPICS = "__all__";
 
+/** Fills the form only. Nothing is sent to the model until the learner presses Generate. */
+const EXAMPLE = {
+  label: "Water cycle",
+  content:
+    "The water cycle: water evaporates from oceans and lakes, rises and cools into clouds (condensation), then falls as rain or snow (precipitation). It runs back to the sea over land or soaks into the ground.",
+};
+
 function formatDue(dueAt: string, asOf: number): string {
   if (Date.parse(dueAt) <= asOf) return "Due now";
   return `Next review ${new Date(dueAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: topic cards above the list (filter and quiz per topic),
+// a worked example in the empty state, and a recall line on each question. Once there are questions, the list comes first on phones.
 /**
  * `asOf` is the server's time when the page was rendered (ms since epoch). Passing it in keeps
  * server and client markup identical, so "Due now" never causes a hydration mismatch.
@@ -69,6 +80,14 @@ export function QuestionBankPage({
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+
+  function useExample() {
+    setContent(EXAMPLE.content);
+    setLabel(EXAMPLE.label);
+    setError(null);
+    contentRef.current?.focus();
+  }
 
   const dueCount = useMemo(() => items.filter((item) => Date.parse(item.dueAt) <= asOf).length, [items, asOf]);
   const topics = useMemo(() => [...new Set(items.map((item) => item.label))].sort((a, b) => a.localeCompare(b)), [items]);
@@ -164,6 +183,7 @@ export function QuestionBankPage({
             </label>
             <Textarea
               id="mq-content"
+              ref={contentRef}
               value={content}
               onChange={(event) => setContent(event.target.value)}
               maxLength={CONTENT_MAX}
@@ -301,20 +321,32 @@ export function QuestionBankPage({
       )}
 
       {items.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <Brain className="h-8 w-8 text-muted-foreground/50" aria-hidden />
-            <p className="text-sm font-medium">No questions yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Paste some content above and generate questions, or write your own.
-            </p>
-            <p className="max-w-sm text-xs text-muted-foreground">
-              Try: &ldquo;The water cycle: evaporation, condensation, precipitation.&rdquo;
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Brain}
+          title="No questions yet"
+          action={
+            <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 md:h-9" disabled={isPending} onClick={useExample}>
+              <Wand2 className="h-4 w-4" aria-hidden />
+              Use the water cycle example
+            </Button>
+          }
+        >
+          <p>
+            Paste notes above, or write your own. The example fills the form. Nothing is sent to the AI until you press Generate.
+          </p>
+        </EmptyState>
       ) : (
         <div className="space-y-3">
+          <TopicShelves
+            items={items}
+            asOf={asOf}
+            selected={topic === ALL_TOPICS ? null : topic}
+            onSelect={(next) => {
+              setTopic(next ?? ALL_TOPICS);
+              setPage(0);
+            }}
+          />
+
           <div className="grid gap-3 max-md:gap-2 md:grid-cols-[1fr_220px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -383,6 +415,8 @@ export function QuestionBankPage({
                           )}
                           <span aria-hidden>·</span>
                           <span>{formatDue(item.dueAt, asOf)}</span>
+                          <span aria-hidden>·</span>
+                          <span>{recallLabel(item)}</span>
                         </p>
                       </div>
                       <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />

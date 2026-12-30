@@ -28,11 +28,9 @@ test.describe("/remember/memory-revision/sets", () => {
     const problems = watchPage(page);
     await page.goto("/remember/memory-revision/sets");
     // e2e282 has no saved sets in the seeded data, so the list must be empty.
-    await expect(page.getByRole("status")).toHaveText("0 saved · 0 due for revision");
+    await expect(page.getByRole("status").filter({ hasText: " saved · " })).toHaveText("0 saved · 0 due for revision");
     await expect(page.getByText("No saved sets yet")).toBeVisible();
-    await expect(
-      page.getByText("Create mnemonics, then choose “Save for revision” to keep them here."),
-    ).toBeVisible();
+    await expect(page.getByText(/choose “Save for revision” to keep it here/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Create a set" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Create a set" })).toBeEnabled();
     await expect(page.getByRole("link", { name: "Create mnemonics", exact: true }).last()).toBeVisible();

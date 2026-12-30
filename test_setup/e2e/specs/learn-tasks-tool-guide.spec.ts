@@ -16,7 +16,8 @@ test.describe("/learn/tasks?tool=guide", () => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
     await expect(page.getByRole("tab", { name: "Task Guide" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "Task Guide", level: 1 })).toBeVisible();
+    // The Task Guide page hides its own heading (hideHeading), so the page title is the hub's "Learning Tasks".
+    await expect(page.getByRole("heading", { name: "Learning Tasks", level: 1 })).toBeVisible();
     await expect(page.getByText("Nothing reaches My Tasks unless you add it.")).toBeVisible();
     await expectHealthy(page, problems);
   });

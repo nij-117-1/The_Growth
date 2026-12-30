@@ -13,21 +13,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MASTER_SUBJECT_CHANGED_EVENT } from "@/features/master-subject/types";
 import { localDay } from "../lib/dates";
 import { carryOver } from "../lib/sessions";
+import { savedNoteText, weekDays } from "../lib/week";
 import { loadPracticeLogAction } from "../actions";
 import type { PracticeLogData, PracticeSession } from "../types";
 import { InsightsPanel } from "./InsightsPanel";
 import { SessionForm, type FormPrefill } from "./SessionForm";
 import { SessionList } from "./SessionList";
 import { TimerPanel } from "./TimerPanel";
+import { WeekStrip } from "./WeekStrip";
 
 type TabId = "log" | "timer" | "insights";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a seven-day "This week" strip sits above the tabs so progress is visible on every tab, and a save confirmation states this week's total. The log form keeps its field order.
 export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
   const [data, setData] = useState(initial);
   const [tab, setTab] = useState<TabId>("log");
   const [prefill, setPrefill] = useState<FormPrefill | null>(null);
   const [formKey, setFormKey] = useState(0);
-  const [justSaved, setJustSaved] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const draft = useRef<FormPrefill | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
         setData(r.data);
         setLoadError(null);
         setPrefill(null);
-        setJustSaved(false);
+        setSavedMsg(null);
         setFormKey((k) => k + 1);
       } else {
         setLoadError(r.error);
@@ -57,7 +60,7 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
 
   function startEdit(session: PracticeSession) {
     setTab("log");
-    setJustSaved(false);
+    setSavedMsg(null);
     setPrefill({ ...session, banner: undefined });
     setFormKey((k) => k + 1);
   }
@@ -66,7 +69,7 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
     // Keep what was already typed, unless that was an edit of an older session.
     const typed = draft.current && !draft.current.id ? draft.current : {};
     const notes = [typed.notes, note].filter((part, i) => part && (i === 0 || !typed.notes?.includes(note))).join("\n");
-    setJustSaved(false);
+    setSavedMsg(null);
     setPrefill({ ...typed, minutes, notes, banner: "Minutes filled in from the timer. Add how it went, then save." });
     setFormKey((k) => k + 1);
     setTab("log");
@@ -90,7 +93,6 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
   const latest = data.sessions[0];
   const skills = [...new Set([subject.name, ...data.sessions.map((s) => s.subject)].filter(Boolean))].slice(0, 30);
   const { insights } = data;
-  const week = insights.weeks[insights.weeks.length - 1];
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 p-4 max-sm:p-0 sm:p-6">
       <header>
@@ -99,12 +101,6 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
         <p className={`text-sm text-muted-foreground${insights.totalSessions > 0 ? " max-sm:hidden" : ""}`}>
           Make each <span className="font-medium text-foreground">{subject.name}</span> session build on the last: log it in under a minute and leave yourself one thing to work on next.
         </p>
-        {insights.totalSessions > 0 ? (
-          <p className="mt-1 text-sm font-medium tabular-nums">
-            This week: {week.minutes}
-            {insights.weeklyTargetMinutes ? ` of ${insights.weeklyTargetMinutes}` : ""} min · Streak: {insights.currentStreakDays} {insights.currentStreakDays === 1 ? "day" : "days"}
-          </p>
-        ) : null}
       </header>
 
       {loadError ? (
@@ -117,6 +113,8 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
           Loading your sessions…
         </p>
       ) : null}
+
+      <WeekStrip days={weekDays(data.sessions, data.today)} insights={insights} />
 
       <Tabs
         ref={tabsRef}
@@ -158,10 +156,12 @@ export function PracticeLogPage({ initial }: { initial: PracticeLogData }) {
                 skills={skills}
                 carry={carryOver(data.sessions)}
                 draftRef={draft}
-                justSaved={justSaved}
+                savedNote={savedMsg}
                 prefill={prefill}
-                onSaved={(next) => {
-                  setJustSaved(true);
+                onSaved={(next, savedId) => {
+                  const saved = next.sessions.find((s) => s.id === savedId);
+                  const thisWeek = next.insights.weeks[next.insights.weeks.length - 1].minutes;
+                  setSavedMsg(saved ? savedNoteText(saved.minutes, thisWeek, next.insights.weeklyTargetMinutes) : "Session saved.");
                   draft.current = null;
                   setData(next);
                   setPrefill(null);

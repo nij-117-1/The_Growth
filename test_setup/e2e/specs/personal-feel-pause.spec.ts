@@ -37,10 +37,11 @@ test.describe("/personal/feel/pause", () => {
     await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
     await expect(page.getByRole("group", { name: "How long" })).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "Breathe in" })).toBeVisible();
-    await expect(page.getByText("4 · 60 seconds to go")).toBeVisible();
+    await expect(page.getByText("4 seconds of this breath · 60 seconds left in the pause")).toBeVisible();
 
     await page.clock.runFor(5_000);
     await expect(page.getByRole("status").filter({ hasText: "Breathe out" })).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Time in this pause" })).toHaveAttribute("aria-valuenow", "5");
 
     await page.getByRole("button", { name: "Stop" }).click();
     await expect(page.getByRole("button", { name: "Start breathing" })).toBeVisible();
@@ -62,10 +63,51 @@ test.describe("/personal/feel/pause", () => {
     await expect(page.getByLabel("Worse")).toBeEnabled();
 
     await page.getByText("Better", { exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Saved to your record" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Breathe again" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Now see it another way" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "See it another way" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "See what helps me" })).toHaveAttribute("href", "/personal/feel/patterns");
     await expectHealthy(page, problems);
+  });
+
+  test("strength before and after is saved and shows in your pauses", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/personal/feel/pause");
+    await page.getByText("Strong", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Start breathing" }).click();
+    await page.clock.runFor(60_000);
+    await expect(page.getByRole("status").filter({ hasText: "Done" })).toBeVisible();
+    await page.clock.resume();
+    await page.getByText("Mild", { exact: true }).click();
+    await page.getByText("Better", { exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved to your record: Strong to Mild, better." })).toBeVisible();
+
+    await page.goto("/personal/feel/pause");
+    await expect(page.getByRole("heading", { name: "Your pauses" })).toBeVisible();
+    await expect(page.getByText(/Strong to Mild, better/).first()).toBeVisible();
+  });
+
+  test("a failed save keeps the answers and offers a retry", async ({ page }) => {
+    await page.clock.install();
+    let failNext = true;
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (failNext && request.headers()["next-action"] && (request.postData() ?? "").includes('"change"')) {
+        failNext = false;
+        return route.fulfill({ status: 500, contentType: "text/plain", body: "simulated failure" });
+      }
+      return route.continue();
+    });
+    await page.goto("/personal/feel/pause");
+    await page.getByRole("button", { name: "Start breathing" }).click();
+    await page.clock.runFor(60_000);
+    await expect(page.getByRole("status").filter({ hasText: "Done" })).toBeVisible();
+    await page.clock.resume();
+    await page.getByText("Worse", { exact: true }).click();
+    await expect(page.getByText("Could not save. Your answers are kept. Try again.")).toBeVisible();
+    await expect(page.getByLabel("Worse")).toBeChecked();
+    await page.getByRole("button", { name: "Try saving again" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved to your record: Worse." })).toBeVisible();
   });
 
   test("the 2 minute choice counts down to 120 seconds", async ({ page }) => {
@@ -74,9 +116,9 @@ test.describe("/personal/feel/pause", () => {
     await page.getByText("2 min", { exact: true }).click();
     await expect(page.getByLabel("2 min")).toBeChecked();
     await page.getByRole("button", { name: "Start breathing" }).click();
-    await expect(page.getByText("4 · 120 seconds to go")).toBeVisible();
+    await expect(page.getByText("4 seconds of this breath · 120 seconds left in the pause")).toBeVisible();
     await page.clock.runFor(1_000);
-    await expect(page.getByText("3 · 119 seconds to go")).toBeVisible();
+    await expect(page.getByText("3 seconds of this breath · 119 seconds left in the pause")).toBeVisible();
     await page.getByRole("button", { name: "Stop" }).click();
   });
 

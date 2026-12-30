@@ -1,5 +1,7 @@
 import { Metadata } from "next";
+import { Mic } from "lucide-react";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { PageHeader } from "@/features/common/components/page-header";
 import { getSpeechSettings } from "@/features/ai/actions/speech";
 import { getCurrentIdentity } from "@/features/ai/lib/llm";
 import { listSessions } from "@/features/utilities/live-transcription/lib/store";
@@ -26,13 +28,11 @@ export default async function LiveTranscriptionPage() {
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <SetPageTitle title="Live Transcription" />
 
-      <header className="space-y-2">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Live Transcription</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground max-sm:sr-only">
-          Listen instead of typing: record a lecture, meeting, or your own thinking, read it as text, and turn it into
-          notes.
-        </p>
-      </header>
+      <PageHeader
+        icon={Mic}
+        title="Live Transcription"
+        description="Record a lecture, meeting or your own thinking. Read it as it arrives, then turn it into notes."
+      />
 
       <LiveTranscriptionApp initialSessions={sessions} transcriptionReady={transcriptionReady} setupHint={setupHint} />
     </div>

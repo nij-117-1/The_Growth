@@ -1,5 +1,8 @@
 // src/features/tools/food-diary/components/MealList.tsx
-/** The day's meals. Edit opens the review step. Delete needs a second tap. Empty shows a real example. */
+/**
+ * The day's meals. Edit opens the review step. Delete needs a second tap. Empty shows a real
+ * example. Under the list, recent meals can be logged again to this day in one tap.
+ */
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
@@ -9,15 +12,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useConfirmTap } from "./useConfirmTap";
 import type { MealEntry } from "../types";
 
+const REPEAT_SHOWN = 3;
+
 interface MealListProps {
   meals: MealEntry[];
+  /** Newest meal of each name, from earlier days too. */
+  recent: MealEntry[];
   busy: boolean;
   onAdd: () => void;
   onEdit: (meal: MealEntry) => void;
   onDelete: (id: string) => void;
+  onRepeat: (meal: MealEntry) => void;
 }
 
-export function MealList({ meals, busy, onAdd, onEdit, onDelete }: MealListProps) {
+export function MealList({ meals, recent, busy, onAdd, onEdit, onDelete, onRepeat }: MealListProps) {
   return (
     <Card>
       <CardHeader>
@@ -44,6 +52,28 @@ export function MealList({ meals, busy, onAdd, onEdit, onDelete }: MealListProps
             ))}
           </ul>
         )}
+
+        {recent.length > 0 ? (
+          <div className="grid gap-2 border-t border-border pt-4">
+            <p className="text-sm font-medium">Log a recent meal again</p>
+            <ul className="grid gap-2">
+              {recent.slice(0, REPEAT_SHOWN).map((meal) => (
+                <li key={meal.id}>
+                  <Button
+                    variant="outline"
+                    className="h-auto min-h-11 w-full justify-start whitespace-normal text-left lg:min-h-9"
+                    disabled={busy}
+                    onClick={() => onRepeat(meal)}
+                  >
+                    <span className="min-w-0 break-words">{meal.name}</span>
+                    <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{Math.round(meal.calories_kcal)} kcal</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">Adds a copy to the day you are viewing, at the time now. Change it afterwards with Edit.</p>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

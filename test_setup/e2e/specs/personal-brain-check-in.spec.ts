@@ -26,11 +26,13 @@ test.describe("/personal/brain-check-in", () => {
     await signIn(page, "e2e243");
   });
 
-  test("the page loads and shows its heading and the instructions", async ({ page }) => {
+  test("the page loads, shows its heading, and the rules open from a closed disclosure", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(ROUTE);
     await expect(page.getByRole("heading", { name: "Brain check-in", level: 1 })).toBeVisible();
-    await expect(page.getByText("About 5 minutes.")).toBeVisible();
+    await expect(page.getByText("About 5 minutes. Your own baseline, to compare before and after.")).toBeVisible();
+    await expect(page.getByText("Four parts: word recall, digit span, matching speed and reasoning.")).toBeHidden();
+    await page.getByText("How the check-in works").click();
     await expect(page.getByText("Four parts: word recall, digit span, matching speed and reasoning.")).toBeVisible();
     await expectHealthy(page, problems);
   });

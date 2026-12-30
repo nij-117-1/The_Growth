@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   AnswerFormSchema,
+  AnswerResponseSchema,
   McqFormSchema,
   SolverFormSchema,
   optionLetters,
@@ -130,4 +131,20 @@ test("Expert answer form: the response format defaults to bullet points", () => 
   });
   assert.equal(result.success, true);
   if (result.success) assert.equal(result.data.response_format, "bullet_points");
+});
+
+test("Expert answer result: an answer saved without a question still parses (older saves)", () => {
+  const result = AnswerResponseSchema.safeParse({ answer_text: "Old answer.", key_concepts_covered: ["Caching"] });
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.data.question, undefined);
+});
+
+test("Expert answer result: the question the answer responds to is kept", () => {
+  const result = AnswerResponseSchema.safeParse({
+    answer_text: "New answer.",
+    key_concepts_covered: [],
+    question: "How would you design a rate limiter?",
+  });
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.data.question, "How would you design a rate limiter?");
 });

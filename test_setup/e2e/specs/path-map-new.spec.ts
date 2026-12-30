@@ -65,6 +65,19 @@ test.describe("/path/map/new", () => {
     await expectHealthy(page, problems);
   });
 
+  test("an example chip fills the goal and field for the chosen kind, without creating anything", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/path/map/new");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Medicine and health care").check();
+    await page.getByRole("button", { name: "Become a heart surgeon", exact: true }).click();
+    await expect(page.getByLabel("Your goal")).toHaveValue("Become a heart surgeon");
+    await expect(page.getByLabel("Your field")).toHaveValue("Medicine");
+    // Nothing is created: the page stays on the form.
+    await expect(page).toHaveURL(/\/path\/map\/new$/);
+    await expectHealthy(page, problems);
+  });
+
   test("submitting with no goal or field shows the required messages", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/path/map/new");

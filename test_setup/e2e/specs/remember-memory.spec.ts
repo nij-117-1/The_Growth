@@ -1,6 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
+
+/** Clicks Start once the page is interactive, and waits for the study phase before going on. */
+async function startRound(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Study these" })).toBeVisible();
+}
 
 test.describe("/remember/memory", () => {
   test.beforeEach(async ({ page }) => {
@@ -44,7 +51,7 @@ test.describe("/remember/memory", () => {
   test("words drill: study the list, type it back, and see the score", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory/words");
-    await page.getByRole("button", { name: "Start" }).click();
+    await startRound(page);
     const round = page.getByRole("region", { name: "Round" });
     await expect(round.getByRole("heading", { name: "Study these" })).toBeVisible();
     const words = await round.getByRole("listitem").allInnerTexts();
@@ -55,6 +62,8 @@ test.describe("/remember/memory", () => {
     await page.getByRole("button", { name: "Check my answer" }).click();
 
     await expect(round.getByRole("heading", { name: `${words.length} of ${words.length} right` })).toBeVisible();
+    // Again reads "Saving…" until the round is saved, so wait for the saved state first.
+    await expect(page.getByText("Saved to your progress.")).toBeVisible({ timeout: 15_000 });
     await expect(round.getByRole("button", { name: "Again" })).toBeEnabled();
     await expect(page.getByText("This result could not be saved.")).toHaveCount(0);
     await expectHealthy(page, problems);
@@ -63,7 +72,7 @@ test.describe("/remember/memory", () => {
   test("numbers drill: type the digits back in order", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory/numbers");
-    await page.getByRole("button", { name: "Start" }).click();
+    await startRound(page);
     const round = page.getByRole("region", { name: "Round" });
     const shown = round.locator("p").filter({ hasText: /^\d[\d ]*\d$/ });
     await expect(shown).toBeVisible();
@@ -80,7 +89,7 @@ test.describe("/remember/memory", () => {
   test("shopping list drill: type the items back in the same order", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory/list");
-    await page.getByRole("button", { name: "Start" }).click();
+    await startRound(page);
     const round = page.getByRole("region", { name: "Round" });
     const items = await round.getByRole("listitem").allInnerTexts();
     expect(items.length).toBeGreaterThan(0);
@@ -110,7 +119,7 @@ test.describe("/remember/memory", () => {
       await expect(dialog).toHaveCount(0);
     }
     await page.goto("/remember/memory/words");
-    await page.getByRole("button", { name: "Start" }).click();
+    await startRound(page);
     const round = page.getByRole("region", { name: "Round" });
     const words = await round.getByRole("listitem").allInnerTexts();
     await page.getByRole("button", { name: "Hide and recall" }).click();

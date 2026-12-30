@@ -1,16 +1,40 @@
 import { expect, test } from "@playwright/test";
 import { expectHealthy, watchPage } from "../support/health";
-import { signIn } from "../support/session";
+import { TEST_PASSWORD } from "../support/constants.mjs";
+import type { Page } from "@playwright/test";
 
 // A month far from today, so it does not clash with any real data on the fake account.
 const TEST_MONTH = "2031-03";
 const FRESH_MONTH = "2031-04";
 
+/**
+ * Same steps as the shared signIn helper, but waits for the login page to finish loading before it submits.
+ * On the slow QA dev server the shared helper can click before React hydrates, and the form then submits as a plain GET.
+ */
+async function signIn(page: Page, username: string): Promise<void> {
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  await waitForHydration(page);
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password", { exact: true }).fill(TEST_PASSWORD);
+  await page.getByRole("button", { name: /sign in|log in/i }).click();
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 60_000 });
+}
+
+/** React has attached to the page's inputs. Typing before this can leave the DOM and React state out of step. */
+async function waitForHydration(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => [...document.querySelectorAll("input")].some((el) => Object.keys(el).some((key) => key.startsWith("__reactProps")))), { timeout: 60_000 })
+    .toBe(true);
+}
+
 /** Opens the budget and waits for the page to settle, so the month change reaches the sheet's state. */
 async function openSheet(page: import("@playwright/test").Page, month: string): Promise<void> {
   await page.goto("/personal/budget");
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Month").fill(month);
+  await waitForHydration(page);
+  // Exact match: the "Saved months" list has a heading that also contains "Month".
+  await page.getByLabel("Month", { exact: true }).fill(month);
 }
 
 test.describe("/personal/budget", () => {
@@ -64,7 +88,7 @@ test.describe("/personal/budget", () => {
     await expect(page.getByRole("status").filter({ hasText: "left 400" })).toBeVisible();
 
     await page.getByRole("button", { name: "Save this month" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible({ timeout: 45_000 });
 
     // The saved sheet comes back after a reload.
     await page.reload();
@@ -77,7 +101,30 @@ test.describe("/personal/budget", () => {
     await deleteButton.click();
     await expect(page.getByRole("button", { name: `Tap again to delete the sheet for ${TEST_MONTH}` })).toBeVisible();
     await page.getByRole("button", { name: `Tap again to delete the sheet for ${TEST_MONTH}` }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Deleted." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Deleted." })).toBeVisible({ timeout: 45_000 });
+    await expectHealthy(page, problems);
+  });
+
+  test("a saved month is listed with what was left, and the list reopens it", async ({ page }) => {
+    const problems = watchPage(page);
+    const listed = "May 2031";
+    await openSheet(page, "2031-05");
+    await page.getByLabel("Amount for Pay").fill("1000");
+    await page.getByLabel("Amount for Rent").fill("400");
+    await page.getByRole("button", { name: "Save this month" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible({ timeout: 45_000 });
+
+    const row = page.getByRole("button", { name: new RegExp(`^${listed}`) });
+    await expect(row).toContainText("600");
+    await openSheet(page, FRESH_MONTH);
+    await row.click();
+    await expect(page.getByLabel("Month", { exact: true })).toHaveValue("2031-05");
+    await expect(page.getByLabel("Amount for Rent")).toHaveValue("400");
+
+    // Tidy up the fake month.
+    await page.getByRole("button", { name: "Delete this month" }).click();
+    await page.getByRole("button", { name: `Tap again to delete the sheet for ${listed}` }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Deleted." })).toBeVisible({ timeout: 45_000 });
     await expectHealthy(page, problems);
   });
 

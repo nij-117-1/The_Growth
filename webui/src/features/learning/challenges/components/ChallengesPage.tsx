@@ -1,4 +1,7 @@
 // src/features/learning/challenges/components/ChallengesPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the setup is a topic and one action,
+// with the other choices behind a "Tune" summary, so the main action is never far down the page.
+// A passed check offers a harder challenge as the next step, and the result shows a progress line.
 /**
  * Challenge Giver screen. The form comes first. Once challenges are back, they show as the result,
  * and Find more runs again from the result. A new result replaces the form's last run.
@@ -6,12 +9,14 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { ListChecks, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { useChallengeGiver } from "../hooks/useChallengeGiver";
+import type { ChallengeFormValues } from "../types";
 import { ChallengeFormBody } from "./ChallengeForm";
 import { ChallengeResults } from "./ChallengeResults";
 import { KeptChallenges } from "./KeptChallenges";
@@ -43,11 +48,13 @@ export function ChallengesPage() {
   }
 
   // Where the last run started, so its error shows beside that button only.
-  const [runFrom, setRunFrom] = useState<"form" | "result">("form");
+  const [runFrom, setRunFrom] = useState<"form" | "result" | "harder">("form");
+  // The card whose "harder" button started the last run.
+  const [harderIndex, setHarderIndex] = useState<number | null>(null);
 
-  async function generate(from: "form" | "result") {
+  async function generate(from: "form" | "result" | "harder", overrides?: Partial<ChallengeFormValues>) {
     setRunFrom(from);
-    await giver.give();
+    await giver.give(overrides);
   }
 
   // A failed run shows next to the button that started it. A failed save shows at the top.
@@ -75,7 +82,7 @@ export function ChallengesPage() {
       {result ? null : saveAlert}
       {giver.noSkill ? (
         <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
-          No skill is active. Choose one on the Learn page first, because the draft and kept challenges are saved per skill.
+          No skill is active, so this draft and your kept challenges will not be saved. <Link href="/learn" className="font-medium text-foreground underline underline-offset-2">Choose a skill on Learn</Link> to save them per skill.
         </p>
       ) : null}
       <ChallengeFormBody giver={giver} />
@@ -101,7 +108,22 @@ export function ChallengesPage() {
           <TabsTrigger value="kept">Kept ({giver.keptCount})</TabsTrigger>
         </TabsList>
         <TabsContent value="all" className="space-y-4">
-          <ChallengeResults giver={giver} result={result} challengeType={form.challengeType} skillLevel={form.skillLevel} onToggleKept={giver.toggleKept} />
+          <ChallengeResults
+            giver={giver}
+            result={result}
+            challengeType={form.challengeType}
+            skillLevel={form.skillLevel}
+            onToggleKept={giver.toggleKept}
+            harder={{
+              activeIndex: runFrom === "harder" ? harderIndex : null,
+              error: runFrom === "harder" ? giver.error : null,
+              pending: giver.pending,
+              onRun: (index, skillLevel) => {
+                setHarderIndex(index);
+                void generate("harder", { skillLevel });
+              },
+            }}
+          />
           {runFrom === "result" ? runError : null}
           <Button type="button" className="h-11 sm:h-11 w-full md:h-9" variant="outline" disabled={giver.pending} onClick={() => void generate("result")}>
             {giver.pending ? <Loader2 className="animate-spin" /> : <ListChecks />}

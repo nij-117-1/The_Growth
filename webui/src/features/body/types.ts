@@ -58,6 +58,22 @@ export const PLATE_HABITS = [
   { id: "water-first", label: "Water or a low-sugar drink with meals" },
 ] as const;
 
+/** Steps for the hour before bed. Ticks are kept per day. */
+export const WIND_DOWN = [
+  { id: "screens", label: "Screens away" },
+  { id: "lights", label: "Lights low" },
+  { id: "room", label: "Room cool, dark and quiet" },
+  { id: "tomorrow", label: "Tomorrow's things ready" },
+  { id: "calm", label: "Something calm: read, stretch or breathe" },
+] as const;
+export type WindDownId = (typeof WIND_DOWN)[number]["id"];
+
+export const WindDownSchema = z.object({
+  date: day,
+  ids: z.array(z.enum(WIND_DOWN.map((step) => step.id) as [WindDownId, ...WindDownId[]])),
+});
+export type WindDownDay = z.infer<typeof WindDownSchema>;
+
 export const EXPERIMENTS = [
   { id: "no-phone", label: "No phone in bed" },
   { id: "same-wake", label: "Get up at the same time" },
@@ -79,6 +95,7 @@ export interface BodyDoc {
   plate: { date: string; ids: string[] }[];
   moves: Move[];
   checks: BodyCheck[];
+  windDown: WindDownDay[];
 }
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };

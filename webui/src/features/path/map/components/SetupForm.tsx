@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PACKS } from "../../types";
 import { createPathAction } from "../actions";
+import { GOAL_EXAMPLES } from "../lib/examples";
 import { NOW_LIMIT } from "../types";
 import { DetailFields, toDetails, type DetailValues } from "./DetailFields";
 
@@ -52,6 +53,28 @@ export function SetupForm({ canCancel }: { canCancel: boolean }) {
       }}
     >
       <fieldset disabled={pending} className="space-y-4">
+        <div className="space-y-2">
+          <p id="setup-examples-label" className="text-sm font-medium">
+            Not sure what to write? Start from an example
+          </p>
+          <div role="group" aria-labelledby="setup-examples-label" className="flex flex-wrap gap-2">
+            {GOAL_EXAMPLES[values.pack].map((example) => (
+              <Button
+                key={example.goal}
+                type="button"
+                variant="outline"
+                className="min-h-11 max-w-full whitespace-normal text-left md:min-h-8"
+                onClick={() => {
+                  setInvalid(false);
+                  setError("");
+                  setValues({ ...values, goal: example.goal, field: example.field });
+                }}
+              >
+                {example.goal}
+              </Button>
+            ))}
+          </div>
+        </div>
         <DetailFields values={values} onChange={setValues} idPrefix="setup" invalid={invalid} />
         <div className="space-y-1.5">
           <label htmlFor="setup-now" className="block text-sm font-medium">

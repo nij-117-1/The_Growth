@@ -5,7 +5,9 @@
  */
 "use client";
 
-import { CheckCircle2, SearchCheck, XCircle } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, CheckCircle2, SearchCheck, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
@@ -20,9 +22,13 @@ interface SolverResultProps {
   /** Runs the solver again with the inputs now in the form. */
   onRegenerate?: () => void;
   regenerating?: boolean;
+  /** Clears the form for the next question. Asked for with a second press, since it clears the question. */
+  onNext?: () => void;
+  nextDisabled?: boolean;
 }
 
-export function SolverResult({ result, options, onRegenerate, regenerating = false }: SolverResultProps) {
+export function SolverResult({ result, options, onRegenerate, regenerating = false, onNext, nextDisabled = false }: SolverResultProps) {
+  const [confirmNext, setConfirmNext] = useState(false);
   const picked = result.user_choice;
   const pickedRight = picked === result.correct_option;
   const correctText = options?.[result.correct_option]?.trim();
@@ -66,6 +72,31 @@ export function SolverResult({ result, options, onRegenerate, regenerating = fal
             regenerateDisabled={regenerating}
           />
         </div>
+        {onNext && (
+          <div className="flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              {confirmNext ? "This clears the question and options. Press again to start a new question." : "Done with this one?"}
+            </p>
+            <Button
+              type="button"
+              variant={confirmNext ? "destructive" : "outline"}
+              className="h-11 w-full gap-2 sm:h-9 sm:w-auto"
+              disabled={nextDisabled}
+              onClick={() => {
+                if (!confirmNext) {
+                  setConfirmNext(true);
+                  return;
+                }
+                setConfirmNext(false);
+                onNext();
+              }}
+              onBlur={() => setConfirmNext(false)}
+            >
+              {confirmNext ? "Clear and start new" : "Next question"}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

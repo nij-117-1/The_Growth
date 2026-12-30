@@ -20,10 +20,22 @@ test.describe("/personal/decisions", () => {
     await page.goto("/personal/decisions");
     await expect(page.getByRole("heading", { name: "Decision journal", level: 1 })).toBeVisible();
     test.skip(
-      (await page.getByText("Nothing yet.").count()) === 0,
+      (await page.getByText("No decisions written yet").count()) === 0,
       "the shared test account already has decisions, so the empty state cannot be shown",
     );
-    await expect(page.getByText("Nothing yet. Start with a small one", { exact: false })).toBeVisible();
+    await expect(page.getByText("Start with a small one, such as what to cook for guests.", { exact: false })).toBeVisible();
+  });
+
+  test("the example button fills the form without saving", async ({ page }) => {
+    await page.goto("/personal/decisions");
+    test.skip(
+      (await page.getByRole("button", { name: "Use this example" }).count()) === 0,
+      "the shared test account already has decisions, so the example button is not shown",
+    );
+    await page.getByRole("button", { name: "Use this example" }).click();
+    await expect(page.getByLabel(/What are you deciding/)).toHaveValue(/evening course/);
+    await expect(page.getByLabel(/What are you deciding/)).toBeFocused();
+    await expect(page.getByText("Saved. It will wait here for its date.")).toHaveCount(0);
   });
 
   test("the write form offers the confidence levels and requires a check date", async ({ page }) => {
@@ -41,10 +53,11 @@ test.describe("/personal/decisions", () => {
 
   test("a saved decision appears in the list with its check date", async ({ page }) => {
     const problems = watchPage(page);
-    const choice = "Fake course choice for e2e review";
+    const choice = `Fake course choice for e2e review ${Date.now()}`;
     await page.goto("/personal/decisions");
     await page.getByLabel(/What are you deciding/).fill(choice);
     await page.getByLabel(/What do you expect to happen/).fill("Attend at least 3 of the first 4 sessions");
+    await page.getByText("Add other options or what could go wrong").click();
     await page.getByLabel(/What else could you do/).fill("Weekend course");
     await page.getByRole("radio", { name: "90%", exact: true }).check();
     await page.getByLabel("When will you check what happened?").fill("2027-02-01");
@@ -63,14 +76,14 @@ test.describe("/personal/decisions", () => {
 
   test("a decision can be deleted with the two-tap button", async ({ page }) => {
     const problems = watchPage(page);
-    const choice = "Fake course choice for e2e delete";
+    const choice = `Fake course choice for e2e delete ${Date.now()}`;
     await page.goto("/personal/decisions");
     await page.getByLabel(/What are you deciding/).fill(choice);
     await page.getByLabel(/What do you expect to happen/).fill("Finish the first module");
     await page.getByLabel("When will you check what happened?").fill("2027-03-01");
     await page.getByRole("button", { name: "Save decision" }).click();
     const card = page.getByRole("listitem").filter({ hasText: choice });
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: 30_000 });
 
     await card.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(card.getByRole("button", { name: "Tap again to delete this decision" })).toBeVisible();

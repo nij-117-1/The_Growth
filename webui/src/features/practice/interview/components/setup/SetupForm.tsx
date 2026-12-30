@@ -7,10 +7,12 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { InputField, SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import type { UsePersistedFormResult } from "@/features/learning/explainer/hooks/usePersistedForm";
 import type { InterviewSetupValues } from "../../types";
+import type { CvPrefill } from "../../lib/cv-prefill";
 import { positionLevelOptions, questionTypeOptions, roundOptions } from "../../lib/options";
 
 interface SetupFormProps {
@@ -21,6 +23,8 @@ interface SetupFormProps {
   hasSession?: boolean;
   /** True after the first press to replace a running interview; the next press replaces it. */
   replaceArmed?: boolean;
+  /** The CV Builder's name and background, when the CV has any. Offered as a one-press fill. */
+  cv?: CvPrefill | null;
   onStart: (values: InterviewSetupValues) => void;
 }
 
@@ -36,11 +40,19 @@ const MORE_FIELDS = [
   "duration_minutes",
 ] as const;
 
-export function SetupForm({ persisted, isPending, error, hasSession, replaceArmed, onStart }: SetupFormProps) {
-  const { register, control, handleSubmit, formState } = persisted.form;
+export function SetupForm({ persisted, isPending, error, hasSession, replaceArmed, cv, onStart }: SetupFormProps) {
+  const { register, control, handleSubmit, formState, getValues, setValue } = persisted.form;
   const errors = formState.errors;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreHasError = MORE_FIELDS.some((name) => errors[name]);
+
+  /** Fills the background from the CV. The name is only filled when it is empty, so typed input is kept. */
+  const useCv = () => {
+    if (!cv) return;
+    const options = { shouldDirty: true, shouldValidate: true };
+    setValue("candidate_experience", cv.experience, options);
+    if (!getValues("candidate_name").trim() && cv.name) setValue("candidate_name", cv.name, options);
+  };
 
   return (
     <form onSubmit={handleSubmit(onStart)} className="space-y-4" noValidate>
@@ -80,6 +92,14 @@ export function SetupForm({ persisted, isPending, error, hasSession, replaceArme
         {...register("candidate_experience")}
         error={errors.candidate_experience?.message}
       />
+      {cv ? (
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Summary and experience from your CV Builder. An AI model receives them too.</p>
+          <Button type="button" variant="outline" size="sm" className="h-11 max-sm:w-full sm:h-11 lg:h-8" disabled={isPending} onClick={useCv}>
+            Use my CV
+          </Button>
+        </div>
+      ) : null}
       <InputField
         className="md:max-lg:h-11"
         label="Your skills"

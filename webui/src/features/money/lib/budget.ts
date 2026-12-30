@@ -23,6 +23,43 @@ export function totals(lines: readonly { kind: "in" | "out"; amount: number }[])
   return { income: income / 100, spent: spent / 100, left: (income - spent) / 100 };
 }
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+
+/** "2026-07" to "July 2026". Expects a month that passed MonthSchema. */
+export function monthLabel(month: string): string {
+  const [year, number] = month.split("-");
+  return `${MONTH_NAMES[Number(number) - 1] ?? number} ${year}`;
+}
+
+export interface MonthSummary {
+  month: string;
+  income: number;
+  spent: number;
+  left: number;
+  lines: number;
+}
+
+/** Every saved month, newest first. Months are "YYYY-MM", so a plain sort is a date sort. */
+export function monthSummaries(budget: Budget): MonthSummary[] {
+  return Object.keys(budget)
+    .sort()
+    .reverse()
+    .map((month) => ({ month, ...totals(budget[month]), lines: budget[month].length }));
+}
+
+/** Each money-out line with its share of all money out, as a whole percent. Lines with no amount are left out. */
+export function outgoingShares(lines: readonly { kind: "in" | "out"; label: string; amount: number }[]): { label: string; amount: number; percent: number }[] {
+  const { spent } = totals(lines);
+  return lines
+    .filter((line) => line.kind === "out" && Number.isFinite(line.amount) && line.amount > 0)
+    .map((line) => ({ label: line.label, amount: line.amount, percent: spent > 0 ? Math.round((line.amount * 100) / spent) : 0 }));
+}
+
+/** True when two sheets hold the same lines in the same order. Used to tell unsaved edits from saved ones. */
+export function sameLines(a: readonly Line[], b: readonly Line[]): boolean {
+  return a.length === b.length && a.every((line, index) => line.kind === b[index].kind && line.label === b[index].label && line.amount === b[index].amount);
+}
+
 export function normalizeBudget(stored: unknown): Budget {
   const budget: Budget = {};
   for (const [month, lines] of Object.entries((stored ?? {}) as Record<string, unknown>)) {

@@ -4,7 +4,7 @@ import { signIn } from "../support/session";
 
 test.describe("/work/career", () => {
   test.beforeEach(async ({ page }) => {
-    await signIn(page, "e2e350");
+    await signIn(page, "qa095");
   });
 
   test("the page loads and shows its heading, tabs and side panels", async ({ page }) => {
@@ -15,7 +15,8 @@ test.describe("/work/career", () => {
     await expect(tabs.getByRole("link", { name: "Job-ready board" })).toHaveAttribute("aria-current", "page");
     await expect(tabs.getByRole("link", { name: "My CV" })).toBeVisible();
     await expect(tabs.getByRole("link", { name: "Choose a skill" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "Left to do" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Next step" })).toBeVisible();
+    await expect(page.getByText(/things left to do/)).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Practise" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Away from the screen" })).toBeVisible();
     await expect(page.getByText("Only your account can see it.")).toBeVisible();
@@ -29,6 +30,15 @@ test.describe("/work/career", () => {
     await expect(page.getByRole("textbox", { name: "Job title" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Applications" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add an application" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Applications by stage" })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the next step has a link that goes somewhere real", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/work/career");
+    const next = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Next step" }) });
+    await expect(next.getByRole("link").first()).toHaveAttribute("href", /^(#|\/)/);
     await expectHealthy(page, problems);
   });
 

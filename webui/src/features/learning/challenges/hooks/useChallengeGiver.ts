@@ -90,27 +90,36 @@ export function useChallengeGiver() {
     setForm((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  /** Generates a batch. Resolves true when a new result was saved. */
-  const give = useCallback(async (): Promise<boolean> => {
-    const run = generation.current;
-    setPending(true);
-    setError(null);
-    const response = await giveChallenges(form).catch(() => ({ ok: false as const, error: REQUEST_FAILED }));
-    if (run !== generation.current) return false;
-    setPending(false);
-    if (!response.ok) {
-      setError(response.error);
-      return false;
-    }
-    const next = response.data;
-    const stamped = next.challenges.map((challenge) => ({
-      ...challenge,
-      challengeType: form.challengeType,
-      skillLevel: form.skillLevel,
-    }));
-    setResult((prev) => ({ ...next, challenges: mergeKept(prev?.challenges ?? [], stamped, keyOf) }));
-    return true;
-  }, [form]);
+  /**
+   * Generates a batch. `overrides` changes the run's values (for example a harder level) and
+   * also shows them in the form, so the learner sees what the batch was made for.
+   * Resolves true when a new result was saved.
+   */
+  const give = useCallback(
+    async (overrides?: Partial<ChallengeFormValues>): Promise<boolean> => {
+      const values: ChallengeFormValues = { ...form, ...overrides };
+      const run = generation.current;
+      setPending(true);
+      setError(null);
+      if (overrides) setForm(values);
+      const response = await giveChallenges(values).catch(() => ({ ok: false as const, error: REQUEST_FAILED }));
+      if (run !== generation.current) return false;
+      setPending(false);
+      if (!response.ok) {
+        setError(response.error);
+        return false;
+      }
+      const next = response.data;
+      const stamped = next.challenges.map((challenge) => ({
+        ...challenge,
+        challengeType: values.challengeType,
+        skillLevel: values.skillLevel,
+      }));
+      setResult((prev) => ({ ...next, challenges: mergeKept(prev?.challenges ?? [], stamped, keyOf) }));
+      return true;
+    },
+    [form],
+  );
 
   const patchById = useCallback((id: string, patch: Partial<Challenge>) => {
     setResult((prev) =>

@@ -28,7 +28,7 @@ test.describe("/path/recovery", () => {
     await page.getByRole("group", { name: "Stress" }).getByText("2", { exact: true }).click();
     await page.getByRole("button", { name: "Save today" }).click();
 
-    const saved = page.getByRole("status");
+    const saved = page.locator("div[role='status']");
     await expect(saved).toContainText("Saved.");
     await expect(page.getByRole("heading", { name: "Your entries" })).toBeVisible();
     const firstEntry = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Edit entry for/ }) }).first();
@@ -43,7 +43,7 @@ test.describe("/path/recovery", () => {
     await page.goto("/path/recovery");
     await page.getByLabel("Hours of sleep").fill("6.5");
     await page.getByRole("button", { name: "Save today" }).click();
-    await expect(page.getByRole("status")).toContainText("Saved.");
+    await expect(page.locator("div[role='status']")).toContainText("Saved.");
 
     await page.getByRole("button", { name: /^Edit entry for/ }).first().click();
     await expect(page.getByLabel("Hours of sleep")).toHaveValue("6.5");
@@ -67,14 +67,14 @@ test.describe("/path/recovery", () => {
     await page.goto("/path/recovery");
     await page.getByLabel("Hours of sleep").fill("8");
     await page.getByRole("button", { name: "Save today" }).click();
-    await expect(page.getByRole("status")).toContainText("Saved.");
+    await expect(page.locator("div[role='status']")).toContainText("Saved.");
 
     // First tap arms the button, second tap deletes.
     await page.getByRole("button", { name: /^Delete entry for/ }).first().click();
     await expect(page.getByRole("button", { name: /^Tap again to delete/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /^Tap again to delete/ }).first().click();
-    await expect(page.getByRole("status")).toContainText("Deleted the entry for");
-    await expect(page.getByText("No entries yet. Your first one appears here after you save it.")).toBeVisible();
+    await expect(page.locator("div[role='status']")).toContainText("Deleted the entry for");
+    await expect(page.getByText("No entries yet", { exact: true })).toBeVisible();
     await expectHealthy(page, problems);
   });
 
@@ -83,13 +83,13 @@ test.describe("/path/recovery", () => {
     await page.goto("/path/recovery");
     await page.getByLabel("Hours of sleep").fill("7");
     await page.getByRole("button", { name: "Save today" }).click();
-    await expect(page.getByRole("status")).toContainText("Saved.");
+    await expect(page.locator("div[role='status']")).toContainText("Saved.");
 
     await page.getByRole("button", { name: "Delete all entries" }).click();
     await expect(page.getByRole("button", { name: /^Tap again to delete all \d+ body log entries$/ })).toBeVisible();
     await page.getByRole("button", { name: /^Tap again to delete all \d+ body log entries$/ }).click();
     await expect(page.getByText("All body log entries were deleted.")).toBeVisible();
-    await expect(page.getByText("No entries yet. Your first one appears here after you save it.")).toBeVisible();
+    await expect(page.getByText("No entries yet", { exact: true })).toBeVisible();
     await expectHealthy(page, problems);
   });
 });

@@ -73,6 +73,29 @@ test.describe("/personal/feel/wait", () => {
     await expectHealthy(page, problems);
   });
 
+  test("a parked wait survives a reload in this tab, and stopping brings the words back", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/feel/wait");
+    await page.getByLabel("What do you want to say or do?").fill("Fake urge: send the long message now.");
+    await page.getByRole("button", { name: "Park it for 10 minutes" }).click();
+    await expect(page.getByText("You parked")).toBeVisible();
+
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("Fake urge: send the long message now.")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Time left" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Stop waiting" }).click();
+    await expect(page.getByLabel("What do you want to say or do?")).toHaveValue("Fake urge: send the long message now.");
+
+    await page.getByRole("button", { name: "Park it for 10 minutes" }).click();
+    await page.getByRole("button", { name: "Stop waiting" }).waitFor();
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("You parked")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("a worrying phrase shows the safety note with helplines", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/feel/wait");

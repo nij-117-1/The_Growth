@@ -154,6 +154,8 @@ export const AnswerResponseSchema = z.object({
   key_concepts_covered: z.array(z.string()),
   /** Absent in answers saved before follow-ups existed. */
   follow_up_questions: z.array(z.string()).default([]),
+  /** The question this answer responds to. Added by the page after a run; absent in older saves. */
+  question: z.string().optional(),
   status: z.string().default("success"),
 });
 export type AnswerResponse = z.infer<typeof AnswerResponseSchema>;

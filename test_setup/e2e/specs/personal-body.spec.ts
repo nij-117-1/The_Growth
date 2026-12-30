@@ -117,4 +117,16 @@ test.describe("/personal/body", () => {
     await expect(page.getByRole("button", { name: "Save the check" })).toBeVisible();
     await expectHealthy(page, problems);
   });
+
+  test("the today row and the last 7 days strip show progress", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/body");
+    const today = page.getByRole("navigation", { name: "Today so far" });
+    await expect(today.getByRole("link", { name: /^Sleep/ })).toHaveAttribute("href", "#sleep");
+    await expect(today.getByRole("link", { name: /^Movement/ })).toHaveAttribute("href", "#move");
+    const week = page.locator("section", { has: page.getByRole("heading", { name: "Your last 7 days" }) });
+    await expect(week.locator("li")).toHaveCount(7);
+    await expect(week.locator("li").last()).toHaveAttribute("aria-current", "date");
+    await expectHealthy(page, problems);
+  });
 });

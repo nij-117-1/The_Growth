@@ -1,20 +1,24 @@
 // src/features/tools/reminders/components/RemindersPage.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useReminderDraft } from "../hooks/useReminderDraft";
+import { useReminderLog } from "../hooks/useReminderLog";
 import { useReminderStore } from "../hooks/useReminderStore";
 import { getNotifyPermission, requestNotifyPermission, type NotifyPermission } from "../lib/browser-notify";
 import type { ReminderDraft } from "../lib/draft";
+import { countAnswersToday, type ReminderLogEntry } from "../lib/log";
+import { formatClock, nextFireToday } from "../lib/schedule";
 import { MAX_REMINDERS, validateReminderInput } from "../lib/validate";
 import type { Reminder } from "../types";
 import { AlertStatus } from "./AlertStatus";
 import { ReminderCard } from "./ReminderCard";
 import { ReminderForm, type FormError } from "./ReminderForm";
+import { TodaySummary } from "./TodaySummary";
 
 const EXAMPLES: { label: string; preset: Partial<ReminderDraft> }[] = [
   { label: "Drink water, every 2 hours", preset: { name: "Drink water", every: "2", unit: "hours" } },
@@ -30,13 +34,21 @@ const EXAMPLES: { label: string; preset: Partial<ReminderDraft> }[] = [
 
 interface RemindersPageProps {
   initialReminders: Reminder[];
+  /** Answers to alerts (Done or Skipped) from the last two weeks. */
+  initialLog: ReminderLogEntry[];
   /** The signed-in username, used to keep the browser's form cache per user. */
   owner: string;
 }
 
-/** Reminders: the saved list, an add or edit dialog, and what alerts can reach the user. */
-export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the page opens with a "Today" count of
+// what was done, skipped and still to come, so progress is visible without opening anything; alerts
+// carry Done and Skip buttons that log the answer (the loop closes); the form shows the schedule in
+// words as you type. Otherwise the layout keeps the shared header and the card grid.
+
+/** Reminders: today's progress, the saved list, an add or edit dialog, and what alerts can reach the user. */
+export function RemindersPage({ initialReminders, initialLog, owner }: RemindersPageProps) {
   const store = useReminderStore(initialReminders);
+  const log = useReminderLog(initialLog);
   const form = useReminderDraft(owner);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -59,6 +71,12 @@ export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
 
   const full = store.reminders.length >= MAX_REMINDERS;
   const editing = form.editingId !== null;
+  const today = now ? countAnswersToday(log, now) : null;
+  const nextToday = useMemo(() => {
+    if (!now) return null;
+    const next = nextFireToday(store.reminders, now);
+    return next ? { clock: formatClock(next.at.getHours() * 60 + next.at.getMinutes()), name: next.name } : null;
+  }, [now, store.reminders]);
 
   function openNew(preset?: Partial<ReminderDraft>) {
     form.openNew(preset);
@@ -109,7 +127,7 @@ export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reminders</h1>
           <p className="text-sm text-muted-foreground">
-            Get nudged to repeat a small habit while you work, only in the hours and on the days you choose. For a one-off nudge about a single task, set “Remind me at” on that task.
+            Nudges for small habits, only in the hours and on the days you choose. For a one-off nudge about one task, use “Remind me at” on that task.
           </p>
         </div>
         {store.reminders.length > 0 ? (
@@ -119,6 +137,15 @@ export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
           </Button>
         ) : null}
       </header>
+
+      {store.reminders.length > 0 ? (
+        <TodaySummary
+          ready={now !== null}
+          done={today?.done ?? 0}
+          skipped={today?.skipped ?? 0}
+          next={nextToday}
+        />
+      ) : null}
 
       {store.reminders.length === 0 ? (
         <div className="space-y-4 rounded-xl border border-dashed p-6 text-center">
@@ -147,6 +174,7 @@ export function RemindersPage({ initialReminders, owner }: RemindersPageProps) {
               <ReminderCard
                 reminder={reminder}
                 now={now}
+                answers={now ? countAnswersToday(log, now, reminder.id) : null}
                 onToggle={() => store.toggleReminder(reminder.id)}
                 onEdit={() => openEdit(reminder)}
                 onDelete={() => store.removeReminder(reminder.id)}

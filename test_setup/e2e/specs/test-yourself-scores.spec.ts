@@ -66,6 +66,8 @@ test.describe("/test-yourself/scores", () => {
     await page.getByRole("button", { name: "Save result", exact: true }).click();
     await expect(page.getByRole("term").filter({ hasText: "Personal best" })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("4 pieces").first()).toBeVisible();
+    // The measure chip carries its latest value, so every measure's number is visible at a glance.
+    await expect(page.getByRole("button", { name: /^Pieces finished/, pressed: true })).toContainText("Latest");
     await expect(page.getByRole("button", { name: "Download all results (CSV)" })).toBeVisible();
     await expectHealthy(page, problems);
   });

@@ -4,6 +4,14 @@
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { COUNTERS_NAMESPACE, normalizeCounterData } from "@/features/tools/counters/lib/counters";
 import { readUserData, updateUserData, writeUserData } from "@/features/user-data/lib/user-data-store";
+import {
+  isAnswer,
+  LOG_KEEP_DAYS,
+  normalizeLog,
+  recordAnswer,
+  REMINDER_LOG_NAMESPACE,
+  type ReminderLogEntry,
+} from "./lib/log";
 import type { ActionResult, Reminder } from "./types";
 import {
   MAX_REMINDERS,
@@ -137,6 +145,60 @@ export async function updateReminderAction(id: string, changes: unknown): Promis
       item.id === id ? { ...item, ...check.value, enabled: enabled ?? item.enabled } : item,
     );
   });
+}
+
+const LOG_TIME_SKEW_MS = 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+/**
+ * Records "Done" or "Skipped" for one fired reminder. The reminder must still exist for the signed-in
+ * user, and the fire time must be recent and not in the future. The name is copied from the stored
+ * reminder, not from the request.
+ */
+export async function answerReminderAction(input: unknown): Promise<ActionResult<ReminderLogEntry[]>> {
+  const identity = await validateIdentity();
+  if (typeof input !== "object" || input === null) return { ok: false, error: "Invalid answer." };
+  const { reminderId, dueAt, answer } = input as Record<string, unknown>;
+  if (typeof reminderId !== "string" || typeof dueAt !== "string" || !isAnswer(answer)) {
+    return { ok: false, error: "Invalid answer." };
+  }
+  const dueMs = Date.parse(dueAt);
+  const nowMs = Date.now();
+  if (Number.isNaN(dueMs) || dueMs > nowMs + LOG_TIME_SKEW_MS || dueMs < nowMs - LOG_KEEP_DAYS * DAY_MS) {
+    return { ok: false, error: "That reminder time is too old or not yet due." };
+  }
+  try {
+    const stored = await readUserData<unknown>(identity.username, REMINDERS_NAMESPACE, []);
+    const reminder = normalizeReminders(stored).find((item) => item.id === reminderId);
+    if (!reminder) return { ok: false, error: NOT_FOUND };
+    const now = new Date(nowMs);
+    const entry: ReminderLogEntry = {
+      reminderId,
+      name: reminder.name,
+      dueAt: new Date(dueMs).toISOString(),
+      answer,
+      answeredAt: now.toISOString(),
+    };
+    const next = await updateUserData<unknown>(identity.username, REMINDER_LOG_NAMESPACE, [], (stored) =>
+      recordAnswer(normalizeLog(stored), entry, now),
+    );
+    return { ok: true, data: normalizeLog(next) };
+  } catch (error) {
+    console.error("Could not record reminder answer", error);
+    return { ok: false, error: "Could not save your answer. Try again." };
+  }
+}
+
+/** The answer log for the signed-in user. */
+export async function getReminderLogAction(): Promise<ActionResult<ReminderLogEntry[]>> {
+  const identity = await validateIdentity();
+  try {
+    const stored = await readUserData<unknown>(identity.username, REMINDER_LOG_NAMESPACE, []);
+    return { ok: true, data: normalizeLog(stored) };
+  } catch (error) {
+    console.error("Could not load reminder log", error);
+    return { ok: false, error: "Could not load your answers." };
+  }
 }
 
 export interface AlertSources {

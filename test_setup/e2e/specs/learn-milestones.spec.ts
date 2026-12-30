@@ -78,11 +78,13 @@ test.describe("/learn/milestones", () => {
     await dialog.getByRole("button", { name: "Save milestone" }).click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toHaveCount(0);
+    await expect(dialog).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByText("No milestones yet")).toBeVisible();
   });
 
   test("add a milestone, mark it achieved, see it in the portfolio, then delete it", async ({ page }) => {
+    // Four saves in a row; each one waits on the QA server, which is slow when several suites run together.
+    test.setTimeout(180_000);
     await page.goto(ROUTE);
 
     // Add a milestone through the form.
@@ -91,7 +93,7 @@ test.describe("/learn/milestones", () => {
     await dialog.getByLabel("Title", { exact: true }).fill(MILESTONE);
     await dialog.getByLabel("What you can do").fill("Can name three sample steps in order");
     await dialog.getByRole("button", { name: "Save milestone" }).click();
-    await expect(dialog).toHaveCount(0);
+    await expect(dialog).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByRole("tab", { name: "Milestones (1)" })).toBeVisible();
     await expect(page.getByText(MILESTONE, { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Not started").first()).toBeVisible();

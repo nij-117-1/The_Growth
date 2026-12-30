@@ -76,6 +76,28 @@ test.describe("/test-yourself/theoretical", () => {
     await expectHealthy(page, problems);
   });
 
+  test("an example topic chip fills the Topic field without calling the model", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/test-yourself/theoretical");
+    await expect(page.getByRole("heading", { name: "Your question set sessions", exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.locator("header").getByRole("button", { name: "New session", exact: true }).click();
+    await expect(page.getByLabel("Topic", { exact: true })).toBeVisible({ timeout: 20_000 });
+
+    await page.getByRole("group", { name: "Example topics" }).getByRole("button", { name: "Incident response", exact: true }).click();
+    await expect(page.getByLabel("Topic", { exact: true })).toHaveValue("Incident response");
+    await expectHealthy(page, problems);
+  });
+
+  test("the empty result shows a sample question labelled as not generated", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/test-yourself/theoretical");
+    await expect(page.getByRole("heading", { name: "Your question set sessions", exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.locator("header").getByRole("button", { name: "New session", exact: true }).click();
+    await expect(page.getByText("No questions yet", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("(sample, not generated)", { exact: false })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("the All sessions button returns to the session list", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/test-yourself/theoretical");

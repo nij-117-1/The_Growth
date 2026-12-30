@@ -15,7 +15,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
 import {
   CustomSelectField,
   InputField,
@@ -211,11 +211,12 @@ export function MotivationQuotePage() {
               onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
             />
           ) : (
-            <EmptyResult
-              icon={Flame}
-              title="No quote yet"
-              description="Say how you feel, or tap a mood, then get your quote."
-            />
+            <EmptyState icon={Flame} title="No quote yet">
+              <p>
+                Tap a mood, or describe how you feel, then choose “Get my quote”. For example, “Overwhelmed” gives a
+                short quote for that feeling and one small step to take now. The AI writes it, and the page says so.
+              </p>
+            </EmptyState>
           )}
           <MotivationHistory
             title="Quote history"

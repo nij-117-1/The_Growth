@@ -42,6 +42,8 @@ test.describe("/personal/recipe-finder", () => {
   test("clicking Find Recipes with no photo and no food list shows the validation message", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/recipe-finder");
+    // Wait for hydration: a click on the server-rendered button before React attaches its handler does nothing.
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Find Recipes" }).click();
     await expect(page.getByText("Add a photo or list the food you have.", { exact: true })).toBeVisible();
     await expectHealthy(page, problems);
@@ -97,6 +99,54 @@ test.describe("/personal/recipe-finder", () => {
     await page.getByRole("button", { name: "Reset form to defaults" }).click();
     await page.getByRole("button", { name: "Confirm reset" }).click();
     await expect(page.getByLabel("Or list the food you have")).toHaveValue("");
+    await expectHealthy(page, problems);
+  });
+
+  test("the example link fills the food list but does not run the search", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/recipe-finder");
+    await page.getByRole("button", { name: "Fill in an example list" }).click();
+    await expect(page.getByLabel("Or list the food you have")).toHaveValue(/eggs, spinach, rice/);
+    await expect(page.getByText("No recipes yet", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Reset form to defaults" }).click();
+    await page.getByRole("button", { name: "Confirm reset" }).click();
+    await expectHealthy(page, problems);
+  });
+
+  test("a saved result shows the food check, and a wrong item can be removed and a missed one added", async ({ page }) => {
+    const problems = watchPage(page);
+    // Fake stored result. No model call: "Search again with this list" is never clicked here.
+    const fakeResult = {
+      detected_items: ["fakeleaf greens", "mock rice grains", "fake mystery jar"],
+      pantry_summary: "Fake pantry for a test.",
+      summary: "Fake summary.",
+      recipes: [
+        {
+          name: "Fake rice bowl",
+          why_it_fits: "Fake reason.",
+          uses_from_your_items: ["mock rice grains"],
+          missing_items: ["Fake sauce"],
+          steps: ["Fake step one."],
+          total_time: "10 minutes",
+          difficulty: "easy",
+          tips: "",
+        },
+      ],
+    };
+    await page.goto("/");
+    await page.evaluate((value) => {
+      localStorage.setItem("tools.recipe_finder.v1.result", JSON.stringify(value));
+    }, fakeResult);
+    await page.goto("/personal/recipe-finder");
+    await expect(page.getByRole("heading", { name: "Check what I saw" })).toBeVisible();
+    await page.getByRole("button", { name: "Remove fake mystery jar" }).click();
+    await expect(page.getByText("fake mystery jar")).toHaveCount(0);
+    await page.getByLabel("Add a food you have").fill("fake lemon");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText("fake lemon", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Search again with this list" })).toBeEnabled();
+    await page.getByRole("button", { name: "Reset form to defaults" }).click();
+    await page.getByRole("button", { name: "Confirm reset" }).click();
     await expectHealthy(page, problems);
   });
 });

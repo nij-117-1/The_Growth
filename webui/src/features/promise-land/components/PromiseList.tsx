@@ -11,7 +11,7 @@ import { ChevronDown, CircleCheck, Circle, ListPlus, Pencil, Trash2 } from "luci
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDueDate } from "@/features/tools/tasks/lib/tasks";
-import { completedLabel, countDoneSince, daysBefore, KIND_LABELS, sortPromises } from "../lib/promises";
+import { completedLabel, KIND_LABELS, sortPromises } from "../lib/promises";
 import type { PromiseItem, PromiseKind } from "../types";
 import type { PromiseDraft } from "./PromiseForm";
 import { PromiseEditForm } from "./PromiseEditForm";
@@ -20,6 +20,12 @@ type KindFilter = "all" | PromiseKind;
 
 const FILTERS: KindFilter[] = ["all", "goal", "promise"];
 const FILTER_LABELS: Record<KindFilter, string> = { all: "All", goal: "Goals", promise: "Promises" };
+
+/** Shown greyed out in the empty list, so a new user sees what a finished list looks like. Not saved. */
+const EXAMPLE_ROWS: { text: string; kind: PromiseKind }[] = [
+  { text: "Read two chapters before bed", kind: "goal" },
+  { text: "Send the thank-you note", kind: "promise" },
+];
 
 interface PromiseListProps {
   items: PromiseItem[];
@@ -43,18 +49,29 @@ export function PromiseList(props: PromiseListProps) {
   const visible = filter === "all" ? items : items.filter((item) => item.kind === filter);
   const open = sortPromises(visible.filter((item) => !item.completed));
   const done = sortPromises(visible.filter((item) => item.completed));
-  const openAll = items.filter((item) => !item.completed).length;
-  const doneThisWeek = countDoneSince(items, daysBefore(today, 6));
-
   if (items.length === 0) {
     return (
-      <section aria-labelledby="promise-list-heading" className="rounded-2xl border border-dashed border-border p-6 text-center">
-        <h2 id="promise-list-heading" className="font-semibold">
-          Nothing here yet
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Your goals and promises will be listed here, the most urgent first.
-        </p>
+      <section aria-labelledby="promise-list-heading" className="space-y-4 rounded-2xl border border-dashed border-border p-5 text-center">
+        <div>
+          <h2 id="promise-list-heading" className="font-semibold">
+            Nothing here yet
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Your goals and promises will be listed here, the most urgent first.
+          </p>
+        </div>
+        <div className="space-y-2 text-left" aria-hidden="true">
+          {EXAMPLE_ROWS.map((row) => (
+            <div key={row.text} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 opacity-70">
+              <Circle className="size-5 shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-sm font-medium">{row.text}</p>
+                <Badge variant={row.kind === "promise" ? "secondary" : "outline"}>{KIND_LABELS[row.kind]}</Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">Examples only. Add your own above.</p>
       </section>
     );
   }
@@ -63,10 +80,7 @@ export function PromiseList(props: PromiseListProps) {
     <section aria-labelledby="promise-list-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="promise-list-heading" className="text-base font-semibold">
-          Your list{" "}
-          <span className="font-normal text-muted-foreground">
-            ({openAll} open{doneThisWeek > 0 ? ` · ${doneThisWeek} done this week` : ""})
-          </span>
+          Your list
         </h2>
         <div role="group" aria-label="Filter by type" className="flex gap-1">
           {FILTERS.map((option) => (

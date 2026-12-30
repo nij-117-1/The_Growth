@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Flag, Timer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { TwoTapButton } from "@/features/practice/battleground/components/TwoTapButton";
+import { cn } from "@/lib/utils";
+import { questionTimeline } from "../../lib/timeline";
 import type { InterviewSessionState } from "../../types";
 
 const CLOCK_TICK_MS = 30_000;
@@ -36,6 +38,9 @@ export function SessionHeader({ state, onEnd }: { state: InterviewSessionState; 
   const scores = state.session_history.map((entry) => entry.review.overall_score);
   const average = scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
 
+  // One chip per planned question: the score once answered, "now" on the one in progress.
+  const steps = questionTimeline(state.setup.max_questions, scores, !state.ended_at);
+
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
       <Badge variant="secondary" className="tabular-nums">
@@ -58,6 +63,37 @@ export function SessionHeader({ state, onEnd }: { state: InterviewSessionState; 
         onConfirm={onEnd}
         className="ml-auto h-11 sm:h-11 w-auto max-w-full shrink gap-1.5 whitespace-normal lg:h-8"
       />
+      <ol aria-label="Your progress through the questions" className="flex w-full flex-wrap gap-1.5">
+        {steps.map((step) => (
+          <li
+            key={step.number}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs tabular-nums",
+              step.state === "scored" && "border border-border bg-muted/50",
+              step.state === "current" && "border-2 border-primary font-medium",
+              step.state === "upcoming" && "border border-dashed border-border text-muted-foreground"
+            )}
+          >
+            {step.state === "scored" ? (
+              <>
+                <span className="sr-only">Question {step.number}, scored</span>
+                <span aria-hidden>Q{step.number}</span>
+                <span className="font-semibold">{step.score.toFixed(1)}</span>
+              </>
+            ) : step.state === "current" ? (
+              <>
+                <span className="sr-only">Question {step.number}, in progress</span>
+                <span aria-hidden>Q{step.number} now</span>
+              </>
+            ) : (
+              <>
+                <span className="sr-only">Question {step.number}, to come</span>
+                <span aria-hidden>Q{step.number}</span>
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

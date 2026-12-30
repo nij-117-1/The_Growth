@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { VoiceInput } from "@/features/voice";
 import { cn } from "@/lib/utils";
 import type { ReminderDraftState } from "../hooks/useReminderDraft";
+import { previewDraft } from "../lib/draft";
 import { UNIT_OPTIONS, WEEKDAY_ORDER } from "../lib/labels";
 import { NAME_MAX, UNIT_LIMITS, type ReminderField } from "../lib/validate";
 
@@ -127,7 +128,7 @@ export function ReminderForm({ form, pending, error, onSubmit, onEdit }: Reminde
 
       <fieldset className="space-y-2" {...invalid("weekdays")}>
         <legend className="text-sm font-medium">Days</legend>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">
           {WEEKDAY_ORDER.map((day) => {
             const selected = draft.weekdays.includes(day.value);
             return (
@@ -140,6 +141,7 @@ export function ReminderForm({ form, pending, error, onSubmit, onEdit }: Reminde
                 onClick={() => toggleDay(day.value)}
                 className={cn(
                   "h-11 min-w-11 rounded-full md:h-9",
+                  "w-full sm:w-auto",
                   selected && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
                 )}
               >
@@ -149,6 +151,11 @@ export function ReminderForm({ form, pending, error, onSubmit, onEdit }: Reminde
           })}
         </div>
       </fieldset>
+
+      <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+        <span className="font-medium">Preview: </span>
+        {previewDraft(draft) ?? "Add a name, a valid repeat, and at least one day to see the schedule here."}
+      </p>
 
       <div className="space-y-3">
         {error ? (

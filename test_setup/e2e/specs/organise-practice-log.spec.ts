@@ -75,6 +75,17 @@ test.describe("/organise/practice-log", () => {
     const saved = page.getByRole("region", { name: "Saved sessions" });
     await expect(saved).toContainText("Jab cross footwork", { timeout: 15_000 });
     await expect(saved).toContainText("Keep my guard up");
+    await expect(page.getByRole("status").filter({ hasText: /^Saved 25 min\. This week:/ })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the This week strip shows seven days and today is marked", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/organise/practice-log");
+    const week = page.getByRole("region", { name: "This week" });
+    await expect(week).toBeVisible();
+    await expect(week.getByRole("listitem")).toHaveCount(7);
+    await expect(week.locator('[aria-current="date"]')).toHaveCount(1);
     await expectHealthy(page, problems);
   });
 

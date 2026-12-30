@@ -48,8 +48,16 @@ test.describe("/test-yourself/mastery", () => {
     await expect(card).toBeVisible();
     await expect(card.getByText("Not proven yet")).toBeVisible();
     // AI-drafting control is shown and enabled; it is not clicked (calls a model).
-    await expect(page.getByRole("button", { name: /Draft my topics|Suggest more topics/ })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /Draft my topics|Suggest more topics/ }).first()).toBeEnabled();
     await expectHealthy(page, problems);
+  });
+
+  test("the next step is one primary action, shown outside Examine", async ({ page }) => {
+    await page.goto("/test-yourself/mastery");
+    await page.getByRole("navigation", { name: "Mastery views" }).getByRole("button", { name: "Territory", exact: true }).click();
+    await expect(page.getByText("Next step", { exact: true })).toBeVisible();
+    // Checked only: the button starts an AI question, so it is not clicked.
+    await expect(page.getByRole("button", { name: /Examine me on my weakest spot|Next question|Draft my topics|Resume exam/ }).first()).toBeEnabled();
   });
 
   test("Examine and Hostile room show their AI entry points with the topic", async ({ page }) => {

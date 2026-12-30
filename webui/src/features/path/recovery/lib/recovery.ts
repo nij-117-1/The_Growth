@@ -61,6 +61,25 @@ export function advice(log: DayLog | null): Readiness {
   return silent && !log.pain ? "unknown" : readiness(log);
 }
 
+/** A worked example for the empty state. Shown as text only, never saved. */
+export const EXAMPLE_ANSWERS = { sleepHours: 7.5, energy: 4, soreness: 2, stress: 2 } as const;
+
+/** True when two entries for one day hold the same answers. A missing entry matches an empty one. */
+export function sameAnswers(a: DayLog | undefined, b: DayLog | undefined): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return isEmptyLog((a ?? b) as DayLog);
+  return (
+    a.sleepHours === b.sleepHours &&
+    a.soreness === b.soreness &&
+    a.energy === b.energy &&
+    a.stress === b.stress &&
+    a.sessionMinutes === b.sessionMinutes &&
+    a.effort === b.effort &&
+    a.pain === b.pain &&
+    a.note.trim() === b.note.trim()
+  );
+}
+
 /** The plain reasons behind the advice. */
 export function reasons(log: DayLog): string[] {
   return [

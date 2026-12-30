@@ -3,23 +3,30 @@
 "use client";
 
 import { useId, type FormEvent } from "react";
-import { CircleCheck, CircleX, Loader2 } from "lucide-react";
+import { CircleCheck, CircleX, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
+import { challengeLevelOptions } from "../options";
+import { nextLevel } from "../lib/levels";
 import { ANSWER_MAX } from "../lib/validate";
-import type { Challenge } from "../types";
+import type { Challenge, ChallengeLevel } from "../types";
 
 export function AnswerPanel({
   challenge,
   index,
   giver,
+  skillLevel,
+  harder,
 }: {
   challenge: Challenge;
   index: number;
   giver: ChallengeGiverState;
+  skillLevel: ChallengeLevel;
+  /** The step-up action for this card. Its error and running state show here, beside the button. */
+  harder?: { running: boolean; error: string | null; onRun: (level: ChallengeLevel) => void };
 }) {
   const id = useId();
   const key = giver.idOf(challenge);
@@ -27,6 +34,9 @@ export function AnswerPanel({
   const error = giver.checkError?.id === key ? giver.checkError.message : null;
   const { feedback } = challenge;
   const empty = challenge.answer.trim() === "";
+  // A pass is the moment to step up. A fail offers Check again and the hints, never a penalty.
+  const harderLevel = feedback?.passed && harder ? nextLevel(skillLevel) : null;
+  const harderLabel = harderLevel ? challengeLevelOptions.find((option) => option.value === harderLevel)?.label ?? harderLevel : "";
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,6 +120,30 @@ export function AnswerPanel({
             AI check of what you wrote. It does not run code, and it can be wrong.
           </p>
         </section>
+      ) : null}
+      {harder && (harderLevel || harder.error) ? (
+        <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-muted-foreground">Passed. Ready for the next step up?</p>
+            {harderLevel ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 sm:h-11 md:h-8 max-md:w-full"
+                disabled={giver.pending || giver.checkingId !== null}
+                onClick={() => harder.onRun(harderLevel)}
+              >
+                {harder.running ? <Loader2 className="motion-safe:animate-spin" /> : <Sparkles />}
+                {harder.running ? "Creating challenges…" : `New batch at ${harderLabel}`}
+              </Button>
+            ) : null}
+          </div>
+          {harder.error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {harder.error}
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </form>
   );

@@ -15,6 +15,7 @@ import { FormActions } from "@/features/learning/explainer/components/FormAction
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { Button } from "@/components/ui/button";
 import { FileUploadField } from "../../../components/FileUploadField";
 import { prepareImageForUpload } from "../../../lib/prepare-image";
 import { ingredientsResultToMarkdown } from "../../lib/to-markdown";
@@ -27,7 +28,12 @@ import type {
 
 const STORAGE_KEY = "tools.ingredients.v1";
 const DEFAULT_MANUAL_TEXT = "";
+// Shown as a one-tap example. The check still needs the Analyze button.
+const EXAMPLE_LIST = "wheat flour, sugar, palm oil, whey powder, soy lecithin";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the result opens with a one-line answer
+// (resultHeadline) before the score; a one-tap example list replaces the empty text box; and "Check
+// another product" keeps the avoid list for the next product, so the next check takes one tap.
 export function IngredientsPage() {
   const manualText = usePersistedState<string>({
     key: `${STORAGE_KEY}.manual_text`,
@@ -92,6 +98,16 @@ export function IngredientsPage() {
     setInputError(null);
   };
 
+  // Next product: clears the photo, the text and the last result, but keeps the things-to-avoid list.
+  const checkAnother = () => {
+    manualText.setValue(DEFAULT_MANUAL_TEXT);
+    resultState.clear();
+    tool.reset();
+    setFile(null);
+    setFileError(null);
+    setInputError(null);
+  };
+
   const result = tool.data ?? resultState.value;
 
   // After a reload the photo is gone, so there may be nothing to run again.
@@ -102,7 +118,7 @@ export function IngredientsPage() {
       title="Ingredients Checker"
       description="Know what is in a packaged food before you buy or eat it: a 1–5 score, the reasons, and allergens to watch."
       busy={tool.isPending}
-      busyLabel="Reading label…"
+      busyLabel="Reading the list, then scoring it…"
       onStop={tool.cancel}
       hasResult={Boolean(resultState.value)}
       headerAction={
@@ -143,6 +159,20 @@ export function IngredientsPage() {
             disabled={tool.isPending}
             hint="Type or paste the ingredient list. Use it alone or with a photo."
           />
+          {!manualText.value.trim() && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-2 md:h-8"
+              disabled={tool.isPending}
+              onClick={() => {
+                manualText.setValue(EXAMPLE_LIST);
+                setInputError(null);
+              }}
+            >
+              Use an example list
+            </Button>
+          )}
           <InputField
             label="Things you avoid (optional)"
             htmlFor="ingredients_avoid"
@@ -172,6 +202,15 @@ export function IngredientsPage() {
               disabled={tool.isPending}
             />
             <IngredientsResult result={result} />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full md:h-9"
+              disabled={tool.isPending}
+              onClick={checkAnother}
+            >
+              Check another product
+            </Button>
           </div>
         ) : (
           <EmptyResult

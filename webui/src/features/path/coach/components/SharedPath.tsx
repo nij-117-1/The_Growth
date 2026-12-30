@@ -80,7 +80,7 @@ export function SharedPath({ view }: { view: SharedView }) {
             {!view.measures.length && <p className="text-sm text-muted-foreground">No results recorded yet.</p>}
             {view.measures.map((measure) => (
               <details key={measure.id}>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {measure.name}
                   {measure.results[0] ? `: ${formatValue(measure.results[0].value, measure.unit)}` : ""}
                 </summary>
@@ -101,7 +101,11 @@ export function SharedPath({ view }: { view: SharedView }) {
         )}
       </div>
 
-      <aside aria-label="Comments" className={`${PANEL} min-w-0 space-y-3`}>
+      <aside
+        id="your-comment"
+        aria-label="Comments"
+        className={`${PANEL} min-w-0 space-y-3 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto`}
+      >
         <form
           className="space-y-2"
           onSubmit={(event) => {

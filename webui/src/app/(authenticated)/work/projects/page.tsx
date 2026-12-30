@@ -3,6 +3,8 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { listSavedProjectsAction } from "@/features/learning/projects/actions/saved";
+import { Hammer } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
 import { ProjectsHubPage } from "@/features/learning/projects/components/pages/ProjectsHubPage";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +28,12 @@ export default async function ProjectsRoutePage({ searchParams }: ProjectsRouteP
   return (
     <>
       <SetPageTitle title="Project Recommender" />
-      <div className="mx-auto w-full max-w-7xl space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Project Recommender</h1>
-        <p className="text-sm text-muted-foreground">
-          Hands-on project ideas matched to your topic, scope, and difficulty level.
-        </p>
+      <div className="mx-auto w-full max-w-7xl">
+        <PageHeader
+          icon={Hammer}
+          title="Project Recommender"
+          description="Hands-on project ideas matched to your topic, scope, and difficulty level."
+        />
       </div>
       <Suspense fallback={null}>
         <ProjectsHubPage initialSaved={saved} />

@@ -11,10 +11,11 @@
 import { useRef } from "react";
 import { useWatch } from "react-hook-form";
 import { FileQuestion } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { InputField, SliderField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -36,6 +37,30 @@ import { MoreOptions } from "./MoreOptions";
 
 const STORAGE_KEY = "practice.testing-portal.theoretical.v1";
 
+/** Topics that give a good first set. Tapping one fills the Topic field. */
+const EXAMPLE_TOPICS = ["Microservices", "Incident response", "Database indexing"] as const;
+
+/** A fixed sample shown before any run, so the empty result says what comes back. It is not model output. */
+function ExampleQuestion() {
+  return (
+    <Card className="border-dashed">
+      <CardContent className="space-y-3 p-5 max-sm:p-4">
+        <div className="flex items-center gap-2">
+          <FileQuestion className="h-5 w-5 text-muted-foreground" aria-hidden />
+          <p className="text-sm font-medium">No questions yet</p>
+        </div>
+        <p className="text-sm text-muted-foreground">Example of what you will get for &ldquo;Microservices&rdquo; (sample, not generated):</p>
+        <blockquote className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          Your team&apos;s monolith is slowing releases. How would you split it into services, and which data would stay shared?
+        </blockquote>
+        <p className="text-xs text-muted-foreground">
+          Focus: service boundaries. A strong answer names the boundaries, who owns each dataset, and how the services talk to each other.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 const DEFAULTS: TheoreticalFormValues = {
   topic: "",
   question_type: "architectural",
@@ -47,6 +72,7 @@ const DEFAULTS: TheoreticalFormValues = {
   past_questions: "",
 };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: one-tap example topics, a sample question in the empty result instead of text only, a progress strip with "Go to question N" and a "Next question" button after each grade, and a plain slider value.
 export function TheoreticalForm() {
   const persisted = usePersistedForm<TheoreticalFormValues, TheoreticalResponse>({
     schema: TheoreticalFormSchema,
@@ -75,6 +101,7 @@ export function TheoreticalForm() {
     control: persisted.form.control,
     name: ["question_type", "difficulty_level", "context_setting"],
   });
+
 
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
@@ -125,6 +152,27 @@ export function TheoreticalForm() {
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
+          {/* One tap fills a real topic, so a first run needs no typing. */}
+          <div role="group" aria-label="Example topics" className="-mt-2 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Try:</span>
+            {EXAMPLE_TOPICS.map((example) => (
+              <Button
+                key={example}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 rounded-full px-3 lg:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                // aria-disabled, not disabled: a disabled button drops keyboard focus while a run is in progress.
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (busy) return;
+                  persisted.form.setValue("topic", example, { shouldDirty: true, shouldValidate: true });
+                }}
+              >
+                {example}
+              </Button>
+            ))}
+          </div>
           <SliderField
             label="Number of Questions"
             name="num_questions"
@@ -132,7 +180,8 @@ export function TheoreticalForm() {
             control={persisted.form.control}
             min={1}
             max={5}
-            formatValue={(value) => `${value} question${value === 1 ? "" : "s"}`}
+            // The label already says what is counted, so the value alone fits the badge on one line.
+            formatValue={(value) => String(value)}
             disabled={busy}
           />
           <MoreOptions
@@ -231,11 +280,7 @@ export function TheoreticalForm() {
           />
         ) : busy ? null : (
           // While the first set is generating, the busy banner says so. "No questions yet" would contradict it.
-          <EmptyResult
-            icon={FileQuestion}
-            title="No questions yet"
-            description='Fill in the form and generate. For example, topic "Microservices" gives scenario questions such as how you would split a monolith, with the points a strong answer covers.'
-          />
+          <ExampleQuestion />
         )
       }
     />

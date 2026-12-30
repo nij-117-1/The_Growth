@@ -7,13 +7,24 @@
  */
 "use client";
 
-import { ExternalLink, Globe } from "lucide-react";
+import { Copy, ExternalLink, Globe } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { WebSearchResult } from "../types";
 
 interface SearchResultCardProps {
   result: WebSearchResult;
   rank: number;
+}
+
+async function copyLink(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Link copied.");
+  } catch {
+    toast.error("Could not copy. Select the link and copy it by hand.");
+  }
 }
 
 export function SearchResultCard({ result, rank }: SearchResultCardProps) {
@@ -46,10 +57,21 @@ export function SearchResultCard({ result, rank }: SearchResultCardProps) {
             <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{result.snippet}</p>
           )}
 
-          <p className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
-            <span className="truncate">{result.url}</span>
-          </p>
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <p className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="truncate">{result.url}</span>
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 gap-1.5 text-xs"
+              aria-label={`Copy link to ${result.title}`}
+              onClick={() => void copyLink(result.url)}
+            >
+              <Copy className="size-3.5" aria-hidden /> Copy link
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

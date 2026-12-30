@@ -90,7 +90,7 @@ export function CounterCard({ counter, now, onChange, onReset, onEdit, onDelete 
           aria-valuenow={Math.min(count, counter.target)}
           className="h-2 overflow-hidden rounded-full bg-muted"
         >
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress * 100}%` }} />
+          <div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
         </div>
         <p aria-live="polite" className={cn("text-sm", reached ? "font-semibold text-primary" : "text-muted-foreground")}>
           {reached ? (nowText ? `Goal reached ${nowText}` : "Goal reached") : `${counter.target - count} to go`}

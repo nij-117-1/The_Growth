@@ -1,7 +1,7 @@
 /** Pure rules for the Body area. Client-safe. A simple guide, not a medical measure. */
-import { dayNumber, shiftDay } from "../../tools/food-diary/lib/days";
+import { dayNumber, lastDays, shiftDay } from "../../tools/food-diary/lib/days";
 import type { Readiness } from "../../path/lib/readiness";
-import { CheckSchema, MoveSchema, SettingsSchema, SleepSchema, type AgeGroup, type BodyDoc, type CheckId, type SleepNight } from "../types";
+import { CheckSchema, MoveSchema, SettingsSchema, SleepSchema, WindDownSchema, type AgeGroup, type BodyDoc, type CheckId, type SleepNight } from "../types";
 
 const KEEP = 400;
 
@@ -13,6 +13,7 @@ export const emptyDoc = (): BodyDoc => ({
   plate: [],
   moves: [],
   checks: [],
+  windDown: [],
 });
 
 /** Reads a stored file, dropping records that are not well formed. */
@@ -32,6 +33,7 @@ export function normalizeBody(raw: unknown): BodyDoc {
       return parsed.success && typeof item.id === "string" ? [{ ...parsed.data, id: item.id }] : [];
     }),
     checks: list(doc.checks).flatMap((item) => CheckSchema.safeParse(item).data ?? []),
+    windDown: list(doc.windDown).flatMap((item) => WindDownSchema.safeParse(item).data ?? []),
   };
 }
 
@@ -110,6 +112,33 @@ export function nextAction(doc: BodyDoc, today: string, level: Readiness): NextA
   }
   if (week.minutes < weeklyMinutesGoal(doc.settings.age)) return { title: "A brisk walk", why: `${week.minutes} active minutes logged in the last 7 days.`, href: "/personal/body#move" };
   return { title: "Stretch for 10 minutes", why: "Your movement for the week is done.", href: "/personal/body/timer?preset=mobility-10" };
+}
+
+export interface DayOverview {
+  date: string;
+  /** Short weekday name, the same on server and client. */
+  weekday: string;
+  sleep: boolean;
+  glasses: number;
+  habits: number;
+  minutes: number;
+}
+
+/** The last seven days, oldest first, with what was logged on each. Missed days are shown plainly, not as failures. */
+export function weekOverview(doc: BodyDoc, today: string): DayOverview[] {
+  return lastDays(today, 7).map((date) => ({
+    date,
+    weekday: new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
+    sleep: doc.nights.some((night) => night.date === date),
+    glasses: doc.water.find((item) => item.date === date)?.glasses ?? 0,
+    habits: doc.plate.find((item) => item.date === date)?.ids.length ?? 0,
+    minutes: doc.moves.filter((move) => move.date === date).reduce((sum, move) => sum + move.minutes, 0),
+  }));
+}
+
+/** How many of the four daily areas have something logged today. */
+export function areasLoggedToday(day: DayOverview): number {
+  return [day.sleep, day.glasses > 0, day.habits > 0, day.minutes > 0].filter(Boolean).length;
 }
 
 export interface Placement {

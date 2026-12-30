@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TwoTapButton } from "../../map/components/TwoTapButton";
 import { acceptInvitationAction, leaveInvitationAction } from "../actions";
@@ -23,7 +24,10 @@ export function Coaching({ items }: { items: CoachingItem[] }) {
       <ul className="space-y-3">
         {items.map((item) => (
           <li key={`${item.learner}-${item.grantId}`} className="space-y-2 rounded-lg border p-3">
-            <p className="font-semibold break-words">{item.learner}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold break-words">{item.learner}</p>
+              <Badge variant={item.status === "pending" ? "outline" : "secondary"}>{item.status === "pending" ? "Invitation" : "Coaching"}</Badge>
+            </div>
             {item.status === "pending" ? (
               <>
                 <p className="text-sm text-muted-foreground">
@@ -40,6 +44,7 @@ export function Coaching({ items }: { items: CoachingItem[] }) {
                   </Button>
                   <TwoTapButton
                     disabled={pending}
+                    className="border border-border"
                     confirmLabel={`Yes, decline ${item.learner}`}
                     onConfirm={() => run(() => leaveInvitationAction(item.learner, item.grantId), "Declined.")}
                   >
@@ -56,6 +61,7 @@ export function Coaching({ items }: { items: CoachingItem[] }) {
                   </Button>
                   <TwoTapButton
                     disabled={pending}
+                    className="border border-border"
                     confirmLabel={`Yes, stop coaching ${item.learner}`}
                     onConfirm={() => run(() => leaveInvitationAction(item.learner, item.grantId), "You stopped coaching.")}
                   >

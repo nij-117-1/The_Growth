@@ -39,7 +39,8 @@ test.describe("/work/interview", () => {
     await page.goto("/work/interview");
     await page.getByRole("button", { name: "New session" }).first().click();
     await expect(page.getByText("Your interview appears here", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("Answer one question at a time.", { exact: false })).toBeVisible();
+    await expect(page.getByText("This is an example, not your data.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Example", { exact: true })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

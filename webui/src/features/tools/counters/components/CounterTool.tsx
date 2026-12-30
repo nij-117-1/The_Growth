@@ -10,15 +10,10 @@ import { Label } from "@/components/ui/label";
 import { VoiceInput } from "@/features/voice";
 import type { CounterStore } from "../hooks/useCounterStore";
 import { MAX_ITEMS, NAME_MAX, parseTarget } from "../lib/counters";
+import { COUNTER_QUICK_STARTS, unusedQuickStarts } from "../lib/quick-starts";
 import { displayCount, PERIOD_LABELS, PERIODS } from "../lib/periods";
 import type { Counter, CounterPeriod } from "../types";
 import { CounterCard } from "./CounterCard";
-
-const EXAMPLES: { label: string; name: string; target: number; period: CounterPeriod }[] = [
-  { label: "8 glasses of water a day", name: "Glasses of water", target: 8, period: "daily" },
-  { label: "3 workouts a week", name: "Workouts", target: 3, period: "weekly" },
-  { label: "100 push-ups in total", name: "Push-ups", target: 100, period: "none" },
-];
 
 export function CounterTool({ store }: { store: CounterStore }) {
   const [name, setName] = useState("");
@@ -30,6 +25,10 @@ export function CounterTool({ store }: { store: CounterStore }) {
   const full = store.counters.length >= MAX_ITEMS;
   const empty = store.counters.length === 0;
   const showForm = !full && (empty || formOpen);
+  const quickStarts = unusedQuickStarts(
+    COUNTER_QUICK_STARTS,
+    store.counters.map((counter) => counter.name),
+  );
 
   // Periods roll over at midnight, Monday or the first of the month, so the view keeps time.
   useEffect(() => {
@@ -74,7 +73,24 @@ export function CounterTool({ store }: { store: CounterStore }) {
   return (
     <div className="space-y-4">
       {!empty ? (
-        <div className="flex items-center justify-end">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {!showForm && !full && quickStarts.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Quick add:</span>
+              {quickStarts.map((example) => (
+                <Button
+                  key={example.name}
+                  variant="outline"
+                  className="h-11 md:h-8"
+                  onClick={() => add(example.name, example.target, example.period)}
+                >
+                  {example.label}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
           <Button
             variant={showForm ? "ghost" : "outline"}
             className="h-11 w-full sm:w-auto md:h-8"
@@ -146,7 +162,7 @@ export function CounterTool({ store }: { store: CounterStore }) {
         <div className="space-y-3 rounded-xl border border-dashed p-6 text-center">
           <p className="text-sm text-muted-foreground">No counters yet. Add your own above, or start with one of these.</p>
           <div className="flex flex-col justify-center gap-2 sm:flex-row sm:flex-wrap">
-            {EXAMPLES.map((example) => (
+            {quickStarts.map((example) => (
               <Button
                 key={example.label}
                 variant="outline"

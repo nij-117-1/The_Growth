@@ -6,12 +6,18 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { updateUserData } from "@/features/user-data/lib/user-data-store";
-import { normalizeReviews, previousWeekStart, REVIEW_LIMIT, REVIEW_NAMESPACE, REVIEW_TEXT_MAX, weekStart } from "./lib/reviews";
+import { normalizeReviews, previousWeekStart, REVIEW_LIMIT, REVIEW_NAMESPACE, REVIEW_TEXT_MAX, weekStart, type WeeklyReview } from "./lib/reviews";
 
 const field = z.string().trim().max(REVIEW_TEXT_MAX, `Keep each answer under ${REVIEW_TEXT_MAX} characters.`);
 
 const saveSchema = z
-  .object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), wentWell: field, blocked: field, changeNext: field })
+  .object({
+    week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    wentWell: field,
+    blocked: field,
+    changeNext: field,
+    lastChangeDone: z.enum(["", "yes", "partly", "no"]).optional(),
+  })
   .refine((value) => value.wentWell || value.blocked || value.changeNext, "Answer at least one question.");
 
 export type ReviewResult = { ok: true } | { ok: false; error: string };
@@ -25,7 +31,7 @@ export async function saveWeeklyReviewAction(input: z.input<typeof saveSchema>):
     return { ok: false, error: "Only this week and last week can be edited. Reload the page." };
   }
   try {
-    const entry = { ...parsed.data, updatedAt: now.toISOString() };
+    const entry: WeeklyReview = { ...parsed.data, lastChangeDone: parsed.data.lastChangeDone ?? "", updatedAt: now.toISOString() };
     await updateUserData<unknown>(identity.username, REVIEW_NAMESPACE, [], (current) =>
       normalizeReviews([...normalizeReviews(current), entry]).slice(0, REVIEW_LIMIT),
     );
@@ -35,6 +41,7 @@ export async function saveWeeklyReviewAction(input: z.input<typeof saveSchema>):
   }
   revalidatePath("/growth", "layout");
   revalidatePath("/organise", "layout");
+  revalidatePath("/personal/review", "page");
   return { ok: true };
 }
 
@@ -50,5 +57,6 @@ export async function deleteWeeklyReviewAction(week: string): Promise<ReviewResu
   }
   revalidatePath("/growth", "layout");
   revalidatePath("/organise", "layout");
+  revalidatePath("/personal/review", "page");
   return { ok: true };
 }

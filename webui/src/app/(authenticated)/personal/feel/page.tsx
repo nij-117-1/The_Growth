@@ -1,10 +1,15 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the front page opens on the one-step feeling flow (feeling, strength, one two-minute action) and the person's own saved record, instead of a list of links; the 20 tools stay below as a directory.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 import { AppHub, type HubLink } from "@/features/gym/components/AppHub";
-import { HelpNow, PracticeLine } from "@/features/gym/feel/components/SafetyNote";
+import { HowNow } from "@/features/gym/feel/components/HowNow";
+import { PracticeLine } from "@/features/gym/feel/components/SafetyNote";
+import { YourRecord } from "@/features/gym/feel/components/YourRecord";
+import { readInner } from "@/features/gym/feel/lib/inner-store";
+import { feelRecord } from "@/features/gym/feel/lib/record";
+import { readCheckIns } from "@/features/gym/feel/lib/store";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Feeling Exercises | Wellbeing" };
 
@@ -20,27 +25,28 @@ const extras: HubLink[] = [
   { title: "Reflection Journal", blurb: "Write and think about your day.", href: "/personal/motivation/reflect", group: "More tools" },
 ];
 
-export default function FeelPage() {
+export default async function FeelPage() {
+  const identity = await validateIdentity();
+  const [inner, checkIns] = await Promise.all([readInner(identity.username), readCheckIns(identity.username)]);
+  const record = feelRecord(checkIns, inner);
   return (
     <>
       <SetPageTitle title="" />
       <AppHub app="feel" extras={extras}>
-        <section aria-label="Start here" className="space-y-3 rounded-xl border bg-card p-4">
-          <p className="font-medium">How are you feeling right now?</p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Link href="/personal/feel/check-in" className={cn(buttonVariants(), "h-11 sm:h-11")}>
-              Check in
-            </Link>
-            <Link href="/communicate/everyday-talk" className={cn(buttonVariants({ variant: "outline" }), "h-11 sm:h-11")}>
-              Practise a conversation
-            </Link>
-          </div>
-          <HelpNow />
+        <HowNow />
+        <YourRecord record={record} />
+        <div className="space-y-2 text-sm">
+          <Link
+            href="/communicate/everyday-talk"
+            className="inline-flex min-h-11 items-center rounded font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Practise a conversation
+          </Link>
+          <p className="text-muted-foreground">
+            Check-ins, calm moments, notes and bounce-backs are saved to your account, not to a skill. You see the same history under every skill. None of these tools sends what you write to AI.
+          </p>
           <PracticeLine />
-        </section>
-        <p className="text-sm text-muted-foreground">
-          Check-ins, calm moments, notes and bounce-backs are saved to your account, not to a skill. You see the same history under every skill. None of these tools sends what you write to AI.
-        </p>
+        </div>
       </AppHub>
     </>
   );

@@ -32,7 +32,9 @@ export function ChartsResult({ result, onFix, onEdit, busy }: ChartsResultProps)
         <Card>
           <CardContent className="space-y-2 p-5">
             <p className="text-xs text-muted-foreground">
-              AI-generated. Check the chart against your data before you rely on it.
+              {result.source === "local"
+                ? "Drawn in your browser. No AI was used."
+                : "AI-generated. Check the chart against your data before you rely on it."}
             </p>
             <MarkdownContent content={result.answer_message} />
           </CardContent>

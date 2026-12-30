@@ -43,14 +43,14 @@ interface Props {
   carry: CarryOver | null;
   /** Kept up to date with what is typed, so a timer prefill does not wipe it. */
   draftRef: RefObject<FormPrefill | null>;
-  /** True right after a new or edited session was saved. */
-  justSaved: boolean;
+  /** Status line after a save, for example "Saved 25 min. This week: 70 of 180 min.". Null when there is none. */
+  savedNote: string | null;
   prefill: FormPrefill | null;
   onSaved: (data: PracticeLogData, savedId: string | undefined) => void;
   onCancel: () => void;
 }
 
-export function SessionForm({ today, defaultSubject, defaultType, skills, carry, draftRef, justSaved, prefill, onSaved, onCancel }: Props) {
+export function SessionForm({ today, defaultSubject, defaultType, skills, carry, draftRef, savedNote, prefill, onSaved, onCancel }: Props) {
   const editing = Boolean(prefill?.id);
   const [date, setDate] = useState(prefill?.date ?? today);
   const [subject, setSubject] = useState(prefill?.subject ?? defaultSubject);
@@ -244,9 +244,9 @@ export function SessionForm({ today, defaultSubject, defaultType, skills, carry,
           {error}
         </p>
       ) : null}
-      {justSaved && !error && !pending && !minutes ? (
-        <p role="status" className="text-sm text-success">
-          Session saved.
+      {savedNote && !error && !pending && !minutes ? (
+        <p role="status" className="rounded-lg bg-success/10 px-3 py-2 text-sm font-medium text-success">
+          {savedNote}
         </p>
       ) : null}
 

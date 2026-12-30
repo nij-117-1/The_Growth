@@ -1,3 +1,4 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the "Your next step" card sits above the stages and holds the one action that matters (tick the next checkpoint, or move on), with progress beside it; stages are a numbered trail (done, here, ahead) with the current one open; manage actions (details, redraft, delete) are grouped and collapsed in the side column, so the main column stays about the path.
 /** One path: its stages on the left, the things that manage it on the right. */
 "use client";
 
@@ -24,6 +25,7 @@ import {
 import { progress } from "../lib/stages";
 import { NOW_LIMIT } from "../types";
 import { DetailFields, toDetails, type DetailValues } from "./DetailFields";
+import { NextStep } from "./NextStep";
 import { SEARCH_OFF } from "./SetupForm";
 import { StageEditor } from "./StageEditor";
 import { TwoTapButton } from "./TwoTapButton";
@@ -62,7 +64,6 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
   const currentIndex = Math.max(0, stages.findIndex((stage) => stage.id === path.stageId));
   const current = stages[currentIndex];
   const next = stages[currentIndex + 1];
-  const currentDone = !!current?.checkpoints.length && current.checkpoints.every((item) => item.done);
 
   return (
     <div className="space-y-4">
@@ -123,15 +124,12 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-lg font-semibold break-words">{path.goal}</h2>
               <p className="text-sm text-muted-foreground">
                 {[path.field, path.country, path.hoursPerWeek !== null && `${path.hoursPerWeek} hours a week`].filter(Boolean).join(" · ")}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {total.total ? `${total.done} of ${total.total} checkpoints ticked` : "No checkpoints yet"}
               </p>
             </div>
             {!editing && (
@@ -149,66 +147,86 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
               onSave={(list) => run(() => saveStagesAction(path.id, list), () => setEditing(false))}
               onCancel={() => { setError(""); setEditing(false); }}
             />
-          ) : stages.length === 0 ? (
-            <div className={cn(PANEL, "space-y-2")}>
-              <p className="text-sm">This path has no stages. Press Edit stages to add the first one, for example “Learn the basics”.</p>
-            </div>
           ) : (
-            <ol className="space-y-3">
-              {stages.map((stage, index) => {
-                const here = index === currentIndex;
-                const count = progress([stage]);
-                return (
-                  <li key={`${stage.id}-${here}`}>
-                    <details open={here} className={cn("rounded-xl border bg-card px-4 py-2", here && "border-primary")}>
-                      <summary className="min-h-11 cursor-pointer py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        <span className="font-semibold break-words">
-                          {index + 1}. {stage.title}
-                        </span>{" "}
-                        {here && <Badge>You are here</Badge>}
-                        <span className="block text-xs text-muted-foreground">
-                          {count.total ? `${count.done} of ${count.total} ticked` : "No checkpoints"}
+            <>
+              <NextStep
+                current={current}
+                position={currentIndex + 1}
+                next={next}
+                done={total.done}
+                total={total.total}
+                pending={pending}
+                onTick={(checkpointId, done) => run(() => tickAction(path.id, checkpointId, done), undefined, "", () => tick({ id: checkpointId, done }))}
+                onMove={(stageId) => run(() => setStageAction(path.id, stageId))}
+                onEdit={() => { setError(""); setEditing(true); }}
+              />
+
+              {stages.length === 0 ? (
+                <div className={cn(PANEL, "space-y-2")}>
+                  <p className="text-sm">This path has no stages. Press Edit stages to add the first one, for example “Learn the basics”.</p>
+                </div>
+              ) : (
+                <ol className="relative space-y-3 before:absolute before:bottom-8 before:left-[1.125rem] before:top-8 before:w-px before:bg-border">
+                  {stages.map((stage, index) => {
+                    const here = index === currentIndex;
+                    const count = progress([stage]);
+                    const finished = count.total > 0 && count.done === count.total;
+                    return (
+                      <li key={`${stage.id}-${here}`} className="relative pl-12">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute left-0 top-3 flex size-9 items-center justify-center rounded-full border-2 bg-background text-sm font-semibold",
+                            finished ? "border-primary bg-primary text-primary-foreground" : here ? "border-primary text-primary" : "border-border text-muted-foreground",
+                          )}
+                        >
+                          {finished ? <Check className="size-4" /> : index + 1}
                         </span>
-                      </summary>
-                      <div className="space-y-2 pb-2">
-                        {stage.summary && <p className="text-sm text-muted-foreground break-words">{stage.summary}</p>}
-                        <ul>
-                          {stage.checkpoints.map((point) => (
-                            <li key={point.id}>
-                              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm">
-                                <input
-                                  type="checkbox"
-                                  className="size-5 shrink-0 accent-primary"
-                                  checked={point.done}
-                                  onChange={(event) => {
-                                    const done = event.target.checked;
-                                    run(() => tickAction(path.id, point.id, done), undefined, "", () => tick({ id: point.id, done }));
-                                  }}
-                                />
-                                <span className={cn("min-w-0 break-words", point.done && "text-muted-foreground line-through")}>{point.text}</span>
-                              </label>
-                            </li>
-                          ))}
-                        </ul>
-                        {!here && (
-                          <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={pending} onClick={() => run(() => setStageAction(path.id, stage.id))}>
-                            I am at this stage now
-                          </Button>
-                        )}
-                        {here && currentDone && next && (
-                          <div className="space-y-2">
-                            <p role="status" className="text-sm font-medium">Everything here is ticked.</p>
-                            <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending} onClick={() => run(() => setStageAction(path.id, next.id))}>
-                              Move to: {next.title}
-                            </Button>
+                        <details open={here} className={cn("rounded-xl border bg-card px-4 py-2", here && "border-primary")}>
+                          <summary className="min-h-11 cursor-pointer py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <span className="font-semibold break-words">
+                              Stage {index + 1}: {stage.title}
+                            </span>{" "}
+                            {here && <Badge>You are here</Badge>}
+                            {finished && <Badge variant="secondary">Done</Badge>}
+                            <span className="block text-xs text-muted-foreground">
+                              {count.total ? `${count.done} of ${count.total} ticked` : "No checkpoints"}
+                            </span>
+                          </summary>
+                          <div className="space-y-2 pb-2">
+                            {stage.summary && <p className="text-sm text-muted-foreground break-words">{stage.summary}</p>}
+                            <ul>
+                              {stage.checkpoints.map((point) => (
+                                <li key={point.id}>
+                                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm">
+                                    <input
+                                      type="checkbox"
+                                      className="size-5 shrink-0 accent-primary"
+                                      checked={point.done}
+                                      disabled={pending}
+                                      onChange={(event) => {
+                                        const done = event.target.checked;
+                                        run(() => tickAction(path.id, point.id, done), undefined, "", () => tick({ id: point.id, done }));
+                                      }}
+                                    />
+                                    <span className={cn("min-w-0 break-words", point.done && "text-muted-foreground line-through")}>{point.text}</span>
+                                  </label>
+                                </li>
+                              ))}
+                            </ul>
+                            {!here && (
+                              <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={pending} onClick={() => run(() => setStageAction(path.id, stage.id))}>
+                                I am at this stage now
+                              </Button>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </>
           )}
         </div>
 
@@ -243,8 +261,8 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
             </section>
           )}
 
-          <section className={cn(PANEL, "space-y-2")}>
-            <h3 className="text-sm font-semibold">Sources</h3>
+          <section aria-labelledby="path-sources" className={cn(PANEL, "space-y-2")}>
+            <h3 id="path-sources" className="text-sm font-semibold">Sources</h3>
             {path.sources.length ? (
               <ul>
                 {path.sources.map((source) => (
@@ -265,42 +283,45 @@ export function MapView({ path, others }: { path: CareerPath; others: { id: stri
             </p>
           </section>
 
-          <details className={PANEL}>
-            <summary className={SUMMARY}>Edit goal and details</summary>
-            <DetailsForm
-              key={path.id}
-              path={path}
-              pending={pending}
-              onSave={(values) => run(() => saveDetailsAction(path.id, toDetails(values)), () => toast.success("Details saved."))}
-            />
-          </details>
+          <section aria-labelledby="path-manage" className="space-y-3">
+            <h3 id="path-manage" className="px-1 text-sm font-semibold">Manage this path</h3>
+            <details className={PANEL}>
+              <summary className={SUMMARY}>Edit goal and details</summary>
+              <DetailsForm
+                key={path.id}
+                path={path}
+                pending={pending}
+                onSave={(values) => run(() => saveDetailsAction(path.id, toDetails(values)), () => toast.success("Details saved."))}
+              />
+            </details>
 
-          <details className={PANEL}>
-            <summary className={SUMMARY}>Draft again with AI</summary>
-            <Redraft
-              key={path.id}
-              goal={path.goal}
-              pending={pending}
-              disabled={editing}
-              onRun={(now) =>
-                run(
-                  () => redraftPathAction(path.id, now),
-                  (data) => (data.searched ? toast.success("New draft ready.") : toast.warning(SEARCH_OFF)),
-                  "Searching the web and drafting your stages. This can take a minute or two.",
-                )
-              }
-            />
-          </details>
+            <details className={PANEL}>
+              <summary className={SUMMARY}>Draft again with AI</summary>
+              <Redraft
+                key={path.id}
+                goal={path.goal}
+                pending={pending}
+                disabled={editing}
+                onRun={(now) =>
+                  run(
+                    () => redraftPathAction(path.id, now),
+                    (data) => (data.searched ? toast.success("New draft ready.") : toast.warning(SEARCH_OFF)),
+                    "Searching the web and drafting your stages. This can take a minute or two.",
+                  )
+                }
+              />
+            </details>
 
-          <TwoTapButton
-            key={path.id}
-            disabled={pending}
-            className="w-full"
-            confirmLabel={`Tap again to delete “${path.goal}” with its results, achievements, saved feedback and coach access`}
-            onConfirm={() => run(() => deletePathAction(path.id), () => toast.success("Path deleted."))}
-          >
-            Delete this path
-          </TwoTapButton>
+            <TwoTapButton
+              key={path.id}
+              disabled={pending}
+              className="w-full"
+              confirmLabel={`Tap again to delete “${path.goal}” with its results, achievements, saved feedback and coach access`}
+              onConfirm={() => run(() => deletePathAction(path.id), () => toast.success("Path deleted."))}
+            >
+              Delete this path
+            </TwoTapButton>
+          </section>
         </aside>
       </div>
     </div>

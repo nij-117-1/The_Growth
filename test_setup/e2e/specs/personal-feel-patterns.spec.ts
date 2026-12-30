@@ -27,6 +27,15 @@ test.describe("/personal/feel/patterns", () => {
     await expect(page.getByRole("link", { name: "← Feel" })).toHaveAttribute("href", "/personal/feel");
   });
 
+  test("the summary leads with one next step: progress to patterns, or the strongest help", async ({ page }) => {
+    await page.goto(ROUTE);
+    const summary = page.getByRole("region", { name: "Summary" });
+    await expect(
+      summary.getByText(/Patterns start at 10 check-ins\. You have \d+\./).or(summary.getByText(/Your strongest help so far:/)).or(summary.getByText("Your patterns are ready below.")),
+    ).toBeVisible();
+    await expect(summary.getByRole("link", { name: "Check in now" })).toHaveAttribute("href", "/personal/feel/check-in");
+  });
+
   test("check-in patterns show either counted patterns or the empty-state prompt", async ({ page }) => {
     await page.goto(ROUTE);
     const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Check-in patterns" }) });
@@ -44,13 +53,13 @@ test.describe("/personal/feel/patterns", () => {
     await expect(save).toBeEnabled();
     await save.click();
 
-    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await expect(page.getByRole("status").filter({ hasText: /^Saved\.$/ })).toBeVisible();
     await expect(page.getByText(NOTE)).toBeVisible();
 
     const item = page.locator("li").filter({ hasText: NOTE });
     await item.getByRole("button", { name: "Delete" }).click();
     await item.getByRole("button", { name: "Tap again to delete this note" }).click();
-    await expect(page.getByRole("status")).toHaveText("Deleted.");
+    await expect(page.getByRole("status").filter({ hasText: /^Deleted\.$/ })).toBeVisible();
     await expect(page.getByText(NOTE)).toHaveCount(0);
   });
 
@@ -66,6 +75,7 @@ test.describe("/personal/feel/patterns", () => {
 
     const saveRating = page.getByRole("button", { name: "Save rating" });
     await expect(saveRating).toBeDisabled();
+    await expect(page.getByText("Answer all five to save.")).toBeVisible();
 
     const fieldsets = page.locator("form fieldset");
     await expect(fieldsets).toHaveCount(5);
@@ -77,7 +87,7 @@ test.describe("/personal/feel/patterns", () => {
     await expect(saveRating).toBeEnabled();
     await saveRating.click();
 
-    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await expect(page.getByRole("status").filter({ hasText: /^Saved\.$/ })).toBeVisible();
     await expect(page.getByText("I notice what I am feeling:")).toBeVisible();
     await expect(page.getByText("Often", { exact: true }).first()).toBeVisible();
   });

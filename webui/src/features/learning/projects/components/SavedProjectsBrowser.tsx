@@ -286,7 +286,7 @@ export function SavedProjectsBrowser({
           ))}
         </div>
         <div className="flex flex-col gap-2 max-md:grid max-md:grid-cols-2 sm:flex-row sm:items-center">
-          <div className="relative w-full max-md:col-span-2 max-md:w-full sm:w-64">
+          <div className="relative w-full max-md:col-span-2 max-md:w-full sm:w-80">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               type="search"

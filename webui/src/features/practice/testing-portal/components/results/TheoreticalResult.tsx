@@ -18,6 +18,7 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { ViewModeToggle, type ViewMode } from "../quiz/ViewModeToggle";
 import { StepNavigator, type StepStatus } from "../quiz/StepNavigator";
 import { AiNotice } from "../AiNotice";
+import { describeTheoreticalProgress, summarizeTheoreticalProgress } from "../../lib/theoretical-progress";
 
 /** What is saved for each question. */
 export interface TheoreticalSaved {
@@ -66,6 +67,17 @@ export function TheoreticalResult({
     if (item?.answer?.trim()) return "answered";
     return "unanswered";
   });
+
+  const progress = summarizeTheoreticalProgress(result.questions, values);
+  const nextIndex = progress.nextIndex;
+  // Step view jumps to the question; list view scrolls to its card.
+  const goTo = (index: number) => {
+    if (mode === "step") {
+      setActiveIndex(index);
+      return;
+    }
+    document.getElementById(`theo-q-${index}`)?.scrollIntoView({ block: "start" });
+  };
 
   return (
     <div className="flex flex-col gap-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:[&>*]:col-span-2">
@@ -121,6 +133,31 @@ export function TheoreticalResult({
       </div>
       <AiNotice />
 
+      <div className="space-y-2 rounded-lg border border-border bg-card p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium" aria-live="polite">
+            {describeTheoreticalProgress(progress)}
+          </p>
+          {nextIndex !== null && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 gap-2 max-sm:w-full lg:h-7"
+              onClick={() => goTo(nextIndex)}
+            >
+              Go to question {nextIndex + 1}
+            </Button>
+          )}
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div
+            className="h-full rounded-full bg-success transition-[width] motion-reduce:transition-none"
+            style={{ width: `${progress.total > 0 ? (progress.graded / progress.total) * 100 : 0}%` }}
+          />
+        </div>
+      </div>
+
       {mode === "step" && (
         <StepNavigator
           index={current}
@@ -133,7 +170,7 @@ export function TheoreticalResult({
       )}
 
       {result.questions.map((question: TheoreticalItem, index) => (
-        <div key={`${index}:${question.question_text}`} hidden={mode === "step" && index !== current}>
+        <div key={`${index}:${question.question_text}`} id={`theo-q-${index}`} hidden={mode === "step" && index !== current}>
           <TheoreticalQuestionCard
             index={index}
             question={question}
@@ -142,6 +179,7 @@ export function TheoreticalResult({
             expectedLevel={difficultyLevel}
             saved={values[question.question_text]}
             onSave={(patch) => update(question.question_text, patch)}
+            onNext={mode === "step" && index < result.questions.length - 1 ? () => setActiveIndex(index + 1) : undefined}
           />
         </div>
       ))}

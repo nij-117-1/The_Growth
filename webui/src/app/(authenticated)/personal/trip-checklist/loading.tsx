@@ -1,3 +1,9 @@
+import { LoadingState } from "@/features/common/components/states";
+
 export default function Loading() {
-  return <p role="status" className="p-6 text-center text-sm text-muted-foreground">Loading your trip checklist…</p>;
+  return (
+    <div className="mx-auto w-full max-w-6xl p-4">
+      <LoadingState label="Loading your trip checklist…" />
+    </div>
+  );
 }

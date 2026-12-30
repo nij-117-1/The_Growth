@@ -19,16 +19,32 @@ import { SearchForm } from "./SearchForm";
 import { SearchResultCard } from "./SearchResultCard";
 import { useWebSearch } from "../hooks/useWebSearch";
 import { resultsToMarkdown } from "../lib/to-markdown";
-import { SearchFormSchema, hasAdvancedFilters, type SearchFormValues, type WebSearchResult } from "../types";
+import {
+  SearchFormSchema,
+  engineLabel,
+  hasAdvancedFilters,
+  type SearchFormValues,
+  type SearchRequest,
+  type WebSearchResult,
+} from "../types";
 
 const EXAMPLES = ["next.js 16 caching", "how to brew cold brew", "EU AI Act timeline"];
 
-function ResultSkeletons() {
+/** Names the step and the query while the first page is loading, so the person knows what is running. */
+function ResultSkeletons({ sent }: { sent: SearchRequest | null }) {
   return (
-    <div className="space-y-3" role="status">
-      <span className="sr-only">Searching the web…</span>
+    <div className="space-y-3">
+      <p role="status" className="break-words text-sm text-muted-foreground">
+        {sent ? (
+          <>
+            Searching {engineLabel(sent.engine)} for “{sent.query}”…
+          </>
+        ) : (
+          "Searching the web…"
+        )}
+      </p>
       {Array.from({ length: 4 }).map((_, index) => (
-        <Card key={index}>
+        <Card key={index} aria-hidden>
           <CardContent className="space-y-2 p-4">
             <div className="flex items-center gap-2">
               <Skeleton className="size-4 rounded-sm" />
@@ -104,8 +120,9 @@ async function copyResults(query: string, results: WebSearchResult[]) {
   }
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the loading line names the engine and the query while the search runs; each result has its own Copy link action; the phone layout keeps the same single column with 44px targets from Button.
 export function WebSearchPage() {
-  const { results, shown, hasMore, isPending, error, submit, loadMore, retry } = useWebSearch();
+  const { results, shown, hasMore, isPending, error, submit, loadMore, retry, sent } = useWebSearch();
   const form = useForm<SearchFormValues>({
     resolver: zodResolver(SearchFormSchema),
     defaultValues: {
@@ -151,8 +168,8 @@ export function WebSearchPage() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Your search text is sent to {engine === "searxng" ? "your SearXNG server" : "DuckDuckGo"} to get results. This
-        tool does not keep a history of your searches.
+        Your search text is sent to {engine === "searxng" ? "your SearXNG server" : engineLabel(engine)} to get results.
+        This tool does not keep a history of your searches.
       </p>
 
       <div
@@ -164,7 +181,7 @@ export function WebSearchPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 max-sm:flex-nowrap">
             <p role="status" className="min-w-0 break-words text-sm text-muted-foreground">
               {results.length} result{results.length === 1 ? "" : "s"} for “{shown.query}” via{" "}
-              {shown.engine === "searxng" ? "SearXNG" : "DuckDuckGo"}
+              {engineLabel(shown.engine)}
               {hasAdvancedFilters(shown) && " · filtered"}
             </p>
             <Button variant="ghost" className="h-11 gap-2 max-sm:shrink-0 sm:h-8" onClick={() => void copyResults(shown.query, results)}>
@@ -194,7 +211,7 @@ export function WebSearchPage() {
           ) : null}
         </section>
       ) : isPending ? (
-        <ResultSkeletons />
+        <ResultSkeletons sent={sent} />
       ) : error !== null ? (
         <SearchFailed message={error} onRetry={retry} />
       ) : shown ? (

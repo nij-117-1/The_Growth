@@ -15,9 +15,11 @@ test.describe("/test-yourself/challenges", () => {
     await expectHealthy(page, problems);
   });
 
-  test("the form shows its fields, choices and an AI notice, and Give challenges waits for a topic", async ({ page }) => {
+  test("the form shows its topic, a Tune summary of the default choices, and an AI notice, and Give challenges waits for a topic", async ({ page }) => {
     await page.goto("/test-yourself/challenges");
     await expect(page.getByLabel("Topic or skill")).toBeVisible();
+    await expect(page.getByText("Solve a problem · Beginner · 30 min · 3 challenges")).toBeVisible();
+    await page.getByText("Tune the challenges").click();
     await expect(page.getByRole("group", { name: "Challenge type" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Skill level" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Time available" })).toBeVisible();
@@ -41,6 +43,7 @@ test.describe("/test-yourself/challenges", () => {
 
   test("choice buttons switch the selected option", async ({ page }) => {
     await page.goto("/test-yourself/challenges");
+    await page.getByText("Tune the challenges").click();
     const levels = page.getByRole("group", { name: "Skill level" });
     await levels.getByRole("button", { name: "Advanced", exact: true }).click();
     await expect(levels.getByRole("button", { name: "Advanced", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -51,12 +54,13 @@ test.describe("/test-yourself/challenges", () => {
     await expect(types.getByRole("button", { name: "Find and fix a bug", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("More options opens the optional instructions field", async ({ page }) => {
+  test("Tune opens the optional instructions field, and its summary notes custom instructions", async ({ page }) => {
     await page.goto("/test-yourself/challenges");
-    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByText("Tune the challenges").click();
     await expect(page.getByLabel("Instructions (optional)")).toBeVisible();
     await page.getByLabel("Instructions (optional)").fill("Use only the standard library");
     await expect(page.getByLabel("Instructions (optional)")).toHaveValue("Use only the standard library");
+    await expect(page.getByText("custom instructions", { exact: false })).toBeVisible();
   });
 
   test("Reset asks for a second tap before clearing the form", async ({ page }) => {

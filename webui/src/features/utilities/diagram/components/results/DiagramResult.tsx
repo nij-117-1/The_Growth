@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FileDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,10 @@ interface DiagramResultProps {
   /** Bumped to make the Draw.io frame load the diagram again. */
   editorVersion: number;
   busy: boolean;
+  /** "What should change?" box, shown under the diagram. */
+  composer?: ReactNode;
+  /** Picker for earlier versions, shown with the code. */
+  earlier?: ReactNode;
 }
 
 function drawioError(xml: string): string | null {
@@ -45,7 +49,7 @@ function downloadText(text: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export function DiagramResult({ result, onFix, onEdit, onDrawioSave, editorVersion, busy }: DiagramResultProps) {
+export function DiagramResult({ result, onFix, onEdit, onDrawioSave, editorVersion, busy, composer, earlier }: DiagramResultProps) {
   const isMermaid = result.format === "mermaid";
   const filename = isMermaid ? "diagram.mmd" : "diagram.drawio";
 
@@ -75,6 +79,8 @@ export function DiagramResult({ result, onFix, onEdit, onDrawioSave, editorVersi
         </CardContent>
       </Card>
 
+      {composer}
+
       {result.message.trim() && (
         <Card>
           <CardContent className="space-y-2 p-5">
@@ -100,6 +106,7 @@ export function DiagramResult({ result, onFix, onEdit, onDrawioSave, editorVersi
             </Button>
           </div>
           <CodeBlock code={result.code} language="text" filename={filename} className="max-h-96 overflow-y-auto" />
+          {earlier}
           <CodeEditor code={result.code} onApply={onEdit} />
         </CardContent>
       </Card>

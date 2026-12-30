@@ -65,18 +65,25 @@ export function useChartHistory() {
     };
   }, [key, storage]);
 
+  /**
+   * Reads the stored list, adds the version and writes it back. This runs in the event handler,
+   * not inside a state updater: React can run an updater during render, and the storage write
+   * would then update another component mid-render.
+   */
   const addVersion = useCallback((code: string, label?: string) => {
+    const current = readHistory(storage, key);
+    if (current.at(-1)?.code === code) {
+      setVersions(current);
+      return;
+    }
     const entry: ChartVersion = {
       code,
       savedAt: new Date().toISOString(),
       label: label?.slice(0, 80),
     };
-    setVersions((prev) => {
-      if (prev.at(-1)?.code === code) return prev;
-      const next = [...prev, entry].slice(-MAX_VERSIONS);
-      writeHistory(storage, key, next);
-      return next;
-    });
+    const next = [...current, entry].slice(-MAX_VERSIONS);
+    writeHistory(storage, key, next);
+    setVersions(next);
   }, [key, storage]);
 
   return { versions, addVersion };

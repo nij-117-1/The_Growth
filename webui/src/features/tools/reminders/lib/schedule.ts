@@ -114,3 +114,15 @@ export function nextOccurrence(reminder: Reminder, now: Date): Date | null {
   }
   return null;
 }
+
+/** The earliest next fire time across the given reminders, only if it is still today (local time). */
+export function nextFireToday(reminders: Reminder[], now: Date): { name: string; at: Date } | null {
+  let best: { name: string; at: Date } | null = null;
+  for (const reminder of reminders) {
+    if (!reminder.enabled) continue;
+    const at = nextOccurrence(reminder, now);
+    if (at && (!best || at < best.at)) best = { name: reminder.name, at };
+  }
+  if (!best || best.at.toDateString() !== now.toDateString()) return null;
+  return best;
+}

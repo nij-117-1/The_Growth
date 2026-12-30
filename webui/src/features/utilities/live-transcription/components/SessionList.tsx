@@ -43,7 +43,7 @@ export function SessionList({ sessions, selectedId, recordingId, locked, onSelec
                 "flex min-w-0 flex-1 flex-col gap-0.5 rounded-md px-3 py-2 text-left text-sm transition-colors",
                 "hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active && "bg-accent font-medium",
+                active && "bg-primary/10 font-medium ring-1 ring-inset ring-primary/30",
               )}
             >
               <span className="flex items-center gap-2 truncate">

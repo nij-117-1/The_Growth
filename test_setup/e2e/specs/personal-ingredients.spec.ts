@@ -37,9 +37,26 @@ test.describe("/personal/ingredients", () => {
     await expectHealthy(page, problems);
   });
 
+  test("Use an example list fills the text box once, then the button goes away", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/ingredients");
+    const example = page.getByRole("button", { name: "Use an example list" });
+    await expect(example).toBeVisible();
+    await example.click();
+    await expect(page.getByLabel("Or type the ingredients")).toHaveValue(/wheat flour, sugar, palm oil/);
+    await expect(example).toHaveCount(0);
+    // Clean up the saved draft so later tests start from an empty form.
+    await page.getByRole("button", { name: "Reset form to defaults" }).click();
+    await page.getByRole("button", { name: "Confirm reset" }).click();
+    await expect(page.getByLabel("Or type the ingredients")).toHaveValue("");
+    await expectHealthy(page, problems);
+  });
+
   test("clicking Analyze with no photo and no text shows the validation message", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/ingredients");
+    // The click must land after hydration, or the handler is not attached yet (dev server compiles on first visit).
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Analyze Ingredients" }).click();
     await expect(page.locator('form [role="alert"]')).toContainText("Add a photo or type the ingredients to analyze.");
     await expectHealthy(page, problems);

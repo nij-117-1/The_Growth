@@ -136,11 +136,9 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
             }}
             enterKeyHint="done"
             maxLength={200}
-            placeholder="Add a task, e.g. “Call Ravi tomorrow p1 #Work”"
+            placeholder="Add a task…"
             aria-label="New task"
-            aria-describedby={
-              [showOptions ? `${QUICK_ADD_ID}-help` : null, showPreview ? `${QUICK_ADD_ID}-preview` : null].filter(Boolean).join(" ") || undefined
-            }
+            aria-describedby={`${QUICK_ADD_ID}-help${showPreview ? ` ${QUICK_ADD_ID}-preview` : ""}`}
             className="h-11 md:h-8"
           />
           <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!hasText} aria-label="Add task">
@@ -190,11 +188,10 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
           </div>
         ) : null}
 
-        {showOptions ? (
-          <p id={`${QUICK_ADD_ID}-help`} className="text-xs text-muted-foreground">
-            Type dates (today, tomorrow, fri, in 3 days), priority (p1 to p4), #project, and @label. Example: “Pay rent fri p1 #Home @bills”. Paste a list to add several at once.
-          </p>
-        ) : null}
+        {/* Always visible, so phone users see the syntax without focusing the field first. */}
+        <p id={`${QUICK_ADD_ID}-help`} className="text-xs text-muted-foreground">
+          Write it the way you would say it, e.g. “Pay rent fri p1 #Home @bills”. Dates, p1 to p4, #project and @label are read for you. Paste a list to add several.
+        </p>
 
         {showPreview ? (
           <p id={`${QUICK_ADD_ID}-preview`} className="text-xs text-muted-foreground">

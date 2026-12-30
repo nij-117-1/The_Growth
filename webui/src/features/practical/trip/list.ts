@@ -39,6 +39,24 @@ export interface TripState {
   own: { id: string; label: string }[];
 }
 
+export const OWN_TITLE = "Your own items";
+
 export const allIds = (state: TripState) => [...SECTIONS.flatMap((s) => s.items.map((i) => i.id)), ...state.own.map((i) => i.id)];
 
 export const isComplete = (state: TripState) => allIds(state).every((id) => state.ticked.includes(id));
+
+export interface TripItem {
+  id: string;
+  label: string;
+  /** The section title the item sits in (own items use OWN_TITLE). */
+  section: string;
+}
+
+/** Every item in display order: the fixed sections first, then the person's own items. */
+export const allItems = (state: TripState): TripItem[] => [
+  ...SECTIONS.flatMap((s) => s.items.map((i) => ({ ...i, section: s.title }))),
+  ...state.own.map((i) => ({ ...i, section: OWN_TITLE })),
+];
+
+/** The first item not yet ticked, in display order, or undefined when everything is ready. */
+export const nextItem = (state: TripState): TripItem | undefined => allItems(state).find((i) => !state.ticked.includes(i.id));

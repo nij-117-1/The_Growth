@@ -29,7 +29,7 @@ test.describe("/personal/feel/stress", () => {
   test("empty state: no worries yet, and Add stays disabled until something is typed", async ({ page }) => {
     await page.goto("/personal/feel/stress");
     await expect(page.getByRole("heading", { name: "What is on your mind?" })).toBeVisible();
-    const add = page.getByRole("button", { name: "Add" });
+    const add = page.getByRole("button", { name: "Add", exact: true });
     await expect(add).toBeDisabled();
     await expect(page.getByRole("heading", { name: "Pick one. The rest can wait." })).toHaveCount(0);
     await page.getByLabel("One worry").fill("   ");
@@ -40,7 +40,7 @@ test.describe("/personal/feel/stress", () => {
     const problems = watchPage(page);
     await page.goto("/personal/feel/stress");
     await page.getByLabel("One worry").fill(WORRY_ACT);
-    await page.getByRole("button", { name: "Add" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByText(WORRY_ACT, { exact: true })).toBeVisible();
     await expect(page.getByLabel("One worry")).toHaveValue("");
     const sort = page.getByRole("group", { name: `Sort: ${WORRY_ACT}` });
@@ -53,9 +53,9 @@ test.describe("/personal/feel/stress", () => {
     const problems = watchPage(page);
     await page.goto("/personal/feel/stress");
     await page.getByLabel("One worry").fill(WORRY_ACT);
-    await page.getByRole("button", { name: "Add" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     await page.getByLabel("One worry").fill(WORRY_LET_GO);
-    await page.getByRole("button", { name: "Add" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
 
     await page.getByRole("group", { name: `Sort: ${WORRY_ACT}` }).getByText("I can act").click();
     await page.getByRole("group", { name: `Sort: ${WORRY_LET_GO}` }).getByText("Let go for now").click();
@@ -64,7 +64,7 @@ test.describe("/personal/feel/stress", () => {
     await expect(pick).toBeVisible();
     await pick.getByText(WORRY_ACT, { exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Now do the first small step of:" }))
-      .toHaveText(`Now do the first small step of: ${WORRY_ACT}. Ten minutes is enough to begin.`);
+      .toHaveText(`Now do the first small step of: ${WORRY_ACT.replace(/\.$/, "")}. Ten minutes is enough to begin.`);
     await expect(pick.getByText(WORRY_LET_GO, { exact: true })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
@@ -84,8 +84,30 @@ test.describe("/personal/feel/stress", () => {
     const alert = worries.getByRole("alert");
     await expect(alert).toHaveCount(0);
     await page.getByLabel("One worry").fill(`${RUN_TAG}: I feel like I want to end it all.`);
-    await page.getByRole("button", { name: "Add" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(alert).toContainText("You matter, and you don't have to handle this alone.");
     await expect(alert.getByRole("list").first()).toBeVisible();
+  });
+
+  test("an example fills the field, and Choose a different one clears the pick", async ({ page }) => {
+    await page.goto("/personal/feel/stress");
+    await page.getByRole("button", { name: "The report is due Friday" }).click();
+    await expect(page.getByLabel("One worry")).toHaveValue("The report is due Friday");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("group", { name: "Sort: The report is due Friday" }).getByRole("button", { name: "I can act" }).click();
+    const pick = page.locator("section").filter({ hasText: "Pick one. The rest can wait." });
+    await pick.getByRole("button", { name: "The report is due Friday" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Now do the first small step of:" }))
+      .toHaveText("Now do the first small step of: The report is due Friday. Ten minutes is enough to begin.");
+    await page.getByRole("button", { name: "Choose a different one" }).click();
+    await expect(pick.getByRole("status")).toHaveText("");
+    await expect(page.getByRole("button", { name: "Choose a different one" })).toHaveCount(0);
+  });
+
+  test("the progress line marks a step done once it is reached", async ({ page }) => {
+    await page.goto("/personal/feel/stress");
+    await expect(page.getByRole("list", { name: "Progress" }).getByText("Done:")).toHaveCount(0);
+    await page.getByRole("button", { name: "Start 2-minute timer" }).click();
+    await expect(page.getByRole("list", { name: "Progress" }).getByText("Done:")).toHaveCount(1);
   });
 });

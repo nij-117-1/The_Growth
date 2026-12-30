@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Plus } from "lucide-react";
+import { PageHeader } from "@/features/common/components/page-header";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { SetupForm } from "@/features/path/map/components/SetupForm";
@@ -14,11 +16,8 @@ export default async function NewPathPage() {
   return (
     <>
       <SetPageTitle title="" />
-      <div className="mx-auto w-full max-w-2xl space-y-4">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">New path</h1>
-          <p className="text-sm text-muted-foreground">Your other paths stay as they are.</p>
-        </header>
+      <div className="mx-auto w-full max-w-2xl space-y-5">
+        <PageHeader icon={Plus} title="New path" description="Your other paths stay as they are." />
         <SetupForm canCancel />
       </div>
     </>

@@ -5,16 +5,27 @@ import { signIn } from "../support/session";
 // Fake data only. A fixed name, so a retried worker cannot leave a differently named copy behind.
 const TASK = "E2E fake task stretch";
 
+/** Clicks a tab until it is selected. A click before the page hydrates does nothing, so retry. */
+async function openTab(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole("tab", { name, exact: true });
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 /** Removes every task whose name starts with `prefix`, using the app's own Delete control. */
 async function deleteTasks(page: Page, prefix: string): Promise<void> {
   await page.goto("/tasks/daily-schedule");
-  await page.getByRole("tab", { name: "Manage", exact: true }).click();
+  await openTab(page, "Manage");
   const deleteButtons = page.getByRole("button", { name: new RegExp(`^Delete ${prefix}`) });
   while ((await deleteButtons.count()) > 0) {
     const before = await deleteButtons.count();
     await deleteButtons.first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
     await expect(deleteButtons).toHaveCount(before - 1);
+    // Wait for the server to confirm, or the next page load can drop the delete and leave a copy behind.
+    await expect(page.getByRole("status").filter({ hasText: "Saving…" })).toHaveCount(0, { timeout: 30_000 });
   }
 }
 
@@ -44,7 +55,7 @@ test.describe("/tasks/daily-schedule", () => {
     const perTask = page.getByRole("heading", { level: 2, name: "Per task" });
     await expect(dashboardEmpty.or(perTask).first()).toBeVisible();
 
-    await page.getByRole("tab", { name: "Manage", exact: true }).click();
+    await openTab(page, "Manage");
     await expect(page.getByRole("tab", { name: "Manage", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { level: 2, name: "Active" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Add a task|Limit of 50 tasks reached/ })).toBeEnabled();
@@ -56,7 +67,7 @@ test.describe("/tasks/daily-schedule", () => {
     await deleteTasks(page, "E2E fake task stretch");
     const problems = watchPage(page);
     await page.goto("/tasks/daily-schedule");
-    await page.getByRole("tab", { name: "Manage", exact: true }).click();
+    await openTab(page, "Manage");
 
     await page.getByRole("button", { name: /Add a task/ }).first().click();
     const form = page.getByRole("form", { name: "New task" });
@@ -67,13 +78,15 @@ test.describe("/tasks/daily-schedule", () => {
     await expect(form).toHaveCount(0);
     const active = page.getByRole("list").filter({ has: page.getByRole("link", { name: TASK, exact: true }) });
     await expect(active.first()).toBeVisible();
+    // Leaving the page while a save is in flight can lose it, so wait for the server to confirm.
+    await expect(page.getByRole("status").filter({ hasText: "Saving…" })).toHaveCount(0, { timeout: 30_000 });
     await expectHealthy(page, problems);
   });
 
   test("the new task shows on Today and can be ticked off", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/tasks/daily-schedule");
-    await page.getByRole("tab", { name: "Today", exact: true }).click();
+    await openTab(page, "Today");
 
     const row = page.getByRole("button", { name: new RegExp(`^${TASK}`) });
     await expect(row).toBeVisible();
@@ -85,7 +98,7 @@ test.describe("/tasks/daily-schedule", () => {
   test("the task name is required when adding a task", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/tasks/daily-schedule");
-    await page.getByRole("tab", { name: "Manage", exact: true }).click();
+    await openTab(page, "Manage");
     await page.getByRole("button", { name: /Add a task/ }).first().click();
     const form = page.getByRole("form", { name: "New task" });
     await form.getByRole("button", { name: "Add task" }).click();
@@ -97,7 +110,7 @@ test.describe("/tasks/daily-schedule", () => {
   test("the task detail page opens from Manage and links back", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/tasks/daily-schedule");
-    await page.getByRole("tab", { name: "Manage", exact: true }).click();
+    await openTab(page, "Manage");
     await page.getByRole("link", { name: TASK, exact: true }).click();
 
     await expect(page).toHaveURL(/\/tasks\/daily-schedule\/[^/]+$/);
@@ -110,7 +123,7 @@ test.describe("/tasks/daily-schedule", () => {
   test("the test task can be deleted from Manage", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/tasks/daily-schedule");
-    await page.getByRole("tab", { name: "Manage", exact: true }).click();
+    await openTab(page, "Manage");
     await page.getByRole("button", { name: `Delete ${TASK}` }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByRole("heading", { name: `Delete ${TASK}?` })).toBeVisible();

@@ -43,6 +43,14 @@ test.describe("/tasks", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the quick-add syntax hint is visible before the field is focused", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/tasks?view=inbox");
+    await expect(page.getByText("Dates, p1 to p4, #project and @label are read for you.")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "New task" })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
   test("search narrows the list and shows the no-match message", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/tasks?view=inbox");

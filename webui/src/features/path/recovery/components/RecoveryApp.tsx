@@ -4,31 +4,45 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import type { ActionResult, DayLog } from "../../types";
 import { deleteAllDayLogsAction, deleteDayLogAction, saveDayLogAction } from "../actions";
-import { advice, longDayName } from "../lib/recovery";
+import { advice, DayLogSchema, longDayName, sameAnswers } from "../lib/recovery";
 import { History } from "./History";
 import { LogForm } from "./LogForm";
 import { ADVICE, TodayAdvice, WeeklyLoad, WeekGlance } from "./Overview";
 
-type Message = { ok: boolean; text: string; near: "form" | "history" };
+type Message = { ok: boolean; text: string; near: "form" | "history"; link?: { href: string; label: string } };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the quick check comes first and the optional part is collapsed;
+// today's answer previews as the person types (labelled "not saved yet"); the save result names the next step ("Open Today");
+// empty states show a worked example that is never saved. Accessibility, the saved data format and the AI-free rule are unchanged.
 export function RecoveryApp({ today, initial }: { today: string; initial: DayLog[] }) {
   const [logs, setLogs] = useState(initial);
   const [date, setDate] = useState(today);
   // Bumped to reload the form from the saved entry (after a delete or "Edit").
   const [version, setVersion] = useState(0);
+  // What is typed in the form right now. Cleared whenever the form reloads from saved data.
+  const [draft, setDraft] = useState<DayLog | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [pending, startTransition] = useTransition();
   const formRef = useRef<HTMLDivElement>(null);
 
-  function run(action: () => Promise<ActionResult<DayLog[]>>, near: Message["near"], done: (next: DayLog[]) => string, reload: boolean) {
+  // Today's advice uses the typed answers while they are valid and differ from what is saved.
+  const todaySaved = logs.find((log) => log.date === today);
+  const parsed = draft && draft.date === today ? DayLogSchema.safeParse(draft) : null;
+  const preview = parsed?.success && !sameAnswers(parsed.data, todaySaved) ? parsed.data : null;
+  const viewLogs = preview ? [preview, ...logs.filter((log) => log.date !== today)] : logs;
+
+  function run(action: () => Promise<ActionResult<DayLog[]>>, near: Message["near"], done: (next: DayLog[]) => string, reload: boolean, link?: Message["link"]) {
     setMessage(null);
     startTransition(async () => {
       try {
         const result = await action();
         if (!result.ok) return setMessage({ ok: false, text: result.error, near });
         setLogs(result.data);
-        if (reload) setVersion((value) => value + 1);
-        setMessage({ ok: true, text: done(result.data), near });
+        if (reload) {
+          setVersion((value) => value + 1);
+          setDraft(null);
+        }
+        setMessage({ ok: true, text: done(result.data), near, link });
       } catch {
         setMessage({ ok: false, text: "Could not reach the server. Your answers are still here, so try again.", near });
       }
@@ -36,16 +50,22 @@ export function RecoveryApp({ today, initial }: { today: string; initial: DayLog
   }
 
   function save(log: DayLog) {
+    const level = log.date === today ? advice(log) : "unknown";
     run(
       () => saveDayLogAction(log),
       "form",
-      () => (log.date === today && advice(log) !== "unknown" ? `Saved. ${ADVICE[advice(log)].title}.` : `Saved ${longDayName(log.date)}.`),
+      () => {
+        if (log.date !== today) return `Saved ${longDayName(log.date)}.`;
+        return level === "unknown" ? "Saved." : `Saved. ${ADVICE[level].title}. ${ADVICE[level].text}`;
+      },
       false,
+      log.date === today ? { href: "/path", label: "Open Today" } : undefined,
     );
   }
 
   function edit(day: string) {
     setDate(day);
+    setDraft(null);
     setVersion((value) => value + 1);
     setMessage(null);
     formRef.current?.scrollIntoView({ block: "start" });
@@ -54,12 +74,17 @@ export function RecoveryApp({ today, initial }: { today: string; initial: DayLog
 
   const status = (near: Message["near"]) =>
     message?.near === near && (
-      <p
+      <div
         role={message.ok ? "status" : "alert"}
-        className={message.ok ? "rounded-lg border bg-muted/50 p-3 text-sm font-medium" : "rounded-lg border border-destructive/40 p-3 text-sm text-destructive"}
+        className={message.ok ? "space-y-2 rounded-lg border bg-muted/50 p-3 text-sm" : "space-y-2 rounded-lg border border-destructive/40 p-3 text-sm text-destructive"}
       >
-        {message.text}
-      </p>
+        <p className={message.ok ? "font-medium" : undefined}>{message.text}</p>
+        {message.link && (
+          <Link href={message.link.href} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+            {message.link.label}
+          </Link>
+        )}
+      </div>
     );
 
   return (
@@ -70,7 +95,7 @@ export function RecoveryApp({ today, initial }: { today: string; initial: DayLog
         <Link href="/personal/body" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Sleep times, timers and water are on the Body page</Link>
       </header>
 
-      <TodayAdvice logs={logs} today={today} />
+      <TodayAdvice logs={viewLogs} today={today} preview={preview !== null} />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div ref={formRef} tabIndex={-1} className="min-w-0 scroll-mt-24 space-y-3 outline-none">
@@ -82,8 +107,10 @@ export function RecoveryApp({ today, initial }: { today: string; initial: DayLog
             pending={pending}
             onDateChange={(next) => {
               setDate(next);
+              setDraft(null);
               setMessage(null);
             }}
+            onDraftChange={setDraft}
             onSave={save}
           />
           {status("form")}

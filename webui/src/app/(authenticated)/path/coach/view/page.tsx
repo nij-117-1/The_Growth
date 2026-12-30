@@ -1,3 +1,4 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a progress line under the title, a phone jump to the comment box, and the comment box stays in view beside the path on desktop. Same access check and the same shared fields.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -19,6 +20,9 @@ export default async function SharedPathPage({ searchParams }: { searchParams: P
   const learner = UsernameSchema.safeParse(query.learner);
   const pathId = IdSchema.safeParse(query.path);
   const view = learner.success && pathId.success ? await coachService.view(username, learner.data, pathId.data) : null;
+  const points = view?.stages.flatMap((stage) => stage.checkpoints) ?? [];
+  const ticked = points.filter((point) => point.done).length;
+  const confirmed = points.filter((point) => point.confirmed).length;
 
   return (
     <>
@@ -31,10 +35,16 @@ export default async function SharedPathPage({ searchParams }: { searchParams: P
         </Button>
         {view ? (
           <>
-            <header className="space-y-1">
+            <header className="space-y-2">
               <p className="text-sm text-muted-foreground">You are coaching {view.learner}</p>
               <h1 className="text-2xl font-bold tracking-tight break-words">{view.goal}</h1>
               <p className="text-sm text-muted-foreground break-words">{view.field}</p>
+              <p className="text-sm">
+                {ticked} of {points.length} checkpoints ticked by {view.learner}. You have confirmed {confirmed}.
+              </p>
+              <a href="#your-comment" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 lg:hidden">
+                Write a comment
+              </a>
             </header>
             <SharedPath view={view} />
           </>

@@ -3,13 +3,13 @@
 "use client";
 
 import { useId } from "react";
+import { ChevronDown } from "lucide-react";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceInput, VoiceTextarea } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import type { ChallengeGiverState } from "../hooks/useChallengeGiver";
 import { challengeLevelOptions, challengeTimeOptions, challengeTypeOptions, type ChoiceItem } from "../options";
 import { INSTRUCTIONS_MAX, MAX_CHALLENGES, TOPIC_MAX } from "../lib/validate";
@@ -101,13 +101,23 @@ function CountSlider({ value, disabled, onChange }: { value: number; disabled?: 
 /** Real starting points shown while the topic is empty, so a new user can tap one and generate. */
 const TOPIC_EXAMPLES = ["Python list comprehensions", "SQL joins", "Git rebase"];
 
+/** One line that says what the batch will be, so the learner can see it without opening Tune. */
+function settingsSummary(form: ChallengeGiverState["form"]): string {
+  const type = challengeTypeOptions.find((option) => option.value === form.challengeType)?.label ?? form.challengeType;
+  const level = challengeLevelOptions.find((option) => option.value === form.skillLevel)?.label ?? form.skillLevel;
+  const time = challengeTimeOptions.find((option) => option.value === form.timeMinutes)?.label ?? `${form.timeMinutes} min`;
+  const count = `${form.numChallenges} ${form.numChallenges === 1 ? "challenge" : "challenges"}`;
+  const extra = form.instructions.trim() !== "" ? " · custom instructions" : "";
+  return `${type} · ${level} · ${time} · ${count}${extra}`;
+}
+
 export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
   const { form, pending, update } = giver;
   const topicBlank = form.topic.trim() === "";
 
   return (
     <Card>
-      <CardContent className="space-y-5 max-md:space-y-4 max-md:px-3">
+      <CardContent className="space-y-4 max-md:px-3">
         <div className="grid gap-1.5">
           <Label htmlFor="ch-topic">Topic or skill</Label>
           <VoiceInput
@@ -139,45 +149,51 @@ export function ChallengeFormBody({ giver }: { giver: ChallengeGiverState }) {
             </div>
           ) : null}
         </div>
-        <ChoiceGroup
-          label="Challenge type"
-          options={challengeTypeOptions}
-          value={form.challengeType}
-          disabled={pending}
-          onChange={(value) => update("challengeType", value)}
-        />
-        <ChoiceGroup
-          label="Skill level"
-          options={challengeLevelOptions}
-          value={form.skillLevel}
-          disabled={pending}
-          onChange={(value) => update("skillLevel", value)}
-        />
-        <ChoiceGroup
-          label="Time available"
-          options={challengeTimeOptions}
-          value={form.timeMinutes}
-          disabled={pending}
-          onChange={(value) => update("timeMinutes", value)}
-        />
-        <CountSlider
-          value={form.numChallenges}
-          disabled={pending}
-          onChange={(value) => update("numChallenges", value)}
-        />
-        <OptionalFields>
-          <div className="grid gap-1.5">
-            <Label htmlFor="ch-instructions">Instructions (optional)</Label>
-            <VoiceTextarea
-              id="ch-instructions"
-              placeholder="e.g. Use only the standard library"
-              value={form.instructions}
+        {/* The defaults suit most first runs. Tune is one tap away and its summary shows the current choice. */}
+        <details className="group rounded-md border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-3 py-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block font-semibold">Tune the challenges</span>
+              <span className="block text-xs text-muted-foreground">{settingsSummary(form)}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-5 border-t p-3 max-md:space-y-4">
+            <ChoiceGroup
+              label="Challenge type"
+              options={challengeTypeOptions}
+              value={form.challengeType}
               disabled={pending}
-              maxLength={INSTRUCTIONS_MAX}
-              onChange={(event) => update("instructions", event.target.value)}
+              onChange={(value) => update("challengeType", value)}
             />
+            <ChoiceGroup
+              label="Skill level"
+              options={challengeLevelOptions}
+              value={form.skillLevel}
+              disabled={pending}
+              onChange={(value) => update("skillLevel", value)}
+            />
+            <ChoiceGroup
+              label="Time available"
+              options={challengeTimeOptions}
+              value={form.timeMinutes}
+              disabled={pending}
+              onChange={(value) => update("timeMinutes", value)}
+            />
+            <CountSlider value={form.numChallenges} disabled={pending} onChange={(value) => update("numChallenges", value)} />
+            <div className="grid gap-1.5">
+              <Label htmlFor="ch-instructions">Instructions (optional)</Label>
+              <VoiceTextarea
+                id="ch-instructions"
+                placeholder="e.g. Use only the standard library"
+                value={form.instructions}
+                disabled={pending}
+                maxLength={INSTRUCTIONS_MAX}
+                onChange={(event) => update("instructions", event.target.value)}
+              />
+            </div>
           </div>
-        </OptionalFields>
+        </details>
       </CardContent>
     </Card>
   );

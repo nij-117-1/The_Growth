@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { VoiceInput } from "@/features/voice";
 import type { TaskStore } from "../hooks/useTasks";
 import type { TaskScope } from "../lib/scope";
-import { groupTasks, type TaskGroup } from "../lib/list-view";
+import { finishedToday, groupTasks, type TaskGroup } from "../lib/list-view";
 import { dueDateOptions, filterTasks, isOverdue, searchTasks, SORT_LABELS, sortOpenTasks, sortTasks, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
 import { TaskRow } from "./TaskRow";
@@ -111,12 +111,15 @@ export function TasksList({
 
   const EmptyIcon = VIEW_ICONS[scope.view];
   const scoped = Boolean(scope.projectId || scope.labelId);
+  // Today with tasks already finished: the empty list means "done", not "nothing planned", so say so and skip the example.
+  const dayDone = scope.view === "today" && !scoped && !searching && finishedToday(store.tasks, today) > 0;
   let emptyText: string;
   if (!store.loaded) emptyText = "Loading tasks…";
   else if (searching) emptyText = `No tasks match “${query.trim()}”.`;
   else if (scoped) emptyText = "No open tasks here yet. Add one with the box above.";
+  else if (dayDone) emptyText = "Everything for today is finished. Nice work.";
   else emptyText = EMPTY_TEXT[scope.view];
-  const showExample = store.loaded && !searching && scope.view !== "completed" && visible.length === 0;
+  const showExample = store.loaded && !searching && !dayDone && scope.view !== "completed" && visible.length === 0;
 
   return (
     <div className="space-y-4">

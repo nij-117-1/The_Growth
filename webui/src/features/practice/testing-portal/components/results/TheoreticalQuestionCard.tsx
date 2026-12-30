@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceTextarea } from "@/features/voice";
-import { Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { evaluateTheoreticalAnswerAction } from "@/features/practice/grader/actions/evaluate";
@@ -35,6 +35,8 @@ interface TheoreticalQuestionCardProps {
   /** What is already saved for this question, if anything. */
   saved?: Partial<TheoreticalSaved>;
   onSave: (patch: Partial<TheoreticalSaved>) => void;
+  /** Shown after a grade in the one-by-one view: moves to the next question. Omitted on the last one. */
+  onNext?: () => void;
 }
 
 export function TheoreticalQuestionCard({
@@ -45,6 +47,7 @@ export function TheoreticalQuestionCard({
   expectedLevel,
   saved,
   onSave,
+  onNext,
 }: TheoreticalQuestionCardProps) {
   const answer = saved?.answer ?? "";
   const [file, setFile] = useState<File | null>(null);
@@ -223,6 +226,12 @@ export function TheoreticalQuestionCard({
             </p>
           )}
           {grade && <GraderFeedback result={grade} />}
+          {grade && onNext && (
+            <Button type="button" variant="outline" size="sm" className="h-11 gap-2 max-sm:w-full lg:h-8" onClick={onNext}>
+              Next question
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Button>
+          )}
         </div>
 
         <div className="space-y-2 empty:hidden">

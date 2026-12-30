@@ -46,6 +46,32 @@ test.describe("/personal/log", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the summary compares with the week before, and the timeline groups by day", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/log");
+    const calendar = page.getByRole("heading", { name: "Last 12 weeks" });
+    await expect(calendar.or(page.getByRole("heading", { name: "Nothing logged yet" }))).toBeVisible();
+    if (await calendar.isVisible()) {
+      await expect(page.getByText(/The 7 days before that: \d+ completed\./)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+      await expect(page.locator("h3 time").first()).toBeVisible();
+    }
+    await expectHealthy(page, problems);
+  });
+
+  test("a filter with no matches offers to clear the filters", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/personal/log?source=gym&area=life");
+    const timeline = page.getByRole("heading", { name: "Timeline" });
+    if (await timeline.isVisible()) {
+      const empty = page.getByText("Nothing matches these filters.");
+      if (await empty.isVisible()) {
+        await expect(page.getByRole("link", { name: "Clear filters" })).toHaveAttribute("href", "/personal/log");
+      }
+    }
+    await expectHealthy(page, problems);
+  });
+
   test("the empty state tells a new user what to do", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/personal/log");

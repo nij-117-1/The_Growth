@@ -42,11 +42,33 @@ export default async function ScoresPage() {
             <p className="text-sm text-muted-foreground">{PACKS[path.pack].safety}</p>
           </>
         ) : (
-          <section className="space-y-3 rounded-xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">First, choose where you are heading</h2>
-            <p className="text-muted-foreground">
-              Make a path, such as “Run 800 m at national level”. Then this page keeps your results and shows your personal best.
-            </p>
+          // Adopted design (design-lab, 2026-12-30). Differs on purpose: the empty state shows three steps and a labelled example of a filled measure, so the person sees what the page will hold before making a path.
+          <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold">First, choose where you are heading</h2>
+              <p className="text-muted-foreground">
+                Make a path, such as “Run 800 m at national level”. Then this page keeps your results and shows your personal best.
+              </p>
+            </div>
+            <ol className="grid gap-2 text-sm sm:grid-cols-3">
+              <li className="rounded-lg border border-border p-3">
+                <span className="font-medium">1. Name your goal</span>
+                <span className="block text-muted-foreground">Make a path from a starter template.</span>
+              </li>
+              <li className="rounded-lg border border-border p-3">
+                <span className="font-medium">2. Pick a number</span>
+                <span className="block text-muted-foreground">Race time, lifts, or practice hours.</span>
+              </li>
+              <li className="rounded-lg border border-border p-3">
+                <span className="font-medium">3. Add results</span>
+                <span className="block text-muted-foreground">See your best and your trend.</span>
+              </li>
+            </ol>
+            <div className="space-y-1 rounded-lg bg-muted p-3">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Example only, not your data</p>
+              <p className="font-medium">Race time · 800 m</p>
+              <p className="text-sm text-muted-foreground">Personal best 2:05.4 · Latest 2:06.4 · Target 2:00</p>
+            </div>
             <Link href="/path/map" className={cn(buttonVariants(), "min-h-11")}>
               Make my path
             </Link>

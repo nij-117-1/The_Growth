@@ -54,6 +54,17 @@ test.describe("/general/vision", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the focus choices fill the instruction with one tap and show which one is picked", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/general/vision");
+    const tables = page.getByRole("button", { name: "Tables and prices", exact: true });
+    await expect(page.getByRole("button", { name: "Whole image", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await tables.click();
+    await expect(tables).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Instruction (optional)", { exact: true })).toHaveValue(/Markdown table/);
+    await expectHealthy(page, problems);
+  });
+
   test("typing an instruction keeps the text typed", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/general/vision");

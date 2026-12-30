@@ -138,6 +138,32 @@ export function compare(history: readonly CheckResult[], metric: Metric) {
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "no change");
 
+/** Suggested gap before the next check-in. A suggestion, not a streak to keep. */
+export const REPEAT_DAYS = 30;
+
+/** The most each part can score, so trend bars show how far a score is from the top. */
+export const CEILING: Record<Metric, number> = {
+  words: WORD_COUNT,
+  span: SPAN_MAX,
+  speed: SPEED_MAX,
+  reasoning: REASONING_ITEMS,
+};
+
+/** The last `limit` scores of one part, oldest first. Skipped parts are left out. */
+export function trendOf(history: readonly CheckResult[], metric: Metric, limit = 8) {
+  return history
+    .flatMap((r) => {
+      const value = valueOf(r, metric);
+      return value === null ? [] : [{ value, at: r.at }];
+    })
+    .slice(-limit);
+}
+
+/** ISO time about a month after a check-in. */
+export function suggestedNext(lastAt: string): string {
+  return new Date(Date.parse(lastAt) + REPEAT_DAYS * 86_400_000).toISOString();
+}
+
 const isCount = (value: unknown, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
 

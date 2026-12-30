@@ -81,7 +81,14 @@ test.describe("/gym/edge", () => {
     await page.getByRole("button", { name: "Tap again: this counts as a miss" }).click();
     await expect(page.getByRole("heading", { name: "Level 1 not cleared yet" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Your bar: level 1" })).toBeVisible();
-    await expect(page.getByText("You were sure 0 times", { exact: false })).toBeVisible();
+    await expect(page.getByText("You said “probably not” 1 time and cleared 0 of those.", { exact: false })).toBeVisible();
+  });
+
+  test("a starter skill adds a line in one tap and opens level 1", async ({ page }) => {
+    await page.goto("/gym/edge");
+    await page.getByRole("button", { name: "Saying no politely" }).click();
+    await expect(page.getByRole("heading", { name: "Your bar: level 1" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Saying no politely/ }).first()).toBeVisible();
   });
 
   test("the layout fits a phone screen without sideways scrolling", async ({ page }) => {

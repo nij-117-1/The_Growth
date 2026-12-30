@@ -81,6 +81,9 @@ const STEPS: Step[] = [
 
 export const TOP_LEVEL = STEPS.length;
 
+/** The one thing that is new at each level, level 1 first. For the "all levels" list. */
+export const LEVEL_CHANGES: readonly string[] = STEPS.map((step) => step.change);
+
 /** Each level keeps everything below it and changes one thing. */
 export function barFor(level: number): Bar {
   const top = Math.min(TOP_LEVEL, Math.max(1, Math.floor(level) || 1));
@@ -96,6 +99,9 @@ export function barFor(level: number): Bar {
 export const nextLevel = (line: Line) => Math.min(TOP_LEVEL, line.proven + 1);
 
 export const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+/** "1 time", "3 times". */
+export const times = (count: number) => (count === 1 ? "1 time" : `${count} times`);
 
 export function secondsBetween(from: string, to: string): number {
   return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000));

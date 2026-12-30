@@ -9,6 +9,11 @@ const question = `What is the capital of Zorbania ${run}?`;
 const answer = `Glimmerton, a fictional city ${run}`;
 const subjectName = `Zorbania Studies ${run}`;
 
+/** Matches a link whose name starts with this text. Topic-card links are named "Quiz …", so they never match. */
+function questionLink(text: string): RegExp {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+}
+
 /**
  * Saving a question needs an active master subject (the account starts with none). Creates one fake
  * subject on the Learn page if the account has none, and selects it. Uses the app's own controls only.
@@ -58,8 +63,11 @@ test.describe("/remember/memory-questions", () => {
     // Not clicked: "Generate questions" sends the text to the AI model.
     const generate = page.getByRole("button", { name: "Generate questions" });
     await expect(generate).toBeDisabled();
-    await content.fill("Zorbania has a fictional capital.");
-    await expect(generate).toBeEnabled();
+    // Retry the fill until it sticks: typing before the page has hydrated can be reset by React.
+    await expect(async () => {
+      await content.fill("Zorbania has a fictional capital.");
+      await expect(generate).toBeEnabled({ timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByLabel("Question type")).toBeVisible();
     await expect(page.getByLabel("How many")).toBeVisible();
     await expectHealthy(page, problems);
@@ -76,7 +84,7 @@ test.describe("/remember/memory-questions", () => {
     await page.getByRole("button", { name: "Add question" }).click();
 
     await expect(page.getByText("Added 1 question to your bank.")).toBeVisible();
-    await expect(page.getByRole("link", { name: new RegExp(question.replace(/[?()]/g, "\\$&")) })).toBeVisible();
+    await expect(page.getByRole("link", { name: questionLink(question) })).toBeVisible();
     await expect(page.getByRole("link", { name: /Start quiz/ }).first()).toHaveAttribute("href", "/remember/memory-quiz");
     await expectHealthy(page, problems);
   });
@@ -86,7 +94,7 @@ test.describe("/remember/memory-questions", () => {
     await page.goto("/remember/memory-questions");
     const search = page.getByLabel("Search questions");
     await search.fill(`Zorbania ${run}`);
-    await expect(page.getByRole("link", { name: new RegExp(question.replace(/[?()]/g, "\\$&")) })).toBeVisible();
+    await expect(page.getByRole("link", { name: questionLink(question) })).toBeVisible();
 
     await search.fill(`no such question ${run}`);
     await expect(page.getByText("No questions match your search or topic.")).toBeVisible();
@@ -100,10 +108,32 @@ test.describe("/remember/memory-questions", () => {
     await expectHealthy(page, problems);
   });
 
+  test("a topic card filters the list, shows as pressed, and links to its quiz", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/remember/memory-questions");
+    const card = page.getByRole("button", { name: new RegExp(`^${topic}`) });
+    if (!(await card.isVisible())) {
+      // The topics list is collapsed when the bank has more than four topics.
+      await page.locator("summary", { hasText: "Topics" }).click();
+    }
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Filter by topic")).toHaveValue(topic);
+    await expect(page.getByRole("link", { name: `Quiz ${topic}` })).toHaveAttribute(
+      "href",
+      `/remember/memory-quiz?topic=${encodeURIComponent(topic)}`,
+    );
+
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByLabel("Filter by topic")).toHaveValue("__all__");
+    await expectHealthy(page, problems);
+  });
+
   test("a question opens, reveals its answer, and can be deleted", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/remember/memory-questions");
-    await page.getByRole("link", { name: new RegExp(question.replace(/[?()]/g, "\\$&")) }).click();
+    await page.getByRole("link", { name: questionLink(question) }).click();
 
     await expect(page).toHaveURL(/\/remember\/memory-questions\/[^/]+$/);
     await expect(page.getByRole("heading", { name: question })).toBeVisible();

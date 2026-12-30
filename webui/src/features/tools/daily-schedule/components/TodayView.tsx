@@ -1,4 +1,4 @@
-/** Today tab: one-tap check-in for today, or for any of the last six days that was missed. */
+/** Today tab: the next task up top, a one-tap check-in for each task, and Quick add. Any of the last six days can be filled in. */
 "use client";
 
 import { useState } from "react";
@@ -9,16 +9,21 @@ import type { HabitStore } from "../hooks/useHabitStore";
 import { addDays, dateKey, parseDateKey } from "../lib/dates";
 import { activeHabits, describeFrequency, formatTime, isDone, isScheduled, sortByTime } from "../lib/habits";
 import { dayScore, weekCount } from "../lib/metrics";
+import { nextOpenTask } from "../lib/next-task";
 import { STARTER_HABITS } from "../lib/starters";
 import type { Habit, HabitData } from "../types";
+import type { HabitDraft } from "./HabitForm";
 import { HabitRow } from "./HabitRow";
+import { NextUp } from "./NextUp";
+import { QuickAdd } from "./QuickAdd";
 
 interface TodayViewProps {
   store: HabitStore;
   today: string;
   /** Current HH:MM. */
   time: string;
-  onAdd: () => void;
+  /** Opens the full form, carrying over whatever is typed in Quick add. */
+  onAdd: (draft?: HabitDraft) => void;
 }
 
 /** A weekly habit whose goal is already met asks nothing more of this day. */
@@ -42,14 +47,12 @@ export function TodayView({ store, today, time, onAdd }: TodayViewProps) {
   const resting = sortByTime(habits.filter((habit) => !isScheduled(habit, day)));
   const asked = scheduled.filter((habit) => isAskedFor(data, habit, day));
   const done = asked.filter((habit) => isDone(data, habit, day)).length;
-  const upNext = asked.length
-    ? sortByTime(asked).find((habit) => habit.time !== null && habit.time > time && !isDone(data, habit, day))
-    : undefined;
+  const next = isToday ? nextOpenTask(asked, data, day) : undefined;
 
   function timing(habit: Habit): "open" | "next" | undefined {
     if (!isToday || habit.time === null || !asked.includes(habit) || isDone(data, habit, day)) return undefined;
     if (habit.time <= time) return "open";
-    return habit.id === upNext?.id ? "next" : undefined;
+    return habit.id === next?.id ? "next" : undefined;
   }
 
   const dayName = isToday
@@ -70,88 +73,91 @@ export function TodayView({ store, today, time, onAdd }: TodayViewProps) {
             : "Did some of these? Tap to fill them in.";
 
   return (
-    <div className="space-y-4">
-      <div role="group" aria-label="Choose a day to log" className="grid max-w-md grid-cols-7 gap-1">
-        {week.map((key, index) => {
-          const date = parseDateKey(key);
-          const score = dayScore(data, habits, key);
-          const complete = score.scheduled > 0 && score.done === score.scheduled;
-          const selected = key === day;
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={selected}
-              aria-label={`${index === 6 ? "Today" : date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${complete ? ", all done" : score.done > 0 ? ", partly done" : ""}`}
-              onClick={() => setDaysAgo(6 - index)}
-              className={cn(
-                "flex min-h-14 flex-col items-center justify-center rounded-lg border text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/50",
-              )}
-            >
-              <span className="text-muted-foreground">{date.toLocaleDateString(undefined, { weekday: "narrow" })}</span>
-              <span className="text-sm font-semibold tabular-nums">{date.getDate()}</span>
-              <span
-                aria-hidden
-                className={cn("size-1.5 rounded-full", complete ? "bg-primary" : score.done > 0 ? "bg-primary/40" : "bg-transparent")}
-              />
-            </button>
-          );
-        })}
-      </div>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+      <div className="min-w-0 space-y-4">
+        <div role="group" aria-label="Choose a day to log" className="grid max-w-md grid-cols-7 gap-1">
+          {week.map((key, index) => {
+            const date = parseDateKey(key);
+            const score = dayScore(data, habits, key);
+            const complete = score.scheduled > 0 && score.done === score.scheduled;
+            const selected = key === day;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`${index === 6 ? "Today" : date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${complete ? ", all done" : score.done > 0 ? ", partly done" : ""}`}
+                onClick={() => setDaysAgo(6 - index)}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center rounded-lg border text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/50",
+                )}
+              >
+                <span className="text-muted-foreground">{date.toLocaleDateString(undefined, { weekday: "narrow" })}</span>
+                <span className="text-sm font-semibold tabular-nums">{date.getDate()}</span>
+                <span
+                  aria-hidden
+                  className={cn("size-1.5 rounded-full", complete ? "bg-primary" : score.done > 0 ? "bg-primary/40" : "bg-transparent")}
+                />
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="space-y-2">
-        <h2 className="text-base font-semibold" role="status">
-          {headline}
-        </h2>
-        {!isToday ? <p className="text-sm text-muted-foreground">Logging {dayName}.</p> : null}
-        {asked.length > 0 ? (
-          <div
-            role="progressbar"
-            aria-label={`Tasks done ${dayName}`}
-            aria-valuemin={0}
-            aria-valuemax={asked.length}
-            aria-valuenow={done}
-            aria-valuetext={`${done} of ${asked.length}`}
-            className="h-2 max-w-md overflow-hidden rounded-full bg-muted"
-          >
+        <div className="space-y-2">
+          <h2 className="text-base font-semibold" role="status">
+            {headline}
+          </h2>
+          {!isToday ? <p className="text-sm text-muted-foreground">Logging {dayName}.</p> : null}
+          {asked.length > 0 ? (
             <div
-              className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
-              style={{ width: `${(done / asked.length) * 100}%` }}
-            />
-          </div>
+              role="progressbar"
+              aria-label={`Tasks done ${dayName}`}
+              aria-valuemin={0}
+              aria-valuemax={asked.length}
+              aria-valuenow={done}
+              aria-valuetext={`${done} of ${asked.length}`}
+              className="h-2 max-w-md overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
+                style={{ width: `${(done / asked.length) * 100}%` }}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {next ? <NextUp store={store} habit={next} day={day} time={time} /> : null}
+
+        {/* One column, so reading down the list follows the day. */}
+        <ul className="max-w-3xl space-y-2">
+          {scheduled.map((habit) => (
+            <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} timing={timing(habit)} />
+          ))}
+        </ul>
+
+        {resting.length > 0 ? (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Not due {isToday ? "today" : "that day"} ({resting.length})
+            </summary>
+            <ul className="max-w-3xl space-y-2">
+              {resting.map((habit) => (
+                <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} />
+              ))}
+            </ul>
+          </details>
         ) : null}
       </div>
 
-      {/* One column, so reading down the list follows the day. */}
-      <ul className="max-w-3xl space-y-2">
-        {scheduled.map((habit) => (
-          <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} timing={timing(habit)} />
-        ))}
-      </ul>
-
-      {resting.length > 0 ? (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Not due {isToday ? "today" : "that day"} ({resting.length})
-          </summary>
-          <ul className="max-w-3xl space-y-2">
-            {resting.map((habit) => (
-              <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} />
-            ))}
-          </ul>
-        </details>
-      ) : null}
-
-      <Button type="button" variant="outline" className="h-11 md:h-8" onClick={onAdd}>
-        <Plus />
-        Add a task
-      </Button>
+      <aside className="lg:sticky lg:top-4">
+        <QuickAdd store={store} onMoreOptions={onAdd} />
+      </aside>
     </div>
   );
 }
 
-function Welcome({ store, onAdd }: { store: HabitStore; onAdd: () => void }) {
+function Welcome({ store, onAdd }: { store: HabitStore; onAdd: (draft?: HabitDraft) => void }) {
   return (
     <div className="space-y-4 rounded-xl border border-dashed p-5 sm:p-6">
       <div className="space-y-1">
@@ -179,7 +185,7 @@ function Welcome({ store, onAdd }: { store: HabitStore; onAdd: () => void }) {
           </li>
         ))}
       </ul>
-      <Button type="button" className="h-11 md:h-8" onClick={onAdd}>
+      <Button type="button" className="h-11 md:h-8" onClick={() => onAdd()}>
         <Plus />
         Create my own task
       </Button>

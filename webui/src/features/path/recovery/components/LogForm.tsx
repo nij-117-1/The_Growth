@@ -58,6 +58,32 @@ function Scale({ legend, name, max, low, high, value, onChange }: ChoiceProps) {
 const toNumber = (text: string) => (text.trim() === "" ? null : Number(text));
 const toText = (value: number | null | undefined) => (value === null || value === undefined ? "" : String(value));
 
+/** What the person has typed. Numbers stay text until they are saved, so a half-typed value is kept. */
+interface Answers {
+  sleep: string;
+  soreness: number | null;
+  energy: number | null;
+  stress: number | null;
+  pain: boolean;
+  minutes: string;
+  effort: number | null;
+  note: string;
+}
+
+function toLog(date: string, answers: Answers): DayLog {
+  return {
+    date,
+    sleepHours: toNumber(answers.sleep),
+    soreness: answers.soreness,
+    energy: answers.energy,
+    stress: answers.stress,
+    sessionMinutes: toNumber(answers.minutes),
+    effort: answers.effort,
+    pain: answers.pain,
+    note: answers.note,
+  };
+}
+
 interface LogFormProps {
   today: string;
   date: string;
@@ -66,21 +92,34 @@ interface LogFormProps {
   pending: boolean;
   onDateChange: (date: string) => void;
   onSave: (log: DayLog) => void;
+  /** Called on every change, so the page can preview today's advice before anything is saved. */
+  onDraftChange: (log: DayLog) => void;
 }
 
-export function LogForm({ today, date, saved, pending, onDateChange, onSave }: LogFormProps) {
-  const [sleep, setSleep] = useState(toText(saved?.sleepHours));
-  const [soreness, setSoreness] = useState(saved?.soreness ?? null);
-  const [energy, setEnergy] = useState(saved?.energy ?? null);
-  const [stress, setStress] = useState(saved?.stress ?? null);
-  const [minutes, setMinutes] = useState(toText(saved?.sessionMinutes));
-  const [effort, setEffort] = useState(saved?.effort ?? null);
-  const [pain, setPain] = useState(saved?.pain ?? false);
-  const [note, setNote] = useState(saved?.note ?? "");
+export function LogForm({ today, date, saved, pending, onDateChange, onSave, onDraftChange }: LogFormProps) {
+  const [answers, setAnswers] = useState<Answers>(() => ({
+    sleep: toText(saved?.sleepHours),
+    soreness: saved?.soreness ?? null,
+    energy: saved?.energy ?? null,
+    stress: saved?.stress ?? null,
+    pain: saved?.pain ?? false,
+    minutes: toText(saved?.sessionMinutes),
+    effort: saved?.effort ?? null,
+    note: saved?.note ?? "",
+  }));
+
+  // The optional part opens on its own when the saved entry already uses it.
+  const [openExtra] = useState(() => Boolean(saved && (saved.sessionMinutes !== null || saved.effort !== null || saved.note)));
+
+  function change(patch: Partial<Answers>) {
+    const next = { ...answers, ...patch };
+    setAnswers(next);
+    onDraftChange(toLog(date, next));
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSave({ date, sleepHours: toNumber(sleep), soreness, energy, stress, sessionMinutes: toNumber(minutes), effort, pain, note });
+    onSave(toLog(date, answers));
   }
 
   return (
@@ -113,57 +152,62 @@ export function LogForm({ today, date, saved, pending, onDateChange, onSave }: L
           max={24}
           step={0.25}
           placeholder="e.g. 7.5"
-          value={sleep}
-          onChange={(event) => setSleep(event.target.value)}
+          value={answers.sleep}
+          onChange={(event) => change({ sleep: event.target.value })}
           className="h-11 max-w-40 text-base"
         />
       </label>
 
-      <Scale legend="Energy" name="energy" max={5} low="empty" high="full" value={energy} onChange={setEnergy} />
-      <Scale legend="Soreness or stiffness" name="soreness" max={5} low="none" high="very sore" value={soreness} onChange={setSoreness} />
-      <Scale legend="Stress" name="stress" max={5} low="calm" high="very high" value={stress} onChange={setStress} />
-
-      <fieldset className="space-y-3 border-t pt-4">
-        <legend className="sr-only">Work or training</legend>
-        <label className="block space-y-1.5 text-sm font-medium">
-          <span className="block">Minutes of training, practice or work shift</span>
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={1440}
-            step={1}
-            placeholder="e.g. 60"
-            value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
-            className="h-11 max-w-40 text-base"
-          />
-        </label>
-        <Scale legend="How hard did it feel?" name="effort" max={10} low="very light" high="hardest" value={effort} onChange={setEffort} />
-      </fieldset>
+      <Scale legend="Energy" name="energy" max={5} low="empty" high="full" value={answers.energy} onChange={(energy) => change({ energy })} />
+      <Scale legend="Soreness or stiffness" name="soreness" max={5} low="none" high="very sore" value={answers.soreness} onChange={(soreness) => change({ soreness })} />
+      <Scale legend="Stress" name="stress" max={5} low="calm" high="very high" value={answers.stress} onChange={(stress) => change({ stress })} />
 
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">Any pain?</legend>
         <div className="grid max-w-60 grid-cols-2 gap-1.5">
           {[false, true].map((option) => (
             <label key={String(option)}>
-              <input type="radio" name="pain" className="peer sr-only" checked={pain === option} onChange={() => setPain(option)} />
+              <input type="radio" name="pain" className="peer sr-only" checked={answers.pain === option} onChange={() => change({ pain: option })} />
               <span className={OPTION}>{option ? "Yes" : "No"}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <label className="block space-y-1.5 text-sm font-medium">
-        <span className="block">Note (optional)</span>
-        <Textarea
-          value={note}
-          maxLength={NOTE_MAX}
-          placeholder="e.g. Night shift, or left knee felt stiff"
-          onChange={(event) => setNote(event.target.value)}
-          className="min-h-20 text-base"
-        />
-      </label>
+      <details className="group rounded-lg border bg-background" open={openExtra || undefined}>
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Training, effort and note (optional)
+          <span className="text-xs text-muted-foreground group-open:hidden">Show</span>
+          <span className="hidden text-xs text-muted-foreground group-open:inline">Hide</span>
+        </summary>
+        <div className="space-y-5 border-t p-3">
+          <label className="block space-y-1.5 text-sm font-medium">
+            <span className="block">Minutes of training, practice or work shift</span>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={1440}
+              step={1}
+              placeholder="e.g. 60"
+              value={answers.minutes}
+              onChange={(event) => change({ minutes: event.target.value })}
+              className="h-11 max-w-40 text-base"
+            />
+          </label>
+          <Scale legend="How hard did it feel?" name="effort" max={10} low="very light" high="hardest" value={answers.effort} onChange={(effort) => change({ effort })} />
+          <label className="block space-y-1.5 text-sm font-medium">
+            <span className="block">Note (optional)</span>
+            <Textarea
+              value={answers.note}
+              maxLength={NOTE_MAX}
+              placeholder="e.g. Night shift, or left knee felt stiff"
+              onChange={(event) => change({ note: event.target.value })}
+              className="min-h-20 text-base"
+            />
+          </label>
+        </div>
+      </details>
 
       <Button type="submit" disabled={pending} className="h-11 w-full sm:h-11 sm:w-auto sm:px-8">
         {pending && <Loader2 className="motion-safe:animate-spin" aria-hidden="true" />}

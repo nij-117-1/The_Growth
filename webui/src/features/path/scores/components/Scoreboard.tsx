@@ -1,11 +1,14 @@
 "use client";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: each measure chip shows its latest value so all numbers are visible at once; "since last time" gives a signed amount and says better or worse, instead of "1 pieces higher"; a progress meter shows the way from the first result to the target. The empty-path example is in page.tsx.
+
 import { useState, useTransition } from "react";
 import { Download, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Metric, PackId, Score } from "../../types";
 import { deleteMetricAction, saveMetricAction } from "../actions";
+import { type Change, describeChange, progressToTarget } from "../lib/compare";
 import { toCsv } from "../lib/csv";
 import { summarize, type Summary } from "../lib/stats";
 import { formatDate, formatValue, STARTERS, type Starter } from "../lib/values";
@@ -93,25 +96,22 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
   );
 }
 
-function compare(metric: Metric, now: number, then: number): string {
-  const gap = Math.abs(now - then);
-  if (gap < 0.005) return "Same";
-  const amount = metric.unit === "%" ? `${Number(gap.toFixed(2))} points` : formatValue(gap, metric.unit);
-  return `${amount} ${now > then ? "higher" : "lower"}`;
+function lastTimeDetail(last: Change | null, overall: Change | null): string {
+  if (!last) return "Shows after your second result";
+  const now = last.verdict === "same" ? "No change since last time" : `${last.verdict === "better" ? "Better" : "Worse"} than last time`;
+  return overall ? `${now}. Since the first: ${overall.headline}` : now;
 }
 
 function Stats({ metric, summary }: { metric: Metric; summary: Summary }) {
-  const { latest, best, previous, first } = summary;
+  const { latest, best, previous, first, ordered } = summary;
   if (!latest || !best) return null;
+  const last = previous ? describeChange(metric, latest.value, previous.value) : null;
+  const overall = previous && first && ordered.length > 2 ? describeChange(metric, latest.value, first.value) : null;
   return (
     <dl className="grid gap-2 sm:grid-cols-3">
       <Stat label="Personal best" value={formatValue(best.value, metric.unit)} detail={formatDate(best.date)} />
       <Stat label="Latest" value={formatValue(latest.value, metric.unit)} detail={formatDate(latest.date)} />
-      <Stat
-        label="Since last time"
-        value={previous ? compare(metric, latest.value, previous.value) : "—"}
-        detail={previous && first && summary.ordered.length > 2 ? `Since the first: ${compare(metric, latest.value, first.value).toLowerCase()}` : undefined}
-      />
+      <Stat label="Since last time" value={last ? last.headline : "—"} detail={lastTimeDetail(last, overall)} />
     </dl>
   );
 }
@@ -144,24 +144,32 @@ export function Scoreboard({ pathId, pack, metrics, scores, today }: Props) {
   }
 
   const summary = summarize(metric, scores);
+  const progress = summary.first && summary.best ? progressToTarget(metric, summary.first.value, summary.best.value) : null;
+  const percent = progress === null ? null : Math.round(progress * 100);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Choose a measure">
-        {metrics.map((m) => (
-          <Button
-            key={m.id}
-            type="button"
-            variant="outline"
-            aria-pressed={m.id === metric.id}
-            className={cn("h-auto min-h-11 max-w-full py-2 whitespace-normal", m.id === metric.id && "border-primary bg-muted dark:border-primary")}
-            onClick={() => {
-              setChosen(m.id);
-              setForm(null);
-            }}
-          >
-            {m.name}
-          </Button>
-        ))}
+        {metrics.map((m) => {
+          const latest = summarize(m, scores).latest;
+          return (
+            <Button
+              key={m.id}
+              type="button"
+              variant="outline"
+              aria-pressed={m.id === metric.id}
+              className={cn("h-auto min-h-11 max-w-full py-2 whitespace-normal", m.id === metric.id && "border-primary bg-muted dark:border-primary")}
+              onClick={() => {
+                setChosen(m.id);
+                setForm(null);
+              }}
+            >
+              <span className="flex flex-col items-start gap-0.5 text-left">
+                <span className="font-medium break-words">{m.name}</span>
+                <span className="text-sm font-normal text-muted-foreground">{latest ? `Latest ${formatValue(latest.value, m.unit)}` : "No results yet"}</span>
+              </span>
+            </Button>
+          );
+        })}
         <Button type="button" variant="ghost" className="min-h-11" onClick={() => setForm("new")} aria-expanded={form === "new"}>
           <Plus aria-hidden="true" /> Add measure
         </Button>
@@ -192,6 +200,22 @@ export function Scoreboard({ pathId, pack, metrics, scores, today }: Props) {
                 {summary.targetReached && " · Target reached"}
                 {summary.toTarget !== null && ` · ${metric.unit === "%" ? `${Number(summary.toTarget.toFixed(2))} points` : formatValue(summary.toTarget, metric.unit)} to go from your best`}
               </p>
+              {percent !== null && (
+                <div className="space-y-1 pt-1">
+                  <div
+                    role="progressbar"
+                    aria-label={`Progress to the target for ${metric.name}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                    aria-valuetext={`${percent}% of the way from your first result to your target`}
+                    className="h-2 max-w-md overflow-hidden rounded-full bg-muted"
+                  >
+                    <div className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${percent}%` }} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{percent}% of the way from your first result to your target</p>
+                </div>
+              )}
               <div className="flex flex-wrap items-start gap-1">
                 <Button type="button" variant="ghost" className="min-h-11" onClick={() => setForm("edit")}>
                   <Pencil aria-hidden="true" /> Change measure or target

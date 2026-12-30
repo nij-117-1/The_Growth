@@ -23,10 +23,11 @@ import { cn } from "@/lib/utils";
 import type { HabitInput, HabitStore } from "../hooks/useHabitStore";
 import { COLOR_CLASSES, describeFrequency, formatTime, MAX_HABITS, sortByTime } from "../lib/habits";
 import type { Habit } from "../types";
-import { HabitForm } from "./HabitForm";
+import { HabitForm, type HabitDraft } from "./HabitForm";
 
-export function ManageView({ store, startAdding = false }: { store: HabitStore; startAdding?: boolean }) {
+export function ManageView({ store, startAdding = false, draft: startDraft }: { store: HabitStore; startAdding?: boolean; draft?: HabitDraft }) {
   const [adding, setAdding] = useState(startAdding);
+  const [draft, setDraft] = useState<HabitDraft | undefined>(startDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const full = store.habits.length >= MAX_HABITS;
   const active = sortByTime(store.habits.filter((habit) => habit.archivedAt === null));
@@ -36,14 +37,27 @@ export function ManageView({ store, startAdding = false }: { store: HabitStore; 
     <div className="space-y-6">
       {adding ? (
         <HabitForm
+          draft={draft}
           onSave={(input) => {
             store.addHabit(input);
             setAdding(false);
+            setDraft(undefined);
           }}
-          onCancel={() => setAdding(false)}
+          onCancel={() => {
+            setAdding(false);
+            setDraft(undefined);
+          }}
         />
       ) : (
-        <Button type="button" onClick={() => setAdding(true)} disabled={full} className="h-11 md:h-8">
+        <Button
+          type="button"
+          onClick={() => {
+            setDraft(undefined);
+            setAdding(true);
+          }}
+          disabled={full}
+          className="h-11 md:h-8"
+        >
           <Plus />
           {full ? `Limit of ${MAX_HABITS} tasks reached` : "Add a task"}
         </Button>

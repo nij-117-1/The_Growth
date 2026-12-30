@@ -4,6 +4,11 @@ import { signIn } from "../support/session";
 
 const BANK = "/remember/memory-questions";
 
+/** Matches a question row, whose name starts with the question. Topic-card links are named "Quiz …", so they never match. */
+function questionLink(text: string): RegExp {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+}
+
 /**
  * Questions are saved under the master subject in use. The fake account starts with none, and
  * adding a question is refused until one is chosen, so set one up through the Learn page first.
@@ -46,7 +51,7 @@ async function addOwnQuestion(page: Page, tag: string): Promise<{ question: stri
 
 /** Opens the question's detail page from the bank list. */
 async function openQuestion(page: Page, question: string): Promise<void> {
-  await page.getByRole("link", { name: new RegExp(question.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click();
+  await page.getByRole("link", { name: questionLink(question) }).click();
   await expect(page.getByRole("heading", { name: question, level: 1 })).toBeVisible();
 }
 
@@ -77,6 +82,8 @@ test.describe("/remember/memory-questions/[id]", () => {
     await page.getByRole("button", { name: "Show answer" }).click();
     await expect(page.getByText("Answer", { exact: true })).toBeVisible();
     await expect(page.getByText(answer)).toBeVisible();
+    // After the answer, the next step is a quiz on this question's topic.
+    await expect(page.getByRole("link", { name: "Quiz this topic" })).toHaveAttribute("href", /\/remember\/memory-quiz\?topic=/);
 
     await page.getByRole("button", { name: "Hide answer" }).click();
     await expect(page.getByText(answer)).toHaveCount(0);
@@ -132,7 +139,7 @@ test.describe("/remember/memory-questions/[id]", () => {
     await page.getByRole("button", { name: "Delete question" }).click();
     await page.getByRole("group", { name: "Confirm delete" }).getByRole("button", { name: "Delete question" }).click();
     await expect(page).toHaveURL(/\/remember\/memory-questions\/?$/);
-    await expect(page.getByRole("link", { name: new RegExp(question.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: questionLink(question) })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 

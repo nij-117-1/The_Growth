@@ -41,7 +41,7 @@ test.describe("/personal/motivation/quote", () => {
     const problems = watchPage(page);
     await page.goto("/personal/motivation/quote");
     await expect(page.getByText("No quote yet")).toBeVisible();
-    await expect(page.getByText("Say how you feel, or tap a mood, then get your quote.")).toBeVisible();
+    await expect(page.getByText(/Tap a mood, or describe how you feel, then choose/)).toBeVisible();
     await expect(page.getByText("Quote history")).toBeVisible();
     await expectHealthy(page, problems);
   });

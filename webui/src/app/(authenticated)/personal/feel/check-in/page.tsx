@@ -9,10 +9,11 @@ export const metadata: Metadata = { title: "Emotion Check-in | Feeling Exercises
 export default async function CheckInPage() {
   const identity = await validateIdentity();
   const history = await readCheckIns(identity.username);
+  const asOf = new Date().toISOString();
   return (
     <>
       <SetPageTitle title="" />
-      <CheckIn initial={history} />
+      <CheckIn initial={history} asOf={asOf} />
     </>
   );
 }

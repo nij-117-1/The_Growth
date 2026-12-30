@@ -6,12 +6,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Check } from "lucide-react";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import type { MemoryResponse, RetentionStep } from "../../types";
 import { toRetentionSteps } from "../../lib/plan";
+import { planProgress } from "../../lib/progress";
 import { CalendarExport } from "./CalendarExport";
 import { RetentionPlanList } from "./RetentionPlanList";
 
@@ -58,11 +61,14 @@ interface MemoryProcessResultProps {
   busy?: boolean;
   /** Called with a step index when its done checkbox changes. Omit to hide the checkboxes. */
   onToggleStep?: (index: number) => void;
+  /** Id of the saved set for this result, or null when it is not saved yet. */
+  savedId?: string | null;
 }
 
-export function MemoryProcessResult({ result, setName, onRegenerate, busy = false, onToggleStep }: MemoryProcessResultProps) {
+export function MemoryProcessResult({ result, setName, onRegenerate, busy = false, onToggleStep, savedId = null }: MemoryProcessResultProps) {
   const markdown = buildMemoryMarkdown(result);
   const steps = toRetentionSteps(result.retention_plan);
+  const progress = planProgress(steps.length, result.completed_steps);
   const completed = useMemo(() => new Set(result.completed_steps ?? []), [result.completed_steps]);
   // Hooks start open: they are the point of the result. Changing the key remounts the
   // cards, so their native <details> pick up the new defaultOpen.
@@ -79,9 +85,22 @@ export function MemoryProcessResult({ result, setName, onRegenerate, busy = fals
       <ResultActions getText={() => markdown} filename="memory-hooks" onRegenerate={onRegenerate} disabled={busy} />
 
       {result.memory_hooks.length > 0 && (
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" className="h-11 sm:h-11 md:h-8" onClick={() => setHooksOpen(!hooksExpanded)} aria-expanded={hooksExpanded}>
-            {hooksExpanded ? "Collapse all" : "Expand all"}
+        // Recall first: hiding the hooks leaves each concept on screen to say the hook from memory.
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground sm:text-xs" aria-live="polite">
+            {hooksExpanded
+              ? "Hooks are shown. Test myself hides them so you can recall each one first."
+              : "Hooks are hidden. Say each hook from memory, then open its card to check."}
+          </p>
+          <Button
+            type="button"
+            variant={hooksExpanded ? "outline" : "default"}
+            className="h-11 gap-2 sm:h-11 md:h-8"
+            onClick={() => setHooksOpen(!hooksExpanded)}
+            aria-pressed={!hooksExpanded}
+          >
+            {!hooksExpanded && <Check className="h-4 w-4" aria-hidden />}
+            Test myself
           </Button>
         </div>
       )}
@@ -106,10 +125,25 @@ export function MemoryProcessResult({ result, setName, onRegenerate, busy = fals
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-base font-semibold tracking-tight">Retention plan</h3>
               <p className="text-sm font-medium text-muted-foreground sm:text-xs" aria-live="polite">
-                {Math.min(completed.size, steps.length)} of {steps.length} done
+                {progress.done} of {progress.total} done
               </p>
             </div>
             <RetentionPlanList steps={steps} completed={completed} onToggle={onToggleStep} />
+            {progress.allDone && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-success/10 p-3 text-sm">
+                <p className="flex items-center gap-2 font-medium">
+                  <Check className="h-4 w-4 shrink-0 text-success" aria-hidden />
+                  All reviews done.
+                </p>
+                {savedId ? (
+                  <Button asChild variant="outline" className="h-11 sm:h-9">
+                    <Link href={`/remember/memory-revision/${savedId}`}>Test yourself on this set</Link>
+                  </Button>
+                ) : (
+                  <p className="text-muted-foreground">Save the set to test yourself on it later.</p>
+                )}
+              </div>
+            )}
             <CalendarExport steps={steps} setName={setName?.trim() || "saved set"} />
           </CardContent>
         </Card>

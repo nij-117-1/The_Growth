@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { canBeep, playBeep } from "@/features/tools/counters/lib/beep";
-import { getAlertSourcesAction, type AlertSources } from "../actions";
-import { claimAlert, onAlertsChanged, readFired } from "../lib/alerts";
+import { answerReminderAction, getAlertSourcesAction, type AlertSources } from "../actions";
+import { announceAlertsChanged, claimAlert, onAlertsChanged, readFired } from "../lib/alerts";
 import { showBrowserNotification } from "../lib/browser-notify";
+import type { ReminderAnswer } from "../lib/log";
 import { formatClock, occurrencesBetween } from "../lib/schedule";
 
 const TICK_MS = 1_000;
@@ -18,6 +19,21 @@ const MUTE_DELAY_MS = 2_000;
 const MAX_LOOKBACK_MS = 24 * 60 * 60_000;
 /** A countdown that ended longer ago than this is old news. */
 const COUNTDOWN_LOOKBACK_MS = 12 * 60 * 60_000;
+
+/** Logs "Done" or "Skipped" from a reminder's alert, then confirms it in a short toast. */
+async function answerFromAlert(name: string, reminderId: string, dueAt: Date, answer: ReminderAnswer) {
+  try {
+    const result = await answerReminderAction({ reminderId, dueAt: dueAt.toISOString(), answer });
+    if (!result.ok) {
+      toast.error(`${name}: ${result.error}`);
+      return;
+    }
+    announceAlertsChanged();
+    toast.success(answer === "done" ? `${name}: marked done` : `${name}: skipped`, { duration: 4000 });
+  } catch {
+    toast.error(`${name}: your answer was not saved. Open Reminders to see what was recorded.`);
+  }
+}
 
 /**
  * Fires reminders and finished countdowns while any tab of the app is open: a toast that stays,
@@ -87,8 +103,18 @@ export function useAlerts() {
           const missed = due.filter((at) => at.getTime() > previous).length - 1;
           const when = `Due at ${formatClock(last.getHours() * 60 + last.getMinutes())}`;
           const detail = missed > 0 ? `${when} · ${missed} earlier missed` : when;
-          // Stays on screen until closed: a reminder that vanishes is easy to miss.
-          toast(reminder.name, { id: key, description: detail, duration: Infinity, closeButton: true });
+          // Stays on screen until closed: a reminder that vanishes is easy to miss. Done and Skip log the answer.
+          const answer = (choice: ReminderAnswer) => void answerFromAlert(reminder.name, reminder.id, last, choice);
+          toast(reminder.name, {
+            id: key,
+            description: detail,
+            duration: Infinity,
+            closeButton: true,
+            action: { label: "Done", onClick: () => answer("done") },
+            cancel: { label: "Skip", onClick: () => answer("skipped") },
+            // 44px touch targets on phones (sonner's own buttons are 24px). The ! overrides its built-in height.
+            classNames: { actionButton: "h-11! px-4", cancelButton: "h-11! px-4" },
+          });
           showBrowserNotification(reminder.name, detail, reminder.id);
         });
       }

@@ -14,7 +14,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { OptionalFields } from "@/features/learning/explainer/components/OptionalFields";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
+import { EmptyState } from "@/features/common/components/states";
 import {
   CustomSelectField,
   InputField,
@@ -150,11 +150,13 @@ export function ReflectionPage() {
               onRegenerate={() => void persisted.form.handleSubmit(tool.execute)()}
             />
           ) : (
-            <EmptyResult
-              icon={NotebookPen}
-              title="No prompts yet"
-              description="Pick your mood and name what you care about, such as “Creative independence”. You can write your answers right here."
-            />
+            <EmptyState icon={NotebookPen} title="No prompts yet">
+              <p>
+                Pick your mood and name what you care about. For example, “Anxious about work” with “Creative
+                independence” gives three questions, such as “What is one fear you can name today?”. You write your
+                answers right under them.
+              </p>
+            </EmptyState>
           )}
           <MotivationHistory
             title="Reflection history"

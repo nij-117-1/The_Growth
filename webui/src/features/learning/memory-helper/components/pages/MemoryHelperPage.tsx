@@ -9,6 +9,8 @@ import { unwrap } from "@/features/learning/memory-helper/lib/action-result";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import type { z } from "zod";
 import { AlertTriangle, Brain } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/features/common/components/states";
 import { SaveSetButton } from "@/features/learning/memory-revision/components/SaveSetButton";
 import { getMemorySetAction, setMemorySetProgressAction } from "@/features/learning/memory-revision/actions/crud";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
@@ -16,13 +18,13 @@ import { useToolRequest } from "@/features/learning/explainer/hooks/useToolReque
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
-import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
 import { SelectField, TextareaField } from "@/features/learning/explainer/components/fields";
 import { MemoryRequestFormSchema, type MemoryResponse } from "../../types";
 import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import { memoryProcessAction } from "../../actions/process";
 import { MemoryProcessResult } from "../results/MemoryProcessResult";
 import { techniqueDescriptions, techniqueOptions } from "../../lib/options";
+import { memoryExamples, type MemoryExample } from "../../lib/examples";
 
 type MemoryRequestFormValues = z.infer<typeof MemoryRequestFormSchema>;
 
@@ -76,6 +78,8 @@ const DEFAULTS: MemoryRequestFormValues = {
   technique: "Best Fit",
 };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: two example buttons under the form fill it and run it (one tap to a first result); the hooks have a "Test myself"
+// toggle that hides them for recall practice; a finished plan links to its saved set for testing.
 export function MemoryHelperPage() {
   const subjectKey = useSubjectStorageKey();
   const generatedFromKey = subjectKey(GENERATED_FROM_KEY);
@@ -179,6 +183,30 @@ export function MemoryHelperPage() {
     tool.execute(values);
   };
 
+  // An example fills both fields, so the form shows what was run, then starts the run.
+  const runExample = (example: MemoryExample) => {
+    persisted.form.setValue("topic", example.values.topic, { shouldDirty: true, shouldValidate: true });
+    persisted.form.setValue("technique", example.values.technique, { shouldDirty: true });
+    submit(example.values);
+  };
+  // Typed text is kept: an example that would replace it asks once more first (two-tap, as elsewhere).
+  const [pendingExample, setPendingExample] = useState<MemoryExample | null>(null);
+  const tryExample = (example: MemoryExample) => {
+    const typed = topic.trim();
+    const wouldReplace = typed !== "" && typed !== DEFAULTS.topic.trim() && typed !== example.values.topic;
+    if (wouldReplace) {
+      setPendingExample(example);
+      return;
+    }
+    runExample(example);
+  };
+  const confirmExample = () => {
+    if (!pendingExample) return;
+    const example = pendingExample;
+    setPendingExample(null);
+    runExample(example);
+  };
+
   // Reset and clear must also drop the on-screen result from this run, not only the saved one.
   const resetDraft = () => {
     tool.reset();
@@ -239,6 +267,35 @@ export function MemoryHelperPage() {
             submitLabel="Create Mnemonics"
             submitPendingLabel="Building memory hooks…"
           />
+          {/* On phones the result page is hidden until there is a result, so the examples live on the form. */}
+          {!result && (
+            <div className="space-y-2 border-t border-border pt-4">
+              {pendingExample ? (
+                <div className="space-y-2">
+                  <p className="text-sm">Replace your text with the “{pendingExample.label}” example?</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" onClick={confirmExample} disabled={tool.isPending}>
+                      Replace and create
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setPendingExample(null)}>
+                      Keep my text
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm font-medium">Or try an example</p>
+                  <div className="flex flex-wrap gap-2">
+                    {memoryExamples.map((example) => (
+                      <Button key={example.label} type="button" variant="outline" disabled={tool.isPending} onClick={() => tryExample(example)}>
+                        {example.label}
+                      </Button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </form>
       }
       result={
@@ -270,14 +327,13 @@ export function MemoryHelperPage() {
               busy={tool.isPending}
               onRegenerate={() => void persisted.form.handleSubmit(submit)()}
               onToggleStep={toggleStep}
+              savedId={savedSetId}
             />
           </div>
         ) : (
-          <EmptyResult
-            icon={Brain}
-            title="No mnemonics yet"
-            description='Paste some facts and generate to see memory hooks and a retention plan. Try "The 8 planets in order" or "Spanish verbs ser, estar, ir".'
-          />
+          <EmptyState icon={Brain} title="No mnemonics yet">
+            <p>Paste some facts and generate to see memory hooks and a retention plan.</p>
+          </EmptyState>
         )
       }
     />

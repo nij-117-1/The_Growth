@@ -23,7 +23,9 @@ import { RANDOM_CHOICE } from "@/lib/random-choice";
 import { FileUploadField } from "../../../components/FileUploadField";
 import { OptionalSection } from "../../../components/OptionalSection";
 import { prepareImageForUpload } from "../../../lib/prepare-image";
+import { Button } from "@/components/ui/button";
 import { findRecipesAction } from "../../actions/find-recipes";
+import { foodListText } from "../../lib/food-list";
 import { RecipeResults } from "../results/RecipeResults";
 import type { RecipeFinderPayload, RecipeFinderResult } from "../../types";
 
@@ -55,6 +57,8 @@ const SKILL_OPTIONS = ["Beginner", "Everyday cook", "Confident cook"];
 const SERVING_OPTIONS = ["1 serving", "2 servings", "3 servings", "4 servings", "6 servings", "8 servings"];
 const CUISINE_OPTIONS = ["Italian", "Mexican", "Indian", "Chinese", "Japanese", "Thai", "Mediterranean", "Middle Eastern"];
 const CUISINE_OTHER = "__other__";
+// Only fills the food box. The user still presses Find Recipes, which is when anything is sent to the model.
+const EXAMPLE_ITEMS = "eggs, spinach, rice, tomatoes, garlic, feta";
 
 // Touch-sized (44px) below lg, the same breakpoint the explainer shell uses for its phone layout.
 // Tablets (md to lg) need the md data-size overrides, because the Select base sets its height there.
@@ -162,6 +166,9 @@ function ChoiceField({
   );
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the food check (what the model saw, editable, with
+// search again) sits at the top of the results, not in a collapsed list; a shopping list across all recipes; and an
+// example list one tap away in the empty form. Everything else keeps the explainer layout and house rules.
 export function RecipeFinderPage() {
   const draft = usePersistedState<RecipeDraft>({
     key: `${STORAGE_KEY}.draft`,
@@ -195,19 +202,19 @@ export function RecipeFinderPage() {
 
   const update = (patch: Partial<RecipeDraft>) => draft.setValue({ ...draft.value, ...patch });
 
-  // Shared by the form submit and "Regenerate", which uses what is in the form now.
-  const runSearch = async () => {
-    if (!file && !draft.value.items_text.trim()) {
+  // Shared by the form submit, "Regenerate" (what is in the form now), and "Search again" (a corrected list).
+  const startSearch = async (photo: File | null, itemsText: string) => {
+    if (!photo && !itemsText.trim()) {
       setFormError("Add a photo or list the food you have.");
       return;
     }
     setFormError(null);
     setPhotoError(null);
     let prepared: File | null = null;
-    if (file) {
+    if (photo) {
       setPreparing(true);
       try {
-        prepared = await prepareImageForUpload(file);
+        prepared = await prepareImageForUpload(photo);
       } catch (error) {
         setPhotoError(error instanceof Error ? error.message : "Could not read this photo.");
         // On phones the Generate button sits far below the photo field: bring the message into view.
@@ -221,7 +228,7 @@ export function RecipeFinderPage() {
     }
     tool.execute({
       file: prepared,
-      items_text: draft.value.items_text,
+      items_text: itemsText,
       meal: draft.value.meal,
       max_time: draft.value.max_time,
       skill: draft.value.skill,
@@ -230,6 +237,16 @@ export function RecipeFinderPage() {
       // An empty cuisine (an Other box left blank) means the same as Random.
       cuisine: draft.value.cuisine.trim() || RANDOM_CHOICE,
     });
+  };
+
+  const runSearch = () => startSearch(file, draft.value.items_text);
+
+  // A corrected list replaces the typed list and drops the photo, so the removed items cannot come back from it.
+  const searchAgain = (items: string[]) => {
+    const text = foodListText(items);
+    setFile(null);
+    update({ items_text: text });
+    void startSearch(null, text);
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -302,6 +319,17 @@ export function RecipeFinderPage() {
             disabled={tool.isPending}
             hint="Add anything the photo misses, or type the whole list."
           />
+          {!draft.value.items_text.trim() && !file && (
+            <Button
+              type="button"
+              variant="link"
+              className="h-11 justify-start px-0 lg:h-8"
+              disabled={tool.isPending}
+              onClick={() => update({ items_text: EXAMPLE_ITEMS })}
+            >
+              Fill in an example list
+            </Button>
+          )}
           <InputField
             label="Allergies or diet (optional)"
             htmlFor="recipe_diet"
@@ -369,7 +397,8 @@ export function RecipeFinderPage() {
           <RecipeResults
             result={result}
             onRegenerate={canRegenerate ? () => void runSearch() : undefined}
-            busy={tool.isPending}
+            onSearchAgain={searchAgain}
+            busy={tool.isPending || preparing}
           />
         ) : (
           <EmptyResult

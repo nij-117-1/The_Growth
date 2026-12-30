@@ -1,3 +1,7 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the guess is picked on each option's own
+// row (one tap, no separate guess section); the example questions sit on the form page, so phones see
+// them too; after a solve the rows mark the correct option and the user's wrong pick; a "Next question"
+// step clears the form after a result, with a two-tap confirm.
 // src/features/practice/testing-portal/components/forms/SolverForm.tsx
 /**
  * MCQ solver form. The user can paste a whole question with its options and
@@ -17,7 +21,7 @@ import { ExplainerPageShell } from "@/features/learning/explainer/components/Exp
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { FormActions } from "@/features/learning/explainer/components/FormActions";
 import { EmptyResult } from "@/features/learning/explainer/components/EmptyResult";
-import { InputField, TextareaField } from "@/features/learning/explainer/components/fields";
+import { TextareaField, InputField } from "@/features/learning/explainer/components/fields";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { Disclosure } from "@/features/practice/components/Disclosure";
@@ -32,11 +36,14 @@ import {
   type SolverFormValues,
 } from "../../types";
 import { parseMcqText } from "../../lib/parseMcq";
+import { optionMark } from "../../lib/option-marks";
 import { SolverResult } from "../results/SolverResult";
 import { AiDataNote } from "../AiNotice";
 import { MoreOptions } from "./MoreOptions";
+import { SolverOptionRow } from "./SolverOptionRow";
 
 const STORAGE_KEY = "practice.testing-portal.solver.v1";
+const GUESS_HINT_ID = "solver_guess_hint";
 
 /** One click fills the form with these, ready to solve. */
 const SOLVER_EXAMPLES = [
@@ -77,11 +84,12 @@ export function SolverForm() {
   const result = persisted.result;
   // The file is not saved between visits, so only report one that is really attached.
   const submit = (values: SolverFormValues) => tool.execute({ values: { ...values, has_image: Boolean(file) }, file });
-  const [count, options, context, userChoice] = useWatch({
+  const [question, count, options, context, userChoice] = useWatch({
     control: persisted.form.control,
-    name: ["option_count", "options", "context", "user_choice"],
+    name: ["question", "option_count", "options", "context", "user_choice"],
   });
   const letters = optionLetters(count);
+  const hasQuestion = Boolean(question?.trim());
 
   function attach(next: File | null) {
     setFile(next);
@@ -110,6 +118,12 @@ export function SolverForm() {
     }
   }
 
+  /** Clears question, options and guess, so the next one starts empty. Asked for by the two-tap in the result. */
+  function startNext() {
+    persisted.resetDraft();
+    setFile(null);
+  }
+
   return (
     <ExplainerPageShell
       title="Solve an MCQ"
@@ -129,6 +143,26 @@ export function SolverForm() {
       }
       form={
         <form onSubmit={persisted.form.handleSubmit(submit)} className="space-y-4">
+          {!hasQuestion && !result && (
+            // Shown on phones too: the result page is empty until a question is solved.
+            <div className="space-y-2 rounded-lg border border-border/60 bg-card p-4">
+              <p className="text-sm font-medium">Start with an example</p>
+              <div className="flex flex-col items-start gap-2">
+                {SOLVER_EXAMPLES.map((example) => (
+                  <Button
+                    key={example}
+                    type="button"
+                    variant="outline"
+                    className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left lg:h-auto lg:min-h-8"
+                    disabled={tool.isPending}
+                    onClick={() => fillFrom(example)}
+                  >
+                    {example.split("\n")[0]}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           <TextareaField
             label="Question"
             htmlFor="solver_question"
@@ -141,16 +175,24 @@ export function SolverForm() {
             {...persisted.form.register("question")}
             error={errors.question?.message}
           />
-          <div className="space-y-2">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <p className="text-sm font-medium">Options</p>
+              <p id={GUESS_HINT_ID} className="text-xs text-muted-foreground">
+                Tap a letter to guess first. The answer then shows if you were right.
+              </p>
+            </div>
             {letters.map((letter) => (
-              <InputField
+              <SolverOptionRow
                 key={letter}
-                label={`Option ${letter}`}
-                htmlFor={`solver_option_${letter.toLowerCase()}`}
-                disabled={tool.isPending}
-                voice={false}
-                {...persisted.form.register(`options.${letter}`)}
+                letter={letter}
+                register={persisted.form.register(`options.${letter}`)}
                 error={errors.options?.[letter]?.message}
+                disabled={tool.isPending}
+                picked={userChoice === letter}
+                guessHintId={GUESS_HINT_ID}
+                mark={optionMark(letter, result)}
+                onPick={() => persisted.form.setValue("user_choice", userChoice === letter ? "" : letter)}
               />
             ))}
             <div className="flex flex-wrap gap-2">
@@ -179,24 +221,6 @@ export function SolverForm() {
               </Button>
             </div>
           </div>
-          <fieldset className="space-y-1.5" disabled={tool.isPending}>
-            <legend className="mb-1.5 text-sm font-medium">Your guess (optional)</legend>
-            <div className="flex flex-wrap gap-2">
-              {letters.map((letter) => (
-                <Button
-                  key={letter}
-                  type="button"
-                  variant={userChoice === letter ? "default" : "outline"}
-                  aria-pressed={userChoice === letter}
-                  className="size-11 lg:size-9"
-                  onClick={() => persisted.form.setValue("user_choice", userChoice === letter ? "" : letter)}
-                >
-                  {letter}
-                </Button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">Guess first to find out whether you were right.</p>
-          </fieldset>
           <Disclosure
             title={file ? `Screenshot attached: ${file.name}` : "Or use a screenshot or photo"}
             className="bg-muted/30 max-lg:[&>summary]:min-h-11"
@@ -240,32 +264,15 @@ export function SolverForm() {
             options={options}
             onRegenerate={() => persisted.form.handleSubmit(submit)()}
             regenerating={tool.isPending}
+            onNext={startNext}
+            nextDisabled={tool.isPending}
           />
         ) : (
-          <div className="space-y-3">
-            <EmptyResult
-              icon={SearchCheck}
-              title="No analysis yet"
-              description="Paste a question with its options to see the correct answer and reasoning."
-            />
-            <div className="space-y-2 rounded-lg border border-border/60 bg-card p-4">
-              <p className="text-sm font-medium">Try an example</p>
-              <div className="flex flex-col items-start gap-2">
-                {SOLVER_EXAMPLES.map((example) => (
-                  <Button
-                    key={example}
-                    type="button"
-                    variant="outline"
-                    className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left lg:h-auto lg:min-h-8"
-                    disabled={tool.isPending}
-                    onClick={() => fillFrom(example)}
-                  >
-                    {example.split("\n")[0]}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
+          <EmptyResult
+            icon={SearchCheck}
+            title="No analysis yet"
+            description="Fill in the question and its options, then press Solve. The correct option and the reasoning appear here."
+          />
         )
       }
     />

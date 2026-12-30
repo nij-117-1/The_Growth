@@ -6,6 +6,10 @@ export const focusOnMount = (node: HTMLElement | null) => node?.focus();
 
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
+// Fixed locale and zone, so server and client render the same text.
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const formatDay = (iso: string) => DAY.format(new Date(iso));
+
 export function PartHeading({ children }: { children: React.ReactNode }) {
   return (
     <h2 ref={focusOnMount} tabIndex={-1} className="text-lg font-semibold outline-none">

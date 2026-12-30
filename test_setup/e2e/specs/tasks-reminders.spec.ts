@@ -112,4 +112,31 @@ test.describe("/tasks/reminders", () => {
     await expect(page.getByRole("heading", { name: "Stretch check" })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
+
+  test("the dialog previews the schedule in words, and waits for a name before it does", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/tasks/reminders");
+    await page.getByRole("button", { name: "Add reminder" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "New reminder" });
+    await expect(dialog.getByText("Add a name, a valid repeat, and at least one day to see the schedule here.")).toBeVisible();
+    await dialog.getByLabel("What to remember").fill("Preview water");
+    await dialog.getByRole("button", { name: "Minutes", exact: true }).click();
+    await dialog.getByLabel("Repeat every").fill("30");
+    await expect(dialog.getByText("Preview: Preview water · Every 30 minutes · 09:00–21:00 · Every day")).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await expectHealthy(page, problems);
+  });
+
+  test("the Today summary shows counts and a next alert time once reminders exist", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/tasks/reminders");
+    await addReminder(page, "Summary check", "Hours", "3");
+    const today = page.getByRole("region", { name: "Today", exact: true });
+    await expect(today).toBeVisible();
+    await expect(today.getByText("Done", { exact: true })).toBeVisible();
+    await expect(today.getByText("Skipped", { exact: true })).toBeVisible();
+    await expect(today.getByText("Next alert", { exact: true })).toBeVisible();
+    await expectHealthy(page, problems);
+  });
 });

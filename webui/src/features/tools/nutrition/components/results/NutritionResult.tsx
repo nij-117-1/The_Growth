@@ -13,6 +13,7 @@ import { ResultActions } from "@/features/learning/explainer/components/ResultAc
 import { cn } from "@/lib/utils";
 import type { Nutrient, NutritionAnalysis } from "../../types";
 import { nutritionToMarkdown } from "../../lib/to-markdown";
+import { nutritionGlance } from "../../lib/glance";
 
 const SCORE_INFO: Record<number, { description: string; className: string }> = {
   1: {
@@ -79,6 +80,7 @@ interface NutritionResultProps {
 
 export function NutritionResult({ result, onRegenerate, regenerating = false }: NutritionResultProps) {
   const score = SCORE_INFO[result.health_score] ?? SCORE_INFO[3];
+  const glance = nutritionGlance(result);
 
   return (
     <div className="space-y-4 max-lg:[&_[role=toolbar]_button]:h-11">
@@ -105,12 +107,40 @@ export function NutritionResult({ result, onRegenerate, regenerating = false }: 
           {result.portion_assumed && <p className="break-words">Amounts are for: {result.portion_assumed}</p>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", score.className)}>
-            Health score {result.health_score} / 5
-          </span>
-          <span className="text-sm text-muted-foreground">{score.description}</span>
-        </div>
+        <section aria-label="At a glance" className="space-y-4 rounded-lg border p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", score.className)}>
+              Health score {result.health_score} / 5
+            </span>
+            <span className="text-sm text-muted-foreground">{score.description}</span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
+              <h2 className="text-sm font-semibold">Top gaps for your goal</h2>
+              {glance.gaps.length ? (
+                <ul className="list-disc space-y-1 pl-5 text-sm">
+                  {glance.gaps.map((gap) => (
+                    <li key={gap} className="break-words">{gap}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No obvious gaps for this goal.</p>
+              )}
+            </div>
+            <div className="min-w-0 space-y-2">
+              <h2 className="text-sm font-semibold">Flagged as high</h2>
+              {glance.limit.length ? (
+                <ul className="list-disc space-y-1 pl-5 text-sm">
+                  {glance.limit.map((item) => (
+                    <li key={item} className="break-words">{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">Nothing flagged as high.</p>
+              )}
+            </div>
+          </div>
+        </section>
 
         <div className="space-y-2">
           <h2 className="text-sm font-semibold">Summary</h2>

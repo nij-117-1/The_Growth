@@ -1,8 +1,10 @@
 // src/features/tools/food-diary/components/FoodDiaryPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: desktop uses two fixed columns (today's summary and meals on the left; vitamins and the supplement shelf on the right) with the week as a row below, so there is no gap under the vitamins; "log a recent meal again" sits on the meal list as one tap instead of inside a collapsed panel; the day controls are centred on desktop.
 /**
- * Food diary page. Desktop: summary and meals side by side. Phone: summary, meals, then the
- * details, with one Add meal button fixed at the bottom. Every change goes through a Server
- * Action, and the diary returned by it replaces the one on screen.
+ * Food diary page. Desktop: today (summary and meals) beside vitamins and the shelf, with the
+ * week below. Phone: summary, meals, then the details, with one Add meal button fixed at the
+ * bottom. Every change goes through a Server Action, and the diary returned by it replaces the
+ * one on screen.
  */
 "use client";
 
@@ -12,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { localDayKey, localTimeKey, lastDays, shiftDay } from "../lib/days";
 import { caloriesByDay, dayTotals } from "../lib/totals";
 import { mealsForDay, parseCalorieTarget } from "../lib/records";
+import { recentMeals } from "../lib/weekly";
 import {
   acceptNoticeAction,
   deleteAllDiaryAction,
@@ -121,6 +124,15 @@ export function FoodDiaryPage() {
     sessionCounter.current += 1;
     setDialog({ session: sessionCounter.current, kind: "supplement", supplement });
   };
+  /** Saves a copy of an earlier meal to the day on screen, with the time now. */
+  const repeatMeal = (meal: MealEntry) =>
+    runAction(async () => {
+      const { id: _id, createdAt: _createdAt, ...input } = meal;
+      void _id;
+      void _createdAt;
+      const result = await saveMealAction({ ...input, day, time: localTimeKey(new Date()) });
+      return result.ok ? { ok: true, data: result.data.diary } : result;
+    });
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 pb-28 lg:pb-10">
@@ -134,7 +146,7 @@ export function FoodDiaryPage() {
         </Button>
       </header>
 
-      <nav aria-label="Choose a day" className="flex items-center justify-between gap-2">
+      <nav aria-label="Choose a day" className="flex items-center justify-between gap-2 lg:justify-center">
         <Button variant="outline" className="min-h-11 lg:min-h-8" onClick={() => setDay(shiftDay(day, -1))} aria-label="Previous day">
           <ChevronLeft aria-hidden /> Previous
         </Button>
@@ -161,40 +173,44 @@ export function FoodDiaryPage() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <DaySummary
-          totals={totals}
-          target={diary.calorieTarget}
-          dayLabel={dayLabel}
-          mealCount={dayMeals.length}
-          busy={pending}
-          onSaveTarget={(value, advised) => {
-            setNotice(null);
-            startAction(async () => {
-              let parsed: number | null;
-              try {
-                parsed = parseCalorieTarget(value);
-              } catch (err) {
-                setNotice(err instanceof Error ? err.message : "Enter a valid target.");
-                return;
-              }
-              const result = await setCalorieTargetAction(parsed, advised);
-              if (result.ok) setDiary(result.data);
-              else setNotice(result.error);
-            });
-          }}
-        />
+        <div className="grid gap-6">
+          <DaySummary
+            totals={totals}
+            target={diary.calorieTarget}
+            dayLabel={dayLabel}
+            mealCount={dayMeals.length}
+            busy={pending}
+            onSaveTarget={(value, advised) => {
+              setNotice(null);
+              startAction(async () => {
+                let parsed: number | null;
+                try {
+                  parsed = parseCalorieTarget(value);
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : "Enter a valid target.");
+                  return;
+                }
+                const result = await setCalorieTargetAction(parsed, advised);
+                if (result.ok) setDiary(result.data);
+                else setNotice(result.error);
+              });
+            }}
+          />
 
-        <MealList
-          meals={dayMeals}
-          busy={pending}
-          onAdd={() => openMeal(null)}
-          onEdit={(meal) => openMeal(meal)}
-          onDelete={(id) => runAction(() => deleteMealAction(id))}
-        />
-
-        <NutrientPanel micronutrients={totals.micronutrients} supplementCount={diary.supplements.length} />
+          <MealList
+            meals={dayMeals}
+            recent={recentMeals(diary.meals)}
+            busy={pending}
+            onAdd={() => openMeal(null)}
+            onEdit={(meal) => openMeal(meal)}
+            onDelete={(id) => runAction(() => deleteMealAction(id))}
+            onRepeat={repeatMeal}
+          />
+        </div>
 
         <div className="grid gap-6">
+          <NutrientPanel micronutrients={totals.micronutrients} supplementCount={diary.supplements.length} />
+
           <SupplementShelf
             supplements={diary.supplements}
             busy={pending}
@@ -202,27 +218,12 @@ export function FoodDiaryPage() {
             onEdit={(s) => openSupplement(s)}
             onDelete={(id) => runAction(() => deleteSupplementAction(id))}
           />
-          <WeekSummary
-            meals={diary.meals}
-            day={day}
-            busy={pending}
-            onAgain={(meal) =>
-              runAction(async () => {
-                const { id: _id, createdAt: _createdAt, ...input } = meal;
-                void _id;
-                void _createdAt;
-                const result = await saveMealAction({ ...input, day, time: localTimeKey(new Date()) });
-                return result.ok ? { ok: true, data: result.data.diary } : result;
-              })
-            }
-          />
-          <HistoryChart
-            days={history}
-            target={diary.calorieTarget}
-            selectedDay={day}
-            onSelect={(d) => setDay(d)}
-          />
         </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <WeekSummary meals={diary.meals} day={day} />
+        <HistoryChart days={history} target={diary.calorieTarget} selectedDay={day} onSelect={(d) => setDay(d)} />
       </div>
 
       <section className="grid gap-2 border-t border-border pt-6 text-sm">

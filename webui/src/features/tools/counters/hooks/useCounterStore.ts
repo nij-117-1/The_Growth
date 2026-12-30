@@ -18,19 +18,30 @@ import type { Countdown, Counter, CounterPeriod, TimerState } from "../types";
 export function useCounterStore(initial: CounterData) {
   const [data, setData] = useState<CounterData>(() => settleCounters(initial, new Date()));
   const latest = useRef<CounterData>(data);
+  // Saves run one after another. Each one sends the latest data when it starts, so an older
+  // save can never finish last and overwrite newer changes.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const alertsDirty = useRef(false);
 
-  const persist = useCallback((next: CounterData, alertsChanged = false) => {
-    saveCounterDataAction(next)
-      .then((result) => {
-        if (!result.ok) toast.error(result.error);
-        else if (alertsChanged) announceAlertsChanged();
-      })
-      .catch(() => toast.error("Could not save counters. Check your connection and try again."));
+  const persist = useCallback((alertsChanged: boolean) => {
+    if (alertsChanged) alertsDirty.current = true;
+    queue.current = queue.current.then(() => {
+      const notify = alertsDirty.current;
+      alertsDirty.current = false;
+      return saveCounterDataAction(latest.current)
+        .then((result) => {
+          if (!result.ok) toast.error(result.error);
+          else if (notify) announceAlertsChanged();
+        })
+        .catch(() => {
+          toast.error("Could not save counters. Check your connection and try again.");
+        });
+    });
   }, []);
 
   // A period may have rolled over while the page was closed. Save the settled data once.
   useEffect(() => {
-    if (latest.current !== initial) persist(latest.current);
+    if (latest.current !== initial) persist(false);
   }, [initial, persist]);
 
   const commit = useCallback(
@@ -38,7 +49,7 @@ export function useCounterStore(initial: CounterData) {
       const previous = latest.current;
       latest.current = next;
       setData(next);
-      persist(next, next.countdowns !== previous.countdowns || next.timers !== previous.timers);
+      persist(next.countdowns !== previous.countdowns || next.timers !== previous.timers);
     },
     [persist],
   );

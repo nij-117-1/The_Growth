@@ -27,17 +27,27 @@ export function SessionList({ sessions, editingId, onEdit, onData }: Props) {
 
   if (sessions.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border p-6 text-center">
-        <p className="font-medium">No sessions yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Enter the minutes and save, or run the timer first. For example: 45 min, focus “teep and roundhouse combos”, effort 7, next time “keep my hands up”.
-        </p>
+      <div className="rounded-xl border border-dashed border-border p-6">
+        <p className="text-center font-medium">No sessions yet</p>
+        <p className="mt-1 text-center text-sm text-muted-foreground">Save your first session, or run the timer and save its minutes. Saved sessions appear here, newest first.</p>
+        <div className="mx-auto mt-4 max-w-sm rounded-lg border border-border bg-card p-3 text-sm text-card-foreground">
+          <p className="text-xs font-medium text-muted-foreground">Example, not saved</p>
+          <p className="mt-1 font-medium">45 min · Thai boxing: clinch</p>
+          <p className="text-muted-foreground">Focus: teep and roundhouse combos · effort 7/10 · feel 4/5</p>
+          <p className="mt-1">
+            <span className="font-medium">Next time:</span> keep my hands up
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <section aria-label="Saved sessions" className="space-y-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold">Saved sessions</h2>
+        <span className="text-sm tabular-nums text-muted-foreground">{sessions.length} total</span>
+      </div>
       <p className="text-xs text-muted-foreground">
         The AI debrief button sends that one session, your last four weekly totals, and your subject’s goal, level, equipment and limits to the AI model.
       </p>

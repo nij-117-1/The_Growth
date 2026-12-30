@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/features/common/components/states";
 import { TwoTapButton } from "@/features/path/map/components/TwoTapButton";
 import { deleteCareerItemAction, saveApplicationAction } from "../actions";
 import { followUpsDue } from "../lib/board";
+import { pipeline } from "../lib/job-board";
 import { APP_STATUS, CAREER_LIMITS, type Application, type AppStatus } from "../types";
 import { SELECT } from "./Targets";
 import { useSave } from "./useSave";
@@ -23,12 +26,27 @@ const NOTES = [
 export function Applications({ applications, today }: { applications: Application[]; today: string }) {
   const [adding, setAdding] = useState("");
   const due = new Set(followUpsDue(applications, today).map((item) => item.id));
+  const addButton = (
+    <Button type="button" variant="outline" className="min-h-11" onClick={() => setAdding(crypto.randomUUID())}>Add an application</Button>
+  );
   return (
     <section aria-labelledby="applications" className="space-y-3">
       <h2 id="applications" className="text-lg font-semibold">Applications</h2>
+      {applications.length > 0 && (
+        <ul aria-label="Applications by stage" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {pipeline(applications).map((stage) => (
+            <li key={stage.status} className="rounded-lg border bg-card px-2 py-2 text-center">
+              <span className="block text-lg font-semibold tabular-nums">{stage.count}</span>
+              <span className="block text-xs text-muted-foreground">{stage.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {due.size > 0 && <p role="status" className="text-sm font-medium">{due.size} ready for a follow-up message.</p>}
       {applications.length === 0 && !adding && (
-        <p className="text-sm text-muted-foreground">Nothing yet. Add a job you have seen, for example one advert you liked this week.</p>
+        <EmptyState icon={Send} title="No application sent yet" action={addButton}>
+          Add a job you have seen, for example: Shop assistant at Greenfield Ltd, saved this week. Its stage then moves from Saved to Applied, Interview or Offer.
+        </EmptyState>
       )}
       <ul className="space-y-2">
         {applications.map((item) => (
@@ -57,7 +75,7 @@ export function Applications({ applications, today }: { applications: Applicatio
           <ApplicationForm application={{ ...EMPTY, id: adding }} onDone={() => setAdding("")} />
         </div>
       ) : (
-        <Button type="button" variant="outline" className="min-h-11" onClick={() => setAdding(crypto.randomUUID())}>Add an application</Button>
+        applications.length > 0 && addButton
       )}
     </section>
   );

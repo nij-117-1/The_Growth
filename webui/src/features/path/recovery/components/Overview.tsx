@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BatteryLow, CircleHelp, Gauge, Sun, type LucideIcon } from "lucide-react";
 import type { DayLog } from "../../types";
 import type { Readiness } from "../../lib/readiness";
-import { advice, bigJump, careReasons, dayName, load, reasons, week, weeklyLoads } from "../lib/recovery";
+import { advice, bigJump, careReasons, dayName, EXAMPLE_ANSWERS, load, reasons, week, weeklyLoads } from "../lib/recovery";
 
 export const ADVICE: Record<Readiness, { title: string; text: string; icon: LucideIcon }> = {
   unknown: { title: "No advice yet", text: "Log your sleep, energy, soreness or stress for today and you will see it here.", icon: CircleHelp },
@@ -12,7 +12,13 @@ export const ADVICE: Record<Readiness, { title: string; text: string; icon: Luci
   rest: { title: "Rest if you can", text: "Choose rest or something very gentle. If you have to work, take breaks and ask for help where you can.", icon: BatteryLow },
 };
 
-export function TodayAdvice({ logs, today }: { logs: DayLog[]; today: string }) {
+/** Shown when nothing is logged for today. Worked from EXAMPLE_ANSWERS, so it matches what the rules really say. */
+function exampleLine(): string {
+  const example = advice({ date: "", ...EXAMPLE_ANSWERS, sessionMinutes: null, effort: null, pain: false, note: "" });
+  return `For example, ${EXAMPLE_ANSWERS.sleepHours} hours of sleep and energy ${EXAMPLE_ANSWERS.energy} out of 5 gives "${ADVICE[example].title}". Nothing is saved until you tap Save.`;
+}
+
+export function TodayAdvice({ logs, today, preview = false }: { logs: DayLog[]; today: string; preview?: boolean }) {
   const log = logs.find((item) => item.date === today) ?? null;
   const level = advice(log);
   const { title, text, icon: Icon } = ADVICE[level];
@@ -25,10 +31,12 @@ export function TodayAdvice({ logs, today }: { logs: DayLog[]; today: string }) 
       <div className="flex items-start gap-3">
         <Icon className="mt-1 size-7 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 space-y-1">
+          {preview && <p className="text-xs font-medium text-muted-foreground">Preview from your answers. Not saved yet.</p>}
           <h2 id="advice-title" className="text-xl font-bold">
             {title}
           </h2>
           <p className="text-sm">{text}</p>
+          {level === "unknown" && <p className="text-sm text-muted-foreground">{exampleLine()}</p>}
           {why.length > 0 && <p className="text-sm text-muted-foreground">Because {why.join(", ")}.</p>}
           {(log?.stress ?? 0) >= 4 && (
             <Link href="/personal/feel/stress" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Feeling stressed? Take a few minutes</Link>

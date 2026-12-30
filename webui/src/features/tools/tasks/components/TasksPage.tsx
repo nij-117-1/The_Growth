@@ -20,7 +20,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { useTaskStore } from "../context/tasks-store-context";
 import { toastCompleted, UNDO_TOAST_MS } from "../lib/completion-toast";
 import { addDays, dateKey } from "../lib/dates";
-import { finishedToday } from "../lib/list-view";
+import { finishedToday, openDueOn } from "../lib/list-view";
 import { scopeFromParams, scopeHref, scopeQuery, scopeTitle } from "../lib/scope";
 import { filterTasks, toggleTaskCompletion, VIEW_LABELS, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
@@ -66,6 +66,7 @@ function useTaskShortcuts() {
   }, [router]);
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: on phones the view tabs keep each count on one line; Today ends with a next step (what is set for tomorrow) once the day is finished; the quick-add syntax hint is always visible, not only on focus.
 export function TasksPage() {
   const store = useTaskStore();
   const router = useRouter();
@@ -219,6 +220,7 @@ export function TasksPage() {
     const doneToday = finishedToday(store.tasks, today);
     const leftToday = filterTasks(store.tasks, { view: "today", projectId: null, labelId: null }, today).length;
     const planned = doneToday + leftToday;
+    const tomorrowCount = openDueOn(store.tasks, dateKey(addDays(now, 1)));
     content = (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <header className="space-y-1">
@@ -233,6 +235,20 @@ export function TasksPage() {
               {leftToday === 0 ? `All done for today. ${doneToday} finished.` : `${doneToday} finished today · ${leftToday} to go`}
             </p>
             <Progress value={(doneToday / planned) * 100} aria-label="Today's progress" aria-valuetext={`${doneToday} of ${planned} finished`} />
+            {leftToday === 0 ? (
+              // The next step once the day is finished: what is already set for tomorrow, and a way to plan it.
+              <p className="text-sm text-muted-foreground">
+                {tomorrowCount > 0
+                  ? `Tomorrow is set: ${tomorrowCount} ${tomorrowCount === 1 ? "task" : "tasks"}.`
+                  : "Nothing is set for tomorrow yet."}{" "}
+                <Link
+                  href="/tasks?view=upcoming"
+                  className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+                >
+                  {tomorrowCount > 0 ? "See tomorrow" : "Plan tomorrow"}
+                </Link>
+              </p>
+            ) : null}
           </div>
         ) : null}
         {/* Phones: switch views in one tap; projects and labels stay in the drawer. */}
@@ -246,7 +262,7 @@ export function TasksPage() {
                 href={`/tasks?view=${view}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center rounded-md text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-h-11 items-center justify-center gap-1 rounded-md text-xs whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active ? "bg-background font-semibold text-foreground shadow-sm" : "text-muted-foreground",
                 )}
               >

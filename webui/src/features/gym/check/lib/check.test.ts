@@ -2,11 +2,27 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   compare, describeScore, digitRun, normalizeResults, reasoningItems, scoreRecall, signed, spanStart, spanStep,
-  speedRound, wordList, WORDS, REASONING_ITEMS, SPAN_MAX, SYMBOL_COUNT, WORD_COUNT, type CheckResult,
+  speedRound, suggestedNext, trendOf, wordList, WORDS, REASONING_ITEMS, SPAN_MAX, SYMBOL_COUNT, WORD_COUNT, type CheckResult,
 } from "./check";
 
 const result = (over: Partial<CheckResult>): CheckResult => ({
   id: "a", at: "2026-01-01T00:00:00.000Z", words: null, span: null, speed: null, reasoning: null, ...over,
+});
+
+test("trend keeps one part's scores, oldest first, and skips parts that were not done", () => {
+  const history = [
+    result({ id: "1", at: "2026-01-01T00:00:00.000Z", words: { correct: 5, total: 12 } }),
+    result({ id: "2", at: "2026-02-01T00:00:00.000Z", span: 4 }),
+    result({ id: "3", at: "2026-03-01T00:00:00.000Z", words: { correct: 7, total: 12 } }),
+  ];
+  assert.deepEqual(trendOf(history, "words").map((p) => p.value), [5, 7]);
+  assert.deepEqual(trendOf(history, "span").map((p) => p.value), [4]);
+  assert.deepEqual(trendOf(history, "reasoning"), []);
+  assert.deepEqual(trendOf(history, "words", 1).map((p) => p.value), [7]);
+});
+
+test("the suggested next check-in is 30 days after the last one", () => {
+  assert.equal(suggestedNext("2026-01-01T00:00:00.000Z"), "2026-01-31T00:00:00.000Z");
 });
 
 test("word lists are unique, seeded and fresh", () => {

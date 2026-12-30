@@ -66,3 +66,13 @@ export function payoff(debts: readonly Debt[], extra: number, method: PayoffMeth
   }
   return null;
 }
+
+/** Interest saved by the highest-rate order over the smallest-balance order. Negative when the other order is cheaper. Null when either never clears. */
+export function orderSaving(rate: { interest: number } | null, balance: { interest: number } | null): number | null {
+  return rate && balance ? round(balance.interest - rate.interest) : null;
+}
+
+/** Growth above what was paid in. Negative when fees take more than the growth. */
+export function growthGap(result: { total: number; paidIn: number }): number {
+  return round(result.total - result.paidIn);
+}

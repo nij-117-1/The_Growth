@@ -1,9 +1,9 @@
 // src/features/tools/reminders/lib/draft.ts
 /** The reminder form draft: its defaults and a safe restore of the saved copy. */
 import type { ReminderUnit } from "../types";
-import { UNIT_OPTIONS, WEEKDAYS_ALL } from "./labels";
+import { describeReminder, UNIT_OPTIONS, WEEKDAYS_ALL } from "./labels";
 import { formatClock, parseClock } from "./schedule";
-import { NAME_MAX } from "./validate";
+import { NAME_MAX, validateReminderInput } from "./validate";
 
 /**
  * Browser-only UI cache key for the form. Saved reminders are stored on the server, not here.
@@ -41,6 +41,17 @@ function text(value: unknown, max: number, fallback = ""): string {
 function clock(value: unknown, fallback: string): string {
   const minutes = typeof value === "string" ? parseClock(value) : null;
   return minutes === null ? fallback : formatClock(minutes);
+}
+
+/**
+ * The form draft in words, so the person sees the schedule before saving. Null while the draft
+ * is not yet a valid reminder.
+ */
+export function previewDraft(draft: ReminderDraft): string | null {
+  const check = validateReminderInput(draft);
+  if (!check.ok) return null;
+  const reminder = { ...check.value, id: "", enabled: true, createdAt: "" };
+  return `${reminder.name} · ${describeReminder(reminder)}`;
 }
 
 /** Keeps each saved field only when it has the right type. Anything else falls back to the default. */

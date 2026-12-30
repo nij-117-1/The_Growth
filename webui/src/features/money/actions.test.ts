@@ -63,7 +63,8 @@ test("invalid picks are not recorded", async () => {
   ];
   for (const [name, picks] of cases) {
     currentUser = "cara";
-    await actions.finishPracticeAction(picks as number[]);
+    const result = await actions.finishPracticeAction(picks as number[]);
+    assert.equal(result.ok, false, name);
     assert.deepEqual(await keysOf("cara"), [], name);
   }
 });

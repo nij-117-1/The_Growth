@@ -1,12 +1,15 @@
 "use client";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a "same as last time" shortcut and an example that fills the form in one tap, so a repeat check-in is two taps; the save line names what will be saved; a saved check-in leads to the next step (what helps, back to Feel) instead of ending; the history opens with a short summary (this week, most often).
 /** Name a feeling, how strong, what set it off and what you need. History beside it. */
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { deleteCheckInAction, saveCheckInAction } from "../actions/checkin";
+import { repeatCheckIn, summariseCheckIns, type CheckInPrefill } from "../lib/checkin-summary";
 import { suggestsDanger } from "../lib/safety";
 import { FAMILIES, INTENSITY, NEEDS, type CheckIn as Entry } from "../types";
 import { BackToFeel } from "./BackToFeel";
@@ -16,8 +19,12 @@ import { PracticeLine, SafetyNote } from "./SafetyNote";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function CheckIn({ initial }: { initial: Entry[] }) {
+/** The example from the empty history. Filling it in is one tap; the person still chooses to save. */
+const EXAMPLE: CheckInPrefill = { family: "afraid", feeling: "Nervous", intensity: 3, trigger: "Before a meeting", need: "Clarity" };
+
+export function CheckIn({ initial, asOf }: { initial: Entry[]; asOf: string }) {
   const [history, setHistory] = useState(initial);
+  const summary = summariseCheckIns(history, asOf);
   const [family, setFamily] = useState<(typeof FAMILIES)[number] | null>(null);
   const [feeling, setFeeling] = useState("");
   const [intensity, setIntensity] = useState(3);
@@ -40,6 +47,20 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
         setError("Something went wrong. Your answers are kept. Try again.");
       }
     });
+  };
+
+  /** Fills the form from saved values. Nothing is saved until the person presses Save. */
+  const prefill = (values: CheckInPrefill) => {
+    const group = FAMILIES.find((item) => item.id === values.family);
+    if (!group) return;
+    setError("");
+    setStatus("");
+    setLast(null);
+    setFamily(group);
+    setFeeling(values.feeling);
+    setIntensity(values.intensity);
+    setTrigger(values.trigger);
+    setNeed(values.need);
   };
 
   const save = () =>
@@ -83,6 +104,12 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
             save();
           }}
         >
+          {history.length > 0 && family === null && (
+            <Button type="button" variant="outline" className="h-11 w-full justify-start sm:w-auto"
+              onClick={() => prefill(repeatCheckIn(history[0]))}>
+              Same as last time: {history[0].feeling}, {INTENSITY[history[0].intensity - 1].toLowerCase()}
+            </Button>
+          )}
           <fieldset className="space-y-2">
             <legend className="mb-2 font-medium">Roughly, how do you feel?</legend>
             <div className="flex flex-wrap gap-2">
@@ -122,7 +149,7 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
                 </label>
                 <div role="group" aria-label="Common needs" className="flex flex-wrap gap-2">
                   {NEEDS.map((item) => (
-                    <Button key={item} type="button" variant={need === item ? "secondary" : "outline"} aria-pressed={need === item}
+                    <Button key={item} type="button" variant={need === item ? "default" : "outline"} aria-pressed={need === item}
                       className="h-11 sm:h-9" onClick={() => setNeed(need === item ? "" : item)}>
                       {item}
                     </Button>
@@ -137,20 +164,48 @@ export function CheckIn({ initial }: { initial: Entry[] }) {
               <MatchedAction key={last.id} family={last.family} intensity={last.intensity} />
             </section>
           )}
-
           {(danger || suggestsDanger(`${trigger} ${need}`)) && <SafetyNote />}
-          <Button type="submit" className="h-11 w-full sm:w-auto" disabled={!feeling || pending}>
-            {pending ? "Please wait…" : "Save check-in"}
-          </Button>
+          <div className="space-y-2">
+            <Button type="submit" className="h-11 w-full sm:w-auto" disabled={!feeling || pending} aria-describedby="save-hint">
+              {pending ? "Please wait…" : "Save check-in"}
+            </Button>
+            <p id="save-hint" className="text-sm text-muted-foreground">
+              {family && feeling
+                ? `Saving: ${family.label}, ${feeling}, ${INTENSITY[intensity - 1].toLowerCase()}.`
+                : family
+                  ? "Choose the word that fits best to save."
+                  : "Choose a feeling above to start."}
+            </p>
+          </div>
           <p role="status" className="text-sm">{status}</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {last && (
+            <nav aria-label="Next steps" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              <Link href="/personal/feel/patterns" className="inline-flex min-h-11 items-center rounded font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
+                See what helps me
+              </Link>
+              <Link href="/personal/feel" className="inline-flex min-h-11 items-center rounded text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                Back to Feel
+              </Link>
+            </nav>
+          )}
           <PracticeLine>Check-ins are saved to your account and are not sent to any AI.</PracticeLine>
         </form>
 
         <aside aria-label="Past check-ins" className="min-w-0 space-y-2">
           <h2 className="font-semibold">Past check-ins</h2>
-          {history.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nothing yet. For example: “Nervous, medium, before a meeting. I need clarity.”</p>
+          {history.length === 0 ? (
+            <div className="space-y-2 text-sm">
+              <p className="text-muted-foreground">Nothing yet. For example: “Nervous, medium, before a meeting. I need clarity.”</p>
+              <Button type="button" variant="outline" className="h-11 w-full sm:h-9 sm:w-auto" onClick={() => prefill(EXAMPLE)}>
+                Use this example
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {summary.total} saved · {summary.thisWeek} in the last 7 days
+              {summary.mostOften && <> · most often {summary.mostOften.toLowerCase()}</>}
+            </p>
           )}
           {history.slice(0, 30).map((item) => (
             <details key={item.id} className="rounded-lg border bg-card p-3">

@@ -33,8 +33,13 @@ export const OPTIONS: readonly Option[] = [
   { name: "Gardening and grounds work", interest: "hands", hours: 3, costs: false, trial: "Tidy one patch for someone and take before and after photos." },
 ];
 
+/** Every option that can be offered, best fit first: the chosen interest, then what fits the time and money. */
+export function rankOptions(interests: readonly Interest[], hours: number, canSpend: boolean): Option[] {
+  const fits = (option: Option) => (option.hours <= hours ? 2 : 0) + (canSpend || !option.costs ? 2 : 0) + (interests.includes(option.interest) ? 5 : 0);
+  return [...OPTIONS].filter((option) => canSpend || !option.costs).sort((a, b) => fits(b) - fits(a));
+}
+
 /** Three to try: the chosen interest first, then what fits the time and money. */
 export function choose(interests: readonly Interest[], hours: number, canSpend: boolean): Option[] {
-  const fits = (option: Option) => (option.hours <= hours ? 2 : 0) + (canSpend || !option.costs ? 2 : 0) + (interests.includes(option.interest) ? 5 : 0);
-  return [...OPTIONS].filter((option) => canSpend || !option.costs).sort((a, b) => fits(b) - fits(a)).slice(0, 3);
+  return rankOptions(interests, hours, canSpend).slice(0, 3);
 }

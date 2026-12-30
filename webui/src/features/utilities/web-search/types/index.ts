@@ -56,6 +56,11 @@ export const ENGINE_OPTIONS = [
 
 export type SearchEngine = (typeof ENGINE_OPTIONS)[number]["value"];
 
+/** Name a person sees for an engine, used in the status lines and the privacy note. */
+export function engineLabel(engine: SearchEngine): string {
+  return engine === "searxng" ? "SearXNG" : "DuckDuckGo";
+}
+
 export const SearchFormSchema = z.object({
   query: z
     .string()

@@ -137,20 +137,23 @@ test("a user can keep up to 20 palaces and the 21st is refused", async () => {
   assert.equal((await palaceStore.readPalaces("fay")).length, 20);
 });
 
+/** The palaces from a result that must have succeeded. */
+const palacesOf = (result: Awaited<ReturnType<typeof actions.savePalaceAction>>) => (result.ok ? result.palaces : []);
+
 test("a palace walk is kept on that palace for its owner, survives a rename, and is cleared by a changed route", async () => {
   currentUser = "cara";
   const made = await actions.savePalaceAction({ ...flat, name: "Cara's flat" });
-  const id = made.palaces[0].id;
+  const id = palacesOf(made)[0].id;
 
   const kept = await actions.recordPalaceResultAction({ id, correct: 2, total: 3 });
   assert.equal(kept.ok, true);
-  assert.deepEqual(kept.palaces[0].last, { correct: 2, total: 3 });
+  assert.deepEqual(palacesOf(kept)[0].last, { correct: 2, total: 3 });
 
   const renamed = await actions.savePalaceAction({ id, name: "Cara's old flat", places: flat.places });
-  assert.deepEqual(renamed.palaces[0].last, { correct: 2, total: 3 });
+  assert.deepEqual(palacesOf(renamed)[0].last, { correct: 2, total: 3 });
 
   const moved = await actions.savePalaceAction({ id, name: "Cara's old flat", places: [...flat.places, "Bath"] });
-  assert.equal("last" in moved.palaces[0], false);
+  assert.equal("last" in palacesOf(moved)[0], false);
 
   const refused = await actions.recordPalaceResultAction({ id, correct: 4, total: 3 });
   assert.equal(refused.ok, false);

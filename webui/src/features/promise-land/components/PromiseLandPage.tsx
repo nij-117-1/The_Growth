@@ -1,4 +1,5 @@
 // src/features/promise-land/components/PromiseLandPage.tsx
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a progress strip (open, due or overdue, done this week) sits above the list; the draw card says how the draw is weighted and confirms a Mark done with the next step; an empty list shows a greyed example, not only a message.
 /**
  * Promise Land: add goals and promises to yourself, edit them, track them, and draw one at random.
  * Holds the list in state and replaces it with the full list each server action returns.
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useTaskStore } from "@/features/tools/tasks/context/tasks-store-context";
 import { addPromise, deletePromise, togglePromise, updatePromise } from "../actions";
 import { drawRandomOpen } from "../lib/promises";
+import { summarizeProgress } from "../lib/progress";
 import type { PromiseItem, PromiseKind } from "../types";
 import type { PathLink } from "@/features/growth/lib/links";
 import { DrawHat } from "./DrawHat";
@@ -23,6 +25,7 @@ import { NextStepDialog } from "./NextStepDialog";
 import { PathGoals } from "./PathGoals";
 import { PromiseForm, type PromiseDraft } from "./PromiseForm";
 import { PromiseList } from "./PromiseList";
+import { ProgressStrip } from "./ProgressStrip";
 
 interface PromiseLandPageProps {
   initialItems: PromiseItem[];
@@ -40,6 +43,8 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
   const [listError, setListError] = useState<string | null>(null);
   const [drawn, setDrawn] = useState<PromiseItem | null>(null);
   const [drawCount, setDrawCount] = useState(0);
+  /** Text of the last item marked done, so the draw card can confirm it and point to the next draw. */
+  const [lastDone, setLastDone] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -78,6 +83,7 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
       if (target) {
         const message = target.completed ? `“${target.text}” marked not done.` : `“${target.text}” marked done.`;
         setAnnouncement(message);
+        setLastDone(target.completed ? null : target.text);
         if (!target.completed) toast.success(message, { duration: 8000, action: { label: "Undo", onClick: () => void undoDone(id) } });
       }
     } else {
@@ -87,8 +93,12 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
 
   async function undoDone(id: string) {
     const result = await togglePromise(id);
-    if (result.ok) setItems(result.data);
-    else setListError(result.error);
+    if (result.ok) {
+      setItems(result.data);
+      setLastDone(null);
+    } else {
+      setListError(result.error);
+    }
   }
 
   async function handleDelete(id: string) {
@@ -151,9 +161,11 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
   function handleDraw(exclude: string | null) {
     setDrawn(drawRandomOpen(items, today, { exclude }));
     setDrawCount((count) => count + 1);
+    setLastDone(null);
   }
 
-  const openCount = items.filter((item) => !item.completed).length;
+  const progress = summarizeProgress(items, today);
+  const openCount = progress.open;
 
   return (
     <div className="@container space-y-6">
@@ -202,6 +214,7 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
             openCount={openCount}
             drawn={drawn}
             drawCount={drawCount}
+            lastDone={lastDone}
             onDraw={() => handleDraw(null)}
             onSkip={() => handleDraw(drawn?.id ?? null)}
             onComplete={handleToggle}
@@ -209,12 +222,13 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
           />
         </div>
 
-        <div className="min-w-0 space-y-2 @3xl:col-start-1 @3xl:row-start-2">
+        <div className="min-w-0 space-y-4 @3xl:col-start-1 @3xl:row-start-2">
           {listError && (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {listError}
             </p>
           )}
+          {items.length > 0 ? <ProgressStrip progress={progress} /> : null}
           <PromiseList
             items={items}
             today={today}

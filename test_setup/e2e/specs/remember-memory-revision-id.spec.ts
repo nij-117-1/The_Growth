@@ -111,11 +111,23 @@ test.describe("/remember/memory-revision/[id]", () => {
   test("a due set opens in test mode with the heading and the reveal button", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(`/remember/memory-revision/${SET_ID}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Spaced Revision" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
     await expect(page.getByText("Due for revision now")).toBeVisible();
+    await expect(page.getByLabel(/Write what you remember/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Show facts and hooks" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What you are remembering" })).toHaveCount(0);
+    await expectHealthy(page, problems);
+  });
+
+  test("a typed recall is checked on reveal and the uncovered items are ticked as missed", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto(`/remember/memory-revision/${SET_ID}`);
+    await page.getByLabel(/Write what you remember/).fill("Zorvax Nine and Pell Lake, I think");
+    await page.getByRole("button", { name: "Check and show facts and hooks" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Your recall covered 2 of 3 items." })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Mirrin Ridge" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Zorvax Nine" })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Pell Lake" })).not.toBeChecked();
     await expectHealthy(page, problems);
   });
 

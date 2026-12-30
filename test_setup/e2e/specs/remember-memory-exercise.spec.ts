@@ -11,6 +11,7 @@ const DRILLS = [
 
 /** Starts a round and waits for the study phase. */
 async function startRound(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle").catch(() => {});
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Study these" })).toBeVisible();
 }
@@ -55,7 +56,9 @@ test.describe("/remember/memory/[exercise]", () => {
     await page.getByLabel("Words, separated by spaces, commas or new lines").fill(words.join(" "));
     await page.getByRole("button", { name: "Check my answer", exact: true }).click();
     await expect(page.getByRole("heading", { name: `${words.length} of ${words.length} right` })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Saved to your progress.")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Again", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Next: / })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

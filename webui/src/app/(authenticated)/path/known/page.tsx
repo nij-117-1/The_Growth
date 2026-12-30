@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { KnownApp } from "@/features/path/known/components/KnownApp";
+import { SamplePage } from "@/features/path/known/components/SamplePage";
 import { readKnown } from "@/features/path/known/lib/store";
 import { activePath } from "@/features/path/lib/paths";
 import { readPaths } from "@/features/path/lib/store";
@@ -46,6 +47,7 @@ export default async function GetKnownPage() {
             Your work could not be loaded. It has not been deleted. Reload to try again.
           </p>
         ) : data.path === null ? (
+          <>
           <section className="space-y-3 rounded-xl border bg-card p-6">
             <h2 className="font-semibold">First, set where you want to go</h2>
             <p className="text-sm text-muted-foreground">
@@ -61,6 +63,8 @@ export default async function GetKnownPage() {
               </Button>
             </div>
           </section>
+          <SamplePage />
+          </>
         ) : (
           <KnownApp
             key={data.path.id}

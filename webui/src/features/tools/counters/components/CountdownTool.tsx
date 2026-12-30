@@ -10,14 +10,9 @@ import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import type { CounterStore } from "../hooks/useCounterStore";
 import { MAX_ITEMS, NAME_MAX } from "../lib/counters";
+import { COUNTDOWN_QUICK_STARTS, unusedQuickStarts } from "../lib/quick-starts";
 import { durationFromParts, idleTimer } from "../lib/timer";
 import { CountdownCard } from "./CountdownCard";
-
-const EXAMPLES = [
-  { name: "Focus", seconds: 25 * 60, label: "Focus, 25 min" },
-  { name: "Break", seconds: 5 * 60, label: "Break, 5 min" },
-  { name: "Tea", seconds: 3 * 60, label: "Tea, 3 min" },
-];
 
 export function CountdownTool({ store, now }: { store: CounterStore; now: number }) {
   const [name, setName] = useState("");
@@ -29,6 +24,10 @@ export function CountdownTool({ store, now }: { store: CounterStore; now: number
   const full = store.countdowns.length >= MAX_ITEMS;
   const empty = store.countdowns.length === 0;
   const showForm = !full && (empty || formOpen);
+  const quickStarts = unusedQuickStarts(
+    COUNTDOWN_QUICK_STARTS,
+    store.countdowns.map((countdown) => countdown.name),
+  );
 
   const invalid = (field: "name" | "time") =>
     error?.field === field ? { "aria-invalid": true, "aria-describedby": "countdown-error" } : {};
@@ -59,7 +58,19 @@ export function CountdownTool({ store, now }: { store: CounterStore; now: number
   return (
     <div className="space-y-4">
       {!empty ? (
-        <div className="flex items-center justify-end">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {!showForm && !full && quickStarts.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Quick start:</span>
+              {quickStarts.map((example) => (
+                <Button key={example.name} variant="outline" className="h-11 md:h-8" onClick={() => add(example.name, example.seconds)}>
+                  {example.label}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
           <Button
             variant={showForm ? "ghost" : "outline"}
             className="h-11 w-full sm:w-auto md:h-8"
@@ -109,7 +120,7 @@ export function CountdownTool({ store, now }: { store: CounterStore; now: number
         <div className="space-y-3 rounded-xl border border-dashed p-6 text-center">
           <p className="text-sm text-muted-foreground">No countdowns yet. Add your own above, or start with one of these.</p>
           <div className="flex flex-col justify-center gap-2 sm:flex-row">
-            {EXAMPLES.map((example) => (
+            {quickStarts.map((example) => (
               <Button key={example.name} variant="outline" className="h-11 md:h-8" onClick={() => add(example.name, example.seconds)}>
                 {example.label}
               </Button>

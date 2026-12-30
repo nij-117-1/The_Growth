@@ -14,9 +14,10 @@ interface EmptyStateProps {
   onTemplate: (template: NoteTemplate) => void;
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: on phones the start screen takes its own height (no clipped box), so every template and the note list below it can be reached; each template shows a real example line.
 export function EmptyState({ hasNotes, busy, onNewNote, onToday, onTemplate }: EmptyStateProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-auto rounded-lg border border-dashed p-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-auto rounded-lg border border-dashed p-4 text-center max-lg:flex-none sm:p-6">
       <div className="max-w-md space-y-1">
         <h2 className="text-lg font-semibold">{hasNotes ? "What’s on your mind?" : "Write your first note"}</h2>
         <p className="text-sm text-muted-foreground">
@@ -43,10 +44,14 @@ export function EmptyState({ hasNotes, busy, onNewNote, onToday, onTemplate }: E
                 type="button"
                 disabled={busy}
                 onClick={() => onTemplate(template)}
-                className="h-full min-h-11 w-full rounded-lg border bg-card p-3 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="flex h-full min-h-11 w-full flex-col items-stretch justify-start rounded-lg border bg-card p-3 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
                 <span className="block text-sm font-medium">{template.name}</span>
                 <span className="block text-xs text-muted-foreground">{template.hint}</span>
+                <span className="mt-2 block border-t pt-2 text-xs text-muted-foreground">
+                  <span className="font-medium">Example: </span>
+                  {template.example}
+                </span>
               </button>
             </li>
           ))}

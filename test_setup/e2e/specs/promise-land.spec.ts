@@ -170,6 +170,27 @@ test.describe("/promise-land", () => {
     }
     await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
     await expect(page.getByText("No open goals or promises. Add one to draw from it.")).toBeVisible();
+    await expect(page.getByText("Examples only. Add your own above.")).toBeVisible();
+    await expectHealthy(page, problems);
+  });
+
+  test("the progress strip shows the counts, and Mark done from the draw says what is left", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/tasks/promise-land");
+
+    const text = uniqueText("Stretch every evening");
+    await addItem(page, text, "Goal");
+
+    const strip = page.getByRole("region", { name: "Your progress" });
+    await expect(strip.getByText("Done this week")).toBeVisible();
+    await expect(strip.getByText("Open", { exact: true })).toBeVisible();
+
+    // Mark done on whatever the draw picks. The note names it and counts what is still in the hat.
+    await page.getByRole("button", { name: "Draw one" }).click();
+    const hat = page.getByRole("region", { name: "Draw from the hat" });
+    await hat.getByRole("button", { name: "Mark done" }).click();
+    await expect(hat.getByText(/^Marked “.+” done\./)).toBeVisible();
+    await expect(hat.getByText(/still in the hat/)).toBeVisible();
     await expectHealthy(page, problems);
   });
 });

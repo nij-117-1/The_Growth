@@ -130,7 +130,7 @@ function Body({ habit, store, today }: { habit: Habit; store: HabitStore; today:
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {stats.map((stat) => (
-          <Card key={stat.label} size="sm">
+          <Card key={stat.label} size="sm" className="last:col-span-2 md:last:col-span-1">
             <CardContent className="flex flex-col items-center gap-1 text-center">
               <span className="text-lg font-semibold tabular-nums">{stat.value}</span>
               <span className="text-xs text-muted-foreground">{stat.label}</span>

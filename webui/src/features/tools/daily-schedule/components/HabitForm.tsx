@@ -17,15 +17,23 @@ import { HABIT_COLORS, type Habit, type HabitColor, type HabitFrequency } from "
 const WEEKDAY_SHORT = ["S", "M", "T", "W", "T", "F", "S"];
 const WEEKDAY_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+/** What the quick-add row already has typed, carried into the full form so nothing is retyped. */
+export interface HabitDraft {
+  name: string;
+  time: string | null;
+}
+
 interface HabitFormProps {
   initial?: Habit;
+  /** Starting values for a new task (ignored when editing). */
+  draft?: HabitDraft;
   onSave: (input: HabitInput) => void;
   onCancel?: () => void;
 }
 
-export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
+export function HabitForm({ initial, draft, onSave, onCancel }: HabitFormProps) {
   const id = useId();
-  const [name, setName] = useState(initial?.name ?? "");
+  const [name, setName] = useState(initial?.name ?? draft?.name ?? "");
   const [frequency, setFrequency] = useState<HabitFrequency>(initial?.frequency ?? "daily");
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? [1, 2, 3, 4, 5]);
   const [timesPerWeek, setTimesPerWeek] = useState(initial?.timesPerWeek ?? 3);
@@ -34,7 +42,7 @@ export function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
   const [unit, setUnit] = useState(initial?.unit ?? "");
   const [color, setColor] = useState<HabitColor>(initial?.color ?? "orange");
   // New tasks start with a time to adjust; an edited task keeps "any time" if that is what it had.
-  const [time, setTime] = useState(initial ? (initial.time ?? "") : "09:00");
+  const [time, setTime] = useState(initial ? (initial.time ?? "") : draft ? (draft.time ?? "") : "09:00");
 
   const [cue, setCue] = useState(initial?.cue ?? "");
   const [tiny, setTiny] = useState(initial?.tiny ?? "");

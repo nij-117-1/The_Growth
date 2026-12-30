@@ -24,6 +24,7 @@ import { NotesPanel } from "./NotesPanel";
 import { UnsentClips } from "./UnsentClips";
 import { dropSession, getServerState, getState, onSaved, subscribe } from "../lib/upload-queue";
 import { titleFromFirstWords } from "../lib/title";
+import { recordBlockedReason } from "../lib/record-hint";
 
 interface Props {
   initialSessions: TranscriptSession[];
@@ -39,6 +40,9 @@ function addSegment(session: TranscriptSession, segment: TranscriptSegment): Tra
   return { ...next, title: titleFromFirstWords(next) };
 }
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: Record starts a session by itself when none is open
+// (one tap to the first recording), the empty state shows a labelled example instead of a bare icon, a disabled
+// Record says why next to the button, and the saved-session list stays a side column on desktop and a toggle on phones.
 export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setupHint }: Props) {
   const [sessions, setSessions] = useState<TranscriptSession[]>(initialSessions);
   const [selectedId, setSelectedId] = useState<string | null>(initialSessions[0]?.id ?? null);
@@ -91,6 +95,11 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
   const recording = recorder.status !== "idle";
   const queuedHere = selected ? (queue.queued[selected.id] ?? 0) : 0;
+  const recordBlock = recordBlockedReason({
+    transcriptionReady,
+    syncing,
+    recordingElsewhere: recording && recordingId !== (selected?.id ?? null),
+  });
 
   function upsert(updated: TranscriptSession) {
     setSessions((prev) => {
@@ -134,7 +143,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
     await recorder.stop();
     setRecordingId(null);
     if (getState().unsent.length > 0) toast.warning("Recording stopped. Some audio is not saved yet.");
-    else toast.success("Recording stopped and saved.");
+    else toast.success("Recording stopped and saved. Generate notes when you are ready.");
   }
 
   function selectSession(id: string) {
@@ -211,7 +220,7 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 
       <div className="min-w-0 space-y-6">
         {!transcriptionReady && (
-          <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
+          <div id="transcription-setup" role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <div className="space-y-1">
               <p>{setupHint ?? "Transcription is not set up yet."}</p>
@@ -255,12 +264,18 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
                 </CardTitle>
                 <RecordButton
                   status={recorder.status}
-                  disabled={!transcriptionReady || syncing || (recording && recordingId !== selected.id)}
+                  disabled={recordBlock !== null}
+                  describedBy={recordBlock ? "record-hint" : undefined}
                   onStart={() => void startRecording()}
                   onStop={() => void stopRecording()}
                 />
               </CardHeader>
               <CardContent className="space-y-4">
+                {recordBlock && (
+                  <p id="record-hint" className="text-sm text-muted-foreground">
+                    {recordBlock}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   While recording, short audio clips are sent to your transcription service. Tell everyone who is
                   speaking before you record them. Leaving this page stops the recording.
@@ -289,18 +304,45 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
           </>
         ) : (
           <Card>
-            <CardContent className="flex flex-col items-center gap-4 py-16 text-center">
-              <Mic className="size-10 text-muted-foreground" aria-hidden />
-              <div className="space-y-1">
-                <p className="font-medium">No session yet</p>
-                <p className="max-w-md text-sm text-muted-foreground">
-                  For example: start a session before a 30 minute lecture, press Record, and afterwards press Generate
-                  notes to get the summary and key points.
-                </p>
+            <CardContent className="grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:items-center">
+              <div className="flex flex-col items-start gap-4">
+                <span className="flex size-11 items-center justify-center rounded-full bg-muted">
+                  <Mic className="size-5 text-muted-foreground" aria-hidden />
+                </span>
+                <div className="space-y-1">
+                  <h2 className="text-base font-semibold">Start your first recording</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Press Record. A session is made for you, and your words appear after each pause. Stop when you are
+                    done, then generate notes.
+                  </p>
+                </div>
+                <Button
+                  className="h-11 sm:h-11 lg:h-9"
+                  onClick={() => void startRecording()}
+                  disabled={recordBlock !== null}
+                  aria-describedby={recordBlock ? "record-hint" : undefined}
+                >
+                  <Mic className="size-4" aria-hidden /> Record
+                </Button>
+                {recordBlock ? (
+                  <p id="record-hint" className="text-sm text-muted-foreground">
+                    {recordBlock}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Want to name it first?{" "}
+                    <button
+                      type="button"
+                      className="min-h-11 font-medium underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0"
+                      onClick={() => void newSession()}
+                      disabled={busy || syncing}
+                    >
+                      Create a session
+                    </button>
+                  </p>
+                )}
               </div>
-              <Button className="h-11 sm:h-11 lg:h-8" onClick={() => void newSession()} disabled={busy || syncing}>
-                <Plus className="size-4" aria-hidden /> New session
-              </Button>
+              <ExampleSession />
             </CardContent>
           </Card>
         )}
@@ -312,11 +354,13 @@ export function LiveTranscriptionApp({ initialSessions, transcriptionReady, setu
 function RecordButton({
   status,
   disabled,
+  describedBy,
   onStart,
   onStop,
 }: {
   status: "idle" | "starting" | "listening" | "stopping";
   disabled: boolean;
+  describedBy?: string;
   onStart: () => void;
   onStop: () => void;
 }) {
@@ -336,9 +380,34 @@ function RecordButton({
     );
   }
   return (
-    <Button onClick={onStart} disabled={disabled} className="h-11 sm:h-11 lg:h-8">
+    <Button onClick={onStart} disabled={disabled} aria-describedby={describedBy} className="h-11 sm:h-11 lg:h-8">
       <Mic className="size-4" aria-hidden /> Record
     </Button>
+  );
+}
+
+/** A labelled sample of what a session looks like. It is fixed text, not the person's data. */
+function ExampleSession() {
+  return (
+    <div className="space-y-3 rounded-lg border border-dashed border-border bg-muted/40 p-4 text-sm">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Example, not your data</p>
+      <ol className="space-y-2 leading-relaxed">
+        <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+          <span className="text-xs tabular-nums text-muted-foreground">00:00</span>
+          <span>“Today we are covering three things.”</span>
+        </li>
+        <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+          <span className="text-xs tabular-nums text-muted-foreground">00:21</span>
+          <span>“First, the budget for the summer trip.”</span>
+        </li>
+      </ol>
+      <div className="space-y-1 border-t border-border pt-3">
+        <p className="flex items-center gap-2 font-medium">
+          Notes <span className="text-xs font-normal text-muted-foreground">AI-generated</span>
+        </p>
+        <p className="text-muted-foreground">Key points: summer budget, travel dates, who books the hotel.</p>
+      </div>
+    </div>
   );
 }
 

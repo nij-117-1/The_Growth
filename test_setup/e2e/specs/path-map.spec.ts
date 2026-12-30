@@ -63,6 +63,25 @@ test.describe("/path/map", () => {
     await expectHealthy(page, problems);
   });
 
+  test("the next step card ticks the next checkpoint and the progress updates", async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto("/path/map");
+    // Wait for hydration: a click before it does nothing on this slow QA server.
+    await page.waitForLoadState("networkidle");
+    // Only check the card if an active path exists; the form case is covered above.
+    const mark = page.getByRole("button", { name: "Mark this done", exact: true });
+    if (await mark.count()) {
+      const progress = page.getByRole("progressbar", { name: "Path progress" });
+      const before = await progress.getAttribute("aria-valuetext");
+      await mark.click();
+      await expect(progress).not.toHaveAttribute("aria-valuetext", before ?? "");
+    } else {
+      // No active path: the page shows the setup form instead.
+      await expect(page.getByRole("button", { name: "Draft my path with AI" })).toBeVisible();
+    }
+    await expectHealthy(page, problems);
+  });
+
   test("the sources and the AI draft controls are shown", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/path/map");

@@ -6,6 +6,17 @@ export function progress(stages: readonly Stage[]) {
   return { done: all.filter((item) => item.done).length, total: all.length };
 }
 
+/** Whole percent of checkpoints ticked, 0 when there are none. */
+export function percentDone(done: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.round((Math.min(done, total) / total) * 100);
+}
+
+/** The first checkpoint of a stage that is not ticked yet, or null when all are ticked (or there are none). */
+export function openCheckpoint(stage: Stage | undefined): Checkpoint | null {
+  return stage?.checkpoints.find((item) => !item.done) ?? null;
+}
+
 /** A copy with the item at `index` moved one step. Out-of-range moves change nothing. */
 export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1): T[] {
   const next = [...list];

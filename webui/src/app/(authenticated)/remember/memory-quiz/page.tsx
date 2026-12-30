@@ -1,6 +1,11 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { loadQuestionBankAction } from "@/features/learning/memory-questions/actions/crud";
 import { QuizPage } from "@/features/learning/memory-questions/components/QuizPage";
+import { summariseTopics } from "@/features/learning/memory-quiz/lib/topics";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Memory Quiz | Learning",
@@ -12,14 +17,16 @@ export default async function MemoryQuizRoutePage({
 }: {
   searchParams: Promise<{ topic?: string | string[] }>;
 }) {
-  const { topic } = await searchParams;
+  const [{ questions, asOf }, { topic }] = await Promise.all([loadQuestionBankAction(), searchParams]);
   const label = typeof topic === "string" && topic.length <= 80 ? topic : undefined;
+  // Topic counts use the same server clock as the bank, so "due" matches what the quiz picks.
+  const bank = summariseTopics(questions, asOf);
 
   return (
     <>
       <SetPageTitle title="Memory" />
       {/* The key restarts the quiz when the topic changes. */}
-      <QuizPage key={label ?? ""} topic={label} />
+      <QuizPage key={label ?? ""} topic={label} initialBank={bank} />
     </>
   );
 }

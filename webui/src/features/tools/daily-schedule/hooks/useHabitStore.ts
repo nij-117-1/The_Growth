@@ -1,7 +1,7 @@
 // src/features/tools/daily-schedule/hooks/useHabitStore.ts
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { saveHabitDataAction } from "../actions";
 import { MAX_HABITS, NAME_MAX, normalizeHabitData, removeHabit, setAmount, toggleCompletion } from "../lib/habits";
 import { newId } from "../lib/ids";
@@ -19,14 +19,43 @@ export function useHabitStore(initial: HabitData) {
   const latest = useRef<HabitData>(initial);
 
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Saves in flight, and a short "Saved" confirmation after the last one succeeds.
+  const [pending, setPending] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(savedTimer.current), []);
+
+  // A full page load during a save would drop it, so ask first while one is in flight.
+  const saving = pending > 0;
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saving]);
 
   const commit = useCallback((next: HabitData) => {
     const clean = normalizeHabitData(next);
     latest.current = clean;
     setData(clean);
+    setPending((count) => count + 1);
     saveHabitDataAction(clean)
-      .then((result) => setSaveError(result.ok ? null : result.error))
-      .catch(() => setSaveError("Could not save your schedule. Check your connection."));
+      .then((result) => {
+        setPending((count) => count - 1);
+        setSaveError(result.ok ? null : result.error);
+        if (!result.ok) return;
+        setSaved(true);
+        clearTimeout(savedTimer.current);
+        savedTimer.current = setTimeout(() => setSaved(false), 2000);
+      })
+      .catch(() => {
+        setPending((count) => count - 1);
+        setSaveError("Could not save your schedule. Check your connection.");
+      });
   }, []);
 
   const addHabit = useCallback(
@@ -100,6 +129,8 @@ export function useHabitStore(initial: HabitData) {
     amounts: data.amounts,
     data,
     saveError,
+    saving,
+    saved,
     retrySave: () => commit(latest.current),
     addHabit,
     updateHabit,

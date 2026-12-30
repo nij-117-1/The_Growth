@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { finishedToday, groupTasks, splitPastedList } from "./list-view";
+import { finishedToday, groupTasks, openDueOn, splitPastedList } from "./list-view";
 import { createTask, filterTasks, normalizeTasks, toggleTaskCompletion } from "./tasks";
 
 const NOW = new Date(2026, 11, 24, 12);
@@ -32,6 +32,13 @@ test("finishedToday counts one-off and repeating completions, and survives a rel
   assert.equal(repeat.completed, false);
   assert.equal(finishedToday(normalizeTasks([once, repeat, make("open", TODAY)]), TODAY), 2);
   assert.equal(finishedToday([once, repeat], "2026-12-25"), 0);
+});
+
+test("openDueOn counts open tasks on one day, not completed or other days", () => {
+  const done = { ...make("done", "2026-12-25"), completed: true };
+  const tasks = [make("a", "2026-12-25"), make("b", "2026-12-25"), make("c", "2026-12-26"), make("d", null), done];
+  assert.equal(openDueOn(tasks, "2026-12-25"), 2);
+  assert.equal(openDueOn(tasks, "2026-12-27"), 0);
 });
 
 test("splitPastedList strips list markers and skips ticked lines", () => {

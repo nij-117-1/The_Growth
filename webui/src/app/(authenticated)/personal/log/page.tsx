@@ -6,7 +6,7 @@ import { ClassicSummary } from "@/features/activity-log/components/ClassicSummar
 import { Calendar, Timeline, type Filter } from "@/features/activity-log/components/History";
 import { QuestSummary, type Quest } from "@/features/activity-log/components/QuestSummary";
 import { ViewSwitch } from "@/features/activity-log/components/ViewSwitch";
-import { calendar, summarize } from "@/features/activity-log/lib/entries";
+import { calendar, newestFirst, previousWeek, summarize } from "@/features/activity-log/lib/entries";
 import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
 import { score } from "@/features/activity-log/lib/xp";
 import { AREAS, SOURCE_LABELS, type SourceId } from "@/features/activity-log/types";
@@ -17,6 +17,8 @@ import { loadToday } from "@/features/today/lib/data";
 import { buildToday } from "@/features/today/lib/today";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the summary is one panel beside effort by area with the
+// week before and a next action, the timeline is grouped by day newest first, and the empty state shows a labelled example.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -71,22 +73,35 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
           {view === "quest" ? (
             <QuestSummary result={score(log)} quests={await loadQuests(username, now)} />
           ) : (
-            <ClassicSummary summary={summarize(log, today)} />
+            <ClassicSummary summary={summarize(log, today)} weekBefore={previousWeek(log, today)} />
           )}
           {log.length === 0 ? (
-            <section className="space-y-3 rounded-xl border border-dashed border-border p-6 text-center">
-              <h2 className="font-semibold">Nothing logged yet</h2>
-              <p className="text-sm text-muted-foreground">
-                For example, ticking off a task on today&apos;s list adds a line here and updates your totals. Earlier work is not shown.
-              </p>
-              <Button asChild variant="outline" className="h-11">
-                <Link href="/dashboard">See today&apos;s list</Link>
-              </Button>
+            <section aria-labelledby="log-empty" className="space-y-4 rounded-xl border border-dashed border-border p-4 sm:p-6">
+              <div className="space-y-2 text-center">
+                <h2 id="log-empty" className="font-semibold">
+                  Nothing logged yet
+                </h2>
+                <p className="mx-auto max-w-prose text-sm text-muted-foreground">
+                  Ticking off a task on today&apos;s list adds a line here and updates your totals. Work from before this log started is not shown.
+                </p>
+              </div>
+              <div className="mx-auto max-w-md rounded-xl border border-dashed border-border bg-card p-3">
+                <p className="text-xs text-muted-foreground">Example, not your data</p>
+                <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 font-medium">
+                  Water the plants
+                  <span className="text-sm font-normal text-muted-foreground">Tasks · Life and work</span>
+                </p>
+              </div>
+              <div className="text-center">
+                <Button asChild variant="outline" className="h-11">
+                  <Link href="/dashboard">See today&apos;s list</Link>
+                </Button>
+              </div>
             </section>
           ) : (
             <>
               <Calendar days={calendar(log, today)} />
-              <Timeline entries={log.filter((entry) => (!filter.source || entry.source === filter.source) && (!filter.area || entry.area === filter.area)).reverse()} filter={filter} />
+              <Timeline entries={newestFirst(log).filter((entry) => (!filter.source || entry.source === filter.source) && (!filter.area || entry.area === filter.area))} filter={filter} />
             </>
           )}
         </>

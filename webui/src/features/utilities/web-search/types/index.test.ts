@@ -4,9 +4,15 @@ import {
   SearchFormSchema,
   SearchRequestSchema,
   WebSearchResponseSchema,
+  engineLabel,
   hasAdvancedFilters,
   type SearchFormValues,
 } from "./index";
+
+test("engineLabel: names each engine the way the page says it", () => {
+  assert.equal(engineLabel("duckduckgo"), "DuckDuckGo");
+  assert.equal(engineLabel("searxng"), "SearXNG");
+});
 
 test("happy path: a bare query gets every default", () => {
   const parsed = SearchFormSchema.parse({ query: "  green tea  " });

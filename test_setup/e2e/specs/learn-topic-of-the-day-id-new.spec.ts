@@ -19,7 +19,7 @@ test.describe("/learn/topic-of-the-day/[id]/new", () => {
   test("the page loads and shows its heading without a server error or crash", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto(NEW_URL);
-    await expect(page.getByText("New topic").first()).toBeVisible();
+    await expect(page.getByText("New topic").first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("No master subject chosen")).toBeVisible({ timeout: 60_000 });
     await expectHealthy(page, problems);
   });

@@ -170,7 +170,7 @@ export function PalaceGym({ initial, initialLevel }: { initial: Palace[]; initia
                 Start with &quot;{EXAMPLE_PALACE.name}&quot;
               </Button>
               <Button variant="outline" className="h-11" onClick={() => open({ id: null, name: "", places: "" })}>
-                Start from scratch
+                New palace
               </Button>
             </>
           }

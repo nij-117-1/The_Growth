@@ -43,6 +43,7 @@ const DEFAULTS: McqFormValues = {
   past_questions: "",
 };
 
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: the result opens one question at a time, A to D and the arrow keys answer and move, and after each answer the reader can say how sure they were, so wrong answers given with "Sure" are called out at the end.
 export function McqForm() {
   const persisted = usePersistedForm<McqFormValues, McqResponse>({
     schema: McqFormSchema,

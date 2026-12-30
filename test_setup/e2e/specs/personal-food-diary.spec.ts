@@ -58,6 +58,7 @@ test.describe("/personal/food-diary", () => {
     await expect(page.getByRole("button", { name: "Add your first meal" })).toBeEnabled();
     await expect(page.getByText("Log food on 3 days to see a short note here.")).toBeVisible();
     await expect(page.getByText("No supplements yet.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Log a recent meal again", { exact: true })).toHaveCount(0);
     await expectHealthy(page, problems);
   });
 

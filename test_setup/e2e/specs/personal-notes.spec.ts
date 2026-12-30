@@ -24,6 +24,7 @@ test.describe("/personal/notes", () => {
     for (const name of ["Meeting notes", "To-do list", "Idea"]) {
       await expect(page.getByRole("button", { name: new RegExp(name) })).toBeVisible();
     }
+    await expect(page.getByText("Example:").first()).toBeVisible();
     await expectHealthy(page, problems);
   });
 

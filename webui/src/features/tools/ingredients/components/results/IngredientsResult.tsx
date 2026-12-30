@@ -1,14 +1,16 @@
 // src/features/tools/ingredients/components/results/IngredientsResult.tsx
 /**
- * Renders the Ingredients Checker output, most important first: the health level,
- * matches to avoid and allergens, what is uncertain, the reasons, and then the
- * full ingredient list in a collapsed section.
+ * Renders the Ingredients Checker output, most important first: a one-line answer,
+ * the health level, matches to avoid and allergens, what is uncertain, the reasons,
+ * and then the full ingredient list in a collapsed section.
  */
 "use client";
 
+import { AlertTriangle, CheckCircle2, HelpCircle, ShieldAlert, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
+import { resultHeadline, type HeadlineTone } from "../../lib/headline";
 import type { HealthLevel, IngredientAnalysisResponse } from "../../types";
 
 const HEALTH_LEVEL_INFO: Record<
@@ -54,14 +56,35 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
+const HEADLINE_STYLE: Record<HeadlineTone, { className: string; icon: LucideIcon }> = {
+  avoid: { className: "border-destructive/40 bg-destructive/5 text-destructive", icon: ShieldAlert },
+  caution: { className: "border-border bg-muted text-foreground", icon: AlertTriangle },
+  neutral: { className: "border-border bg-card text-foreground", icon: CheckCircle2 },
+  unknown: { className: "border-dashed border-border bg-muted/50 text-muted-foreground", icon: HelpCircle },
+};
+
 export function IngredientsResult({ result }: { result: IngredientAnalysisResponse }) {
   const levelInfo = HEALTH_LEVEL_INFO[result.health_level];
   const count = result.extracted_ingredients.length;
   const matches = result.avoid_matches ?? [];
+  const headline = resultHeadline(result);
+  const headlineStyle = HEADLINE_STYLE[headline.tone];
+  const HeadlineIcon = headlineStyle.icon;
 
   return (
     <Card className="max-sm:py-0">
       <CardContent className="space-y-5 p-5 max-sm:p-4">
+        {/* The answer first, so the person does not have to read every section to decide. */}
+        <p
+          className={cn(
+            "flex items-start gap-3 rounded-lg border p-3 text-base font-semibold break-words",
+            headlineStyle.className
+          )}
+        >
+          <HeadlineIcon className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="min-w-0">{headline.text}</span>
+        </p>
+
         <p className="text-sm text-muted-foreground sm:text-xs">
           AI-generated estimate, not medical advice. It can misread or miss things: check the label yourself,
           especially for allergens.

@@ -7,6 +7,13 @@ const FIELD = "Swimming";
 // Unique per run, so an invitation left over from an earlier run cannot match this one.
 const COACH = `fake-coach-${Date.now().toString(36)}`;
 
+/** Opens the invite form when it is folded away (once the account already has a coach). */
+async function openInvite(page: Page): Promise<void> {
+  const toggle = page.locator("summary", { hasText: "Invite another coach" });
+  if ((await toggle.count()) > 0 && !(await page.getByLabel("Your coach’s username").isVisible())) await toggle.click();
+  await expect(page.getByLabel("Your coach’s username")).toBeVisible();
+}
+
 /** Makes a path with the starter template (no AI) if this fake account has none yet. */
 async function ensurePath(page: Page): Promise<void> {
   await page.goto("/path/coach");
@@ -36,7 +43,7 @@ test.describe("/path/coach", () => {
     await page.goto("/path/coach");
     await expect(page.getByRole("heading", { name: "People you coach" })).toBeVisible();
     // This account starts with no path. If an earlier run already made one, the invite form shows instead.
-    if ((await page.getByRole("heading", { name: "Invite a coach" }).count()) > 0) {
+    if ((await page.getByLabel("Your coach’s username").count()) > 0 || (await page.locator("summary", { hasText: "Invite another coach" }).count()) > 0) {
       await expect(page.getByRole("link", { name: "Make your path" })).toHaveCount(0);
       return;
     }
@@ -49,7 +56,7 @@ test.describe("/path/coach", () => {
     const problems = watchPage(page);
     await ensurePath(page);
     await page.goto("/path/coach");
-    await expect(page.getByRole("heading", { name: "Invite a coach" })).toBeVisible();
+    await openInvite(page);
     await expect(page.getByText("First make a path, then invite a coach to follow it.")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Coach not in this app?" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Download a progress report" })).toBeEnabled();
@@ -59,6 +66,7 @@ test.describe("/path/coach", () => {
   test("the invite form offers the path, the username, the score option and the consent box", async ({ page }) => {
     await ensurePath(page);
     await page.goto("/path/coach");
+    await openInvite(page);
     await expect(page.getByLabel("Which path?")).toContainText(GOAL);
     await expect(page.getByLabel("Your coach’s username")).toBeEditable();
     await expect(page.getByLabel("Also share my results from the Scoreboard (optional)")).not.toBeChecked();
@@ -70,6 +78,7 @@ test.describe("/path/coach", () => {
     const problems = watchPage(page);
     await ensurePath(page);
     await page.goto("/path/coach");
+    await openInvite(page);
     await page.getByLabel("Your coach’s username").fill(COACH);
     await page.getByLabel("I understand, and I know this person.").check();
     await page.getByRole("button", { name: "Invite coach" }).click();

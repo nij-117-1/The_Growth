@@ -1,8 +1,9 @@
+// Adopted design (design-lab, 2026-12-30). Differs on purpose: a "Today" progress row and a 7-day dot strip sit above the logging cards so progress is visible at a glance; empty states give a real example; the plate habits and water cards keep their own order and layout; the grid stretches cards instead of leaving gaps.
 "use client";
 
 import Link from "next/link";
 import { useState, useTransition, type FormEvent } from "react";
-import { ArrowRight, Check, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Circle, Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Readiness } from "../../path/lib/readiness";
@@ -16,7 +17,7 @@ import {
   saveSettingsAction,
   togglePlateAction,
 } from "../actions";
-import { nextAction, placement, sleepHours, weekMovement, weeklyMinutesGoal } from "../lib/body";
+import { areasLoggedToday, nextAction, placement, sleepHours, weekMovement, weekOverview, weeklyMinutesGoal, type DayOverview } from "../lib/body";
 import { CHECK_ITEMS, MOVE_KINDS, PLATE_HABITS, type ActionResult, type AgeGroup, type BodyDoc, type CheckId, type MoveKind } from "../types";
 import { TwoTap } from "./TwoTap";
 
@@ -49,6 +50,10 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
   const water = doc.water.find((item) => item.date === today)?.glasses ?? 0;
   const plate = doc.plate.find((item) => item.date === today)?.ids ?? [];
   const night = doc.nights.find((item) => item.date === today);
+  const days = weekOverview(doc, today);
+  const todayRow = days[days.length - 1];
+  const habitCount = plate.length;
+  const totalHabits = PLATE_HABITS.length;
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
@@ -86,20 +91,30 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
         </p>
       </section>
 
+      <nav aria-label="Today so far" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <TodayLink href="#sleep" label="Sleep" value={night ? `${sleepHours(night)} hours` : "Not logged"} />
+        <TodayLink href="#food" label="Water" value={`${water} ${water === 1 ? "glass" : "glasses"}`} />
+        <TodayLink href="#food" label="Food habits" value={`${habitCount} of ${totalHabits}`} />
+        <TodayLink href="#move" label="Movement" value={`${todayRow.minutes} min`} />
+      </nav>
+
+      <WeekStrip days={days} />
+
       {error && (
         <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{error}</p>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section className={CARD} aria-labelledby="body-sleep">
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <section id="sleep" className={`${CARD} scroll-mt-24`} aria-labelledby="body-sleep">
           <h2 id="body-sleep" className="text-lg font-semibold">Sleep</h2>
           <p className="text-sm">{night ? `Last night: ${sleepHours(night)} hours.` : "Last night is not logged yet."}</p>
+          {!night && <p className="text-xs text-muted-foreground">For example: in bed at 23:00 and up at 07:00 is 8 hours.</p>}
           <Button asChild variant="outline" className="min-h-11">
             <Link href="/personal/body/sleep">{night ? "Sleep trend and bedtime" : "Log last night"}</Link>
           </Button>
         </section>
 
-        <section className={CARD} aria-labelledby="body-water">
+        <section id="food" className={`${CARD} scroll-mt-24`} aria-labelledby="body-water">
           <h2 id="body-water" className="text-lg font-semibold">Water and food</h2>
           <div className="flex items-center gap-2">
             <Button variant="outline" className="size-11" aria-label="Remove one glass" disabled={pending || water === 0} onClick={() => run(() => addWaterAction(-1))}>
@@ -121,7 +136,7 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
                   disabled={pending}
                   onClick={() => run(() => togglePlateAction(habit.id))}
                 >
-                  <Check aria-hidden="true" className={plate.includes(habit.id) ? "" : "opacity-20"} />
+                  {plate.includes(habit.id) ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" className="text-muted-foreground" />}
                   {habit.label}
                 </Button>
               </li>
@@ -138,6 +153,9 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
             <span className="font-semibold tabular-nums">{week.minutes}</span> of about {goal} minutes, and strength on{" "}
             <span className="font-semibold tabular-nums">{week.strengthDays}</span> {week.strengthDays === 1 ? "day" : "days"}.
           </p>
+          {week.minutes === 0 && (
+            <p className="text-xs text-muted-foreground">For example: a 20 minute walk counts, and so do 15 minutes of stretching.</p>
+          )}
           <div className="h-2 rounded-full bg-muted" aria-hidden="true">
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (week.minutes / goal) * 100)}%` }} />
           </div>
@@ -183,6 +201,51 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
         <p className="text-xs text-muted-foreground">Saved on this app&apos;s server under your account. Body entries are not sent to an AI on their own. The AI session steps in My Path do get a pace (rest, easy or normal) worked out partly from your sleep and check-ins, so a short night can make them lighter. People who run the server may be able to access its files.</p>
       </section>
     </div>
+  );
+}
+
+function TodayLink({ href, label, value }: { href: string; label: string; value: string }) {
+  return (
+    <Link href={href} className="flex min-h-11 flex-col justify-center rounded-lg border bg-card px-3 py-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm font-semibold tabular-nums">{value}</span>
+    </Link>
+  );
+}
+
+/** Seven days, one dot per daily area (sleep, water, food, movement). Grey dots are simply not logged yet. */
+function WeekStrip({ days }: { days: DayOverview[] }) {
+  return (
+    <section className={CARD} aria-labelledby="body-week">
+      <h2 id="body-week" className="text-sm font-medium text-muted-foreground">Your last 7 days</h2>
+      <ol className="grid grid-cols-7 gap-1 sm:gap-2">
+        {days.map((day, index) => {
+          const logged = areasLoggedToday(day);
+          const isToday = index === days.length - 1;
+          const dots = [day.sleep, day.glasses > 0, day.habits > 0, day.minutes > 0];
+          return (
+            <li
+              key={day.date}
+              aria-current={isToday ? "date" : undefined}
+              className={`flex flex-col items-center gap-1 rounded-lg border px-0.5 py-2 text-xs ${isToday ? "border-ring" : ""}`}
+            >
+              <span className="font-medium" aria-hidden="true">{day.weekday}</span>
+              <span className="text-muted-foreground tabular-nums" aria-hidden="true">{Number(day.date.slice(8))}</span>
+              <span className="flex gap-0.5" aria-hidden="true">
+                {dots.map((on, dot) => (
+                  <span key={dot} className={`size-2.5 rounded-full border ${on ? "border-primary bg-primary" : "border-muted-foreground"}`} />
+                ))}
+              </span>
+              <span className="tabular-nums" aria-hidden="true">{logged}/4</span>
+              <span className="sr-only">
+                {day.weekday} {day.date}: {logged} of 4 areas logged. Sleep {day.sleep ? "logged" : "not logged"}, {day.glasses} glasses of water, {day.habits} food habits, {day.minutes} movement minutes.
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-xs text-muted-foreground">Each dot is one area: sleep, water, food, movement. A filled dot means logged; an open dot means not logged yet. Missed days are shown plainly, with no penalty.</p>
+    </section>
   );
 }
 
