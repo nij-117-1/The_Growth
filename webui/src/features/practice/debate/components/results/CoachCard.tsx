@@ -30,15 +30,15 @@ export function CoachCard({ statement, disabled, pending, error, onCoach }: Coac
           <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
             <div className="rounded-lg bg-muted/50 p-3">
               <p className="text-xs font-medium text-muted-foreground">Strength</p>
-              <MarkdownContent content={notes.strength} listen={false} className="mt-0.5 text-sm" />
+              <MarkdownContent content={notes.strength} size="compact" listen={false} className="mt-0.5" />
             </div>
             <div className="rounded-lg bg-muted/50 p-3">
               <p className="text-xs font-medium text-muted-foreground">Weakness</p>
-              <MarkdownContent content={notes.weakness} listen={false} className="mt-0.5 text-sm" />
+              <MarkdownContent content={notes.weakness} size="compact" listen={false} className="mt-0.5" />
             </div>
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:col-span-2">
               <p className="text-xs font-medium text-primary">Try adding</p>
-              <MarkdownContent content={notes.suggestion} listen={false} className="mt-0.5 text-sm" />
+              <MarkdownContent content={notes.suggestion} size="compact" listen={false} className="mt-0.5" />
             </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">AI-generated feedback, saved with the debate.</p>

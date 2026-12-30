@@ -4,9 +4,13 @@
  * Shared shell for a Learning hub that groups related tools as tabs.
  * The active tab lives in the `?tool=` query so links and the back button work.
  * Wrap the page in <Suspense> because this reads the search params.
+ *
+ * Pass `title` for the page header style: the title and the active tab's description on the left, a
+ * compact switcher on the right, and no sticky bar. The tab content then has no heading of its own.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { hasMountedSessionWork } from "@/features/sessions/components/tool-sessions";
 import { cn } from "@/lib/utils";
@@ -15,6 +19,9 @@ export interface HubTab {
   value: string;
   label: string;
   content: ReactNode;
+  /** Page header style only. */
+  icon?: LucideIcon;
+  description?: string;
 }
 
 const stickyTopStyle = {
@@ -24,9 +31,11 @@ const stickyTopStyle = {
 interface ToolTabsHubProps {
   basePath: string;
   tabs: HubTab[];
+  /** Turns on the page header style. */
+  title?: string;
 }
 
-export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
+export function ToolTabsHub({ basePath, tabs, title }: ToolTabsHubProps) {
   const router = useRouter();
   const requested = useSearchParams().get("tool");
   const active = tabs.some((tab) => tab.value === requested) ? requested! : tabs[0].value;
@@ -74,7 +83,7 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
   }, [active, tabs.length]);
 
   return (
-    <div style={stickyTopStyle} className="mx-auto w-full max-w-7xl">
+    <div style={title ? undefined : stickyTopStyle} className={cn("mx-auto w-full", title ? "max-w-5xl" : "max-w-7xl")}>
       <Tabs
         value={active}
         onValueChange={(value) => {
@@ -89,38 +98,60 @@ export function ToolTabsHub({ basePath, tabs }: ToolTabsHubProps) {
         }}
         className="w-full"
       >
-        <div
-          className={cn(
-            "-mt-4 sm:-mt-6 sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
-          )}
-        >
-          <div className="relative">
-            <TabsList
-              ref={listRef}
-              className="h-9 w-full flex-wrap max-md:h-[3.25rem]! max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto"
-            >
-              {tabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="max-md:h-11 max-md:flex-none max-md:px-4">
-                  {tab.label}
+        {title ? (
+          <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            {/* Phones: the navbar already names the page. */}
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-2xl font-bold tracking-tight max-sm:sr-only">{title}</h1>
+              <p className="text-sm text-muted-foreground">{tabs.find((tab) => tab.value === active)?.description}</p>
+            </div>
+            <TabsList className="grid h-13! w-full shrink-0 auto-cols-fr grid-flow-col gap-1 rounded-xl border border-border bg-muted/50 p-1 max-sm:order-first sm:h-11! sm:w-auto">
+              {tabs.map(({ value, label, icon: Icon }) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-full gap-2 rounded-lg px-4 data-active:border-primary/30 data-active:bg-card data-active:font-semibold dark:data-active:border-primary/40 dark:data-active:bg-primary/15 [&[data-state=active]_svg]:text-primary"
+                >
+                  {Icon && <Icon aria-hidden />}
+                  {label}
                 </TabsTrigger>
               ))}
             </TabsList>
-            {moreToLeft && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-background to-transparent md:hidden"
-              />
+          </header>
+        ) : (
+          <div
+            className={cn(
+              "-mt-4 sm:-mt-6 sticky top-(--navbar-height) z-40 border-b border-border/60 bg-background/90 py-2 backdrop-blur"
             )}
-            {moreToRight && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-background to-transparent md:hidden"
-              />
-            )}
+          >
+            <div className="relative">
+              <TabsList
+                ref={listRef}
+                className="h-9 w-full flex-wrap max-md:h-[3.25rem]! max-md:flex-nowrap max-md:justify-start max-md:overflow-x-auto"
+              >
+                {tabs.map((tab) => (
+                  <TabsTrigger key={tab.value} value={tab.value} className="max-md:h-11 max-md:flex-none max-md:px-4">
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {moreToLeft && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-background to-transparent md:hidden"
+                />
+              )}
+              {moreToRight && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-background to-transparent md:hidden"
+                />
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {tabs.map((tab) => (
-          <TabsContent key={tab.value} value={tab.value} className="pt-4">
+          <TabsContent key={tab.value} value={tab.value} className={title ? "pt-5" : "pt-4"}>
             {tab.content}
           </TabsContent>
         ))}

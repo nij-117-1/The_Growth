@@ -6,8 +6,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Swords } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { FormSection } from "@/components/ui/form-layout";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
 import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
@@ -27,6 +25,7 @@ import {
   judgeDebateAction,
 } from "../../actions";
 import { unwrapAction } from "@/lib/action-result";
+import { cn } from "@/lib/utils";
 import {
   ARCHETYPE_PRESETS,
   DEBATE_TOPIC_PRESETS,
@@ -70,11 +69,7 @@ const DEFAULTS: PersonaFormValues = {
   mySide: "pro",
 };
 
-const HOW_IT_WORKS = [
-  "Pick a topic and the side you want to defend.",
-  "Argue it. The AI opponent answers every point, and a coach can rate yours.",
-  "End the debate. A judge scores both sides and tells you what to do next time.",
-];
+const STEPS = ["Set up", "Argue", "Verdict"];
 
 export function DebatePage() {
   const persisted = usePersistedForm<PersonaFormValues, PersonaResponse>({
@@ -404,7 +399,11 @@ export function DebatePage() {
   };
 
   return (
+    // Adopted design (design-lab, 2026-12-30). Differs on purpose: title bar flush under the navbar with
+    // the description behind an info button, no session list first, the form only at the start, the debate laid out as a match in rounds with a
+    // scoreboard verdict, and the composer as a footer.
     <ExplainerPageShell
+      layout="workspace"
       title="Debate Engine"
       description="Practise defending a position. You argue one side, an AI opponent pushes back, and a judge tells you who won and what to fix."
       hasResult={Boolean(session.value)}
@@ -423,7 +422,31 @@ export function DebatePage() {
         />
       }
       form={
-        <form onSubmit={handleSubmitPersona} className="space-y-5">
+        // The shared submit row is painted for the page background; here it sits on the card.
+        <form
+          onSubmit={handleSubmitPersona}
+          className="space-y-5 [&_[data-form-actions]]:border-0! [&_[data-form-actions]]:bg-card! [&_[data-form-actions]>div]:bg-card!"
+        >
+          {/* The introduction gives way on short screens, so the form fits without scrolling. */}
+          <div className="space-y-2 [@media(max-height:760px)]:hidden">
+            <h2 className="text-lg font-semibold">Set up your debate</h2>
+            <ol className="flex items-center gap-2 text-xs font-medium">
+              {STEPS.map((step, index) => (
+                <li key={step} className="flex flex-1 items-center gap-2 last:flex-none" aria-current={index === 0 ? "step" : undefined}>
+                  <span
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-full border",
+                      index === 0 ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    {index + 1}
+                  </span>
+                  <span className={index === 0 ? undefined : "text-muted-foreground"}>{step}</span>
+                  {index < STEPS.length - 1 && <span aria-hidden className="h-px flex-1 bg-border" />}
+                </li>
+              ))}
+            </ol>
+          </div>
           <DebateTopicField control={persisted.form.control} disabled={start.isPending} />
           <SideField control={persisted.form.control} disabled={start.isPending} />
 
@@ -516,26 +539,7 @@ export function DebatePage() {
             coachPending={coach.isPending}
             coachError={coach.error}
           />
-        ) : (
-          <Card className="border-dashed">
-            <CardContent className="space-y-4 p-6">
-              <Swords className="h-8 w-8 text-muted-foreground/50" aria-hidden />
-              <h2 className="text-sm font-semibold">How it works</h2>
-              <ol className="list-inside list-decimal space-y-2 text-sm text-muted-foreground">
-                {HOW_IT_WORKS.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              <p className="rounded-md border bg-card p-3 text-sm">
-                <span className="font-medium">Example:</span>{" "}
-                <span className="text-muted-foreground">
-                  topic &ldquo;{DEFAULTS.topic}&rdquo;. You argue {SIDE_NAME.pro}, and the AI
-                  opponent argues the other side. Then end the debate for a judge&apos;s verdict.
-                </span>
-              </p>
-            </CardContent>
-          </Card>
-        )
+        ) : null
       }
     />
   );

@@ -1,12 +1,14 @@
 // src/features/practice/debate/components/results/DebateComposer.tsx
 /**
- * The turn composer. When the user holds one side: type an argument and the opponent replies.
+ * The turn composer, a dock across the foot of the chat: one input box, with the reply settings
+ * behind "Options".
+ * When the user holds one side: type an argument and the opponent replies.
  * In "both" mode: pick a side, then type the statement or generate it with AI.
  */
 "use client";
 
 import { useState } from "react";
-import { Loader2, Send, Wand2 } from "lucide-react";
+import { Loader2, Send, SlidersHorizontal, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -43,6 +45,7 @@ export function DebateComposer({
   const [strategy, setStrategy] = useState<TurnStrategy>("counter");
   const [length, setLength] = useState<StatementLength>("auto");
   const [evidence, setEvidence] = useState("");
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   const side: DebateSide = userSide === "both" ? pickedSide : userSide;
   const opponent: DebateSide = side === "pro" ? "con" : "pro";
@@ -70,7 +73,7 @@ export function DebateComposer({
   };
 
   const replySettings = (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-2">
       <OptionSelect
         id="debate_strategy"
         label={solo ? "Tactic" : "Opponent's tactic"}
@@ -90,10 +93,64 @@ export function DebateComposer({
     </div>
   );
 
+  const sendLabel = mode === "ai" ? `Generate ${SIDE_NAME[side]} statement` : solo ? `Add ${SIDE_NAME[side]} statement` : "Send argument";
+  const small = "min-h-11 px-2 text-xs font-medium text-muted-foreground lg:min-h-7";
+
   return (
-    <div className="space-y-3 border-t p-3">
+    <div className="shrink-0 border-t border-border bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6">
+      <div className="mx-auto w-full max-w-3xl space-y-2">
+      {turnPending && (
+        <div role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1 text-sm">
+          <Loader2 className="h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden />
+          <span className="min-w-0 flex-1">Writing the reply…</span>
+          <Button type="button" variant="ghost" size="sm" className="min-h-11 lg:min-h-8" onClick={onStop}>
+            Stop waiting
+          </Button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      {awaitingReply && !isPending && (
+        <Button type="button" className="h-11 w-full gap-1.5 sm:h-11 lg:h-9" onClick={reply}>
+          <Wand2 className="h-4 w-4" aria-hidden />
+          Get the opponent&apos;s reply
+        </Button>
+      )}
+
+      {optionsOpen && (
+        <div id="debate_options" className="max-h-[35dvh] space-y-2 overflow-y-auto rounded-lg border bg-card p-3">
+          {mode === "ai" && (
+            <VoiceInput
+              value={evidence}
+              onChange={(event) => setEvidence(event.target.value)}
+              placeholder="Optional facts to use"
+              aria-label="Facts to use in this turn"
+              disabled={isPending}
+              className="h-11 w-full bg-transparent md:h-11 md:text-base lg:h-8 lg:text-sm"
+            />
+          )}
+          {replySettings}
+          {!solo && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 gap-1.5 sm:h-11 lg:h-8"
+              disabled={isPending || awaitingReply}
+              onClick={() => onTurn(payload(side, "ai", text.trim()))}
+            >
+              <Wand2 className="h-4 w-4" aria-hidden />
+              Stuck? Write my turn for me
+            </Button>
+          )}
+        </div>
+      )}
+
       {solo && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <Segmented
             label="Side"
             value={side}
@@ -115,110 +172,69 @@ export function DebateComposer({
         </div>
       )}
 
-      {turnPending && (
-        <div role="status" className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1 text-sm">
-          <Loader2 className="h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden />
-          <span className="min-w-0 flex-1">Writing the reply…</span>
-          <Button type="button" variant="ghost" size="sm" className="min-h-11 lg:min-h-8" onClick={onStop}>
-            Stop waiting
-          </Button>
-        </div>
-      )}
-
-      {awaitingReply && !isPending && (
-        <Button type="button" variant="secondary" className="h-11 w-full gap-1.5 sm:h-11 lg:h-9" onClick={reply}>
-          <Wand2 className="h-4 w-4" aria-hidden />
-          Get the opponent&apos;s reply
-        </Button>
-      )}
-
-      <VoiceTextarea
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-            event.preventDefault();
-            submit();
+      <div className="rounded-xl border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
+        <VoiceTextarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+          placeholder={
+            mode === "ai"
+              ? `Optional direction, e.g. "attack the cost argument"`
+              : lastSide
+                ? "Answer their point: claim, reason, example…"
+                : "Open with your claim and your best reason…"
           }
-        }}
-        placeholder={
-          mode === "ai"
-            ? `Optional direction, e.g. "attack the cost argument"`
-            : lastSide
-              ? "Answer their point: claim, reason, example…"
-              : "Open with your claim and your best reason…"
-        }
-        maxLength={4000}
-        disabled={isPending}
-        aria-label={
-          mode === "ai" ? `Direction for the ${SIDE_NAME[side]} statement` : `Your argument (${SIDE_NAME[side]})`
-        }
-        className="min-h-24 bg-transparent md:text-base lg:text-sm"
-      />
-
-      {mode === "ai" && (
-        <>
-          <VoiceInput
-            value={evidence}
-            onChange={(event) => setEvidence(event.target.value)}
-            placeholder="Optional facts to use"
-            aria-label="Facts to use in this turn"
-            disabled={isPending}
-            className="h-11 w-full bg-transparent md:h-11 md:text-base lg:h-8 lg:text-sm"
-          />
-          {replySettings}
-        </>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button type="button" onClick={submit} disabled={!canSubmit} className="h-11 w-full gap-1.5 sm:h-11 sm:w-auto lg:h-9">
-          {mode === "ai" ? <Wand2 className="h-4 w-4" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
-          {mode === "ai" ? `Generate ${SIDE_NAME[side]} statement` : solo ? `Add ${SIDE_NAME[side]} statement` : "Send argument"}
-        </Button>
-        {!solo && !lastSide && (
+          maxLength={4000}
+          rows={1}
+          disabled={isPending}
+          aria-label={
+            mode === "ai" ? `Direction for the ${SIDE_NAME[side]} statement` : `Your argument (${SIDE_NAME[side]})`
+          }
+          className="max-h-40 min-h-12 w-full resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 md:text-base lg:text-sm dark:bg-transparent"
+        />
+        <div className="flex items-center gap-1 px-2 pb-2">
           <Button
             type="button"
             variant="ghost"
-            className="h-11 w-full sm:h-11 sm:w-auto lg:h-9"
-            disabled={isPending}
-            onClick={reply}
+            size="sm"
+            className={small}
+            aria-expanded={optionsOpen}
+            aria-controls={optionsOpen ? "debate_options" : undefined}
+            onClick={() => setOptionsOpen((open) => !open)}
           >
-            Let the opponent open
+            <SlidersHorizontal className="size-3.5" aria-hidden />
+            Options
           </Button>
-        )}
+          {!solo && !lastSide && (
+            <Button type="button" variant="ghost" size="sm" className={small} disabled={isPending} onClick={reply}>
+              Let the opponent open
+            </Button>
+          )}
+          <Button
+            type="button"
+            className="ml-auto h-11 gap-1.5 px-4 sm:h-11 lg:h-9"
+            onClick={submit}
+            disabled={!canSubmit}
+            aria-label={sendLabel}
+            title={`${sendLabel} (Ctrl or ⌘ + Enter)`}
+          >
+            {mode === "ai" ? <Wand2 className="h-4 w-4" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
+            {mode === "ai" ? "Generate" : "Send"}
+          </Button>
+        </div>
       </div>
 
-      {!solo && (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-muted-foreground lg:min-h-6">
-            Reply options and help
-          </summary>
-          <div className="space-y-2 pt-2">
-            {replySettings}
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 gap-1.5 sm:h-11 lg:h-8"
-              disabled={isPending || awaitingReply}
-              onClick={() => onTurn(payload(side, "ai", text.trim()))}
-            >
-              <Wand2 className="h-4 w-4" aria-hidden />
-              Stuck? Write my turn for me
-            </Button>
-          </div>
-        </details>
-      )}
-
-      <p className="text-xs text-muted-foreground">
-        {mode === "type" && solo
-          ? "Typed statements are saved. The judge and coach send them to the AI model."
-          : "The debate so far is sent to the AI model. Replies are AI-generated and may contain errors."}
-      </p>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+        <p className="text-center text-[11px] leading-snug text-muted-foreground">
+          {mode === "type" && solo
+            ? "Typed statements are saved. The judge and coach send them to the AI model."
+            : "Sent to the AI model. AI replies may contain errors."}
         </p>
-      )}
+      </div>
     </div>
   );
 }

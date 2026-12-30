@@ -76,7 +76,7 @@ export function DebateTopicField({
       avoid: [...DEBATE_TOPIC_PRESETS, ...shown].slice(-100),
     });
 
-  const chip = "h-11 gap-1.5 lg:h-8";
+  const chip = "h-11 gap-1.5 max-sm:gap-1 max-sm:px-1.5 max-sm:text-xs lg:h-8";
 
   return (
     <div className="space-y-2">

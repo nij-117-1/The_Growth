@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { MessageSquare } from "lucide-react";
@@ -19,6 +19,13 @@ interface ChatTranscriptProps {
   isPending: boolean;
   emptyDescription?: string;
   className?: string;
+  /** Shown above and below the messages, inside the same scroll. */
+  header?: ReactNode;
+  footer?: ReactNode;
+  /** Draws a message itself, in place of the default bubble. */
+  renderMessage?: (message: PracticeChatMessage, index: number) => ReactNode;
+  /** Applied to the header, messages and footer, e.g. to centre a column in a wide scroll. */
+  contentClassName?: string;
 }
 
 export function ChatTranscript({
@@ -26,6 +33,10 @@ export function ChatTranscript({
   isPending,
   emptyDescription = "Start the session and your conversation will appear here.",
   className,
+  header,
+  footer,
+  renderMessage,
+  contentClassName,
 }: ChatTranscriptProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +61,8 @@ export function ChatTranscript({
       "max-lg:[&_[data-slot=scroll-area-viewport]>div]:block!",
       className
     )}>
-      <div role="log" aria-live="polite" aria-label="Conversation" className="space-y-3 p-3 sm:space-y-4 sm:p-4">
+      {header && <div className={contentClassName}>{header}</div>}
+      <div role="log" aria-live="polite" aria-label="Conversation" className={cn("space-y-3 p-3 sm:space-y-4 sm:p-4", contentClassName)}>
         {messages.length === 0 && (
           <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
             <MessageSquare className="h-6 w-6 text-muted-foreground/60" />
@@ -59,6 +71,13 @@ export function ChatTranscript({
         )}
 
         {messages.map((message, index) => {
+          if (renderMessage) {
+            return (
+              <div key={index} data-last-message={index === messages.length - 1 || undefined}>
+                {renderMessage(message, index)}
+              </div>
+            );
+          }
           const isUser = message.role === "user";
           return (
             <div key={index} data-last-message={index === messages.length - 1 || undefined} className={cn("flex", isUser ? "justify-end" : "justify-start")}>
@@ -100,8 +119,9 @@ export function ChatTranscript({
           </div>
         )}
 
-        <div ref={endRef} />
       </div>
+      {footer && <div className={contentClassName}>{footer}</div>}
+      <div ref={endRef} />
     </ScrollArea>
   );
 }

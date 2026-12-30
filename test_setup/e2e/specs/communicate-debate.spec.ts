@@ -3,18 +3,15 @@ import { expectHealthy, watchPage } from "../support/health";
 import { signIn } from "../support/session";
 
 /**
- * Opens a new session, so the setup form starts empty of earlier input. With one session the page
- * opens it directly, so the list is reached through "All sessions" first.
+ * Opens a new session, so the setup form starts empty of earlier input. The page opens straight on the
+ * last used session, and the session switcher sits in the title bar.
  * "Start debate" and the model-backed buttons (Suggest topics, Sharpen) are never clicked here.
  */
 async function openSetup(page: Page): Promise<void> {
   await page.goto("/communicate/debate");
-  const newSession = page.getByRole("button", { name: "New session" }).first();
-  const allSessions = page.getByRole("button", { name: "All sessions" });
-  await expect(newSession.or(allSessions)).toBeVisible({ timeout: 20_000 });
-  if (await allSessions.isVisible()) await allSessions.click();
-  await newSession.click();
-  await expect(page.getByLabel("What do you want to argue about?")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^Sessions\. Current:/ }).click({ timeout: 20_000 });
+  await page.getByRole("button", { name: "New debate", exact: true }).click();
+  await expect(page.getByLabel("What do you want to argue about?")).toHaveValue("Universal Basic Income", { timeout: 20_000 });
 }
 
 test.describe("/communicate/debate", () => {
@@ -29,12 +26,14 @@ test.describe("/communicate/debate", () => {
     await expectHealthy(page, problems);
   });
 
-  test("All sessions returns to the session list", async ({ page }) => {
+  test("the page opens on the form, and the description opens from the info button", async ({ page }) => {
     const problems = watchPage(page);
-    await openSetup(page);
-    await page.getByRole("button", { name: "All sessions" }).click();
-    await expect(page.getByRole("heading", { name: "Your debate sessions" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "New session" }).first()).toBeEnabled();
+    await page.goto("/communicate/debate");
+    await expect(page.getByLabel("What do you want to argue about?")).toBeVisible({ timeout: 20_000 });
+    const description = page.getByText("Practise defending a position.", { exact: false });
+    await expect(description).toBeHidden();
+    await page.getByRole("button", { name: "About Debate Engine" }).click();
+    await expect(description).toBeVisible();
     await expectHealthy(page, problems);
   });
 

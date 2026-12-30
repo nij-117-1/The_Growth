@@ -284,3 +284,27 @@ Change these files, and the whole app follows. Do not edit each page.
 2. Do not add a sidebar to an area by hand. Add a group to `AREAS` in `navigation-areas.ts`.
 3. Do not add page padding inside a feature page. The authenticated layout already pads the page.
 4. Use shadcn components from `src/components/ui` before writing a custom control.
+
+---
+
+## Tool hub header (tabbed pages)
+
+For a page that groups related tools as tabs. Built into `ToolTabsHub` (`src/features/learning/components/ToolTabsHub.tsx`). So far only Learning Tasks (`/learn/tasks`) uses it. The other hubs keep the older full-width tab bar.
+
+### Look
+
+- One header: the page title and the active tab's description on the left, a compact switcher with an icon per tab on the right, and a bottom border.
+- The selected tab has a card background and a primary-coloured border and icon.
+- The header and the tab content share one width (`max-w-5xl`).
+- Phones: the switcher fills the width with equal buttons, above the description. The title is for screen readers only, because the navbar already names the page.
+- The header is not sticky, so it does not cover a pinned toolbar in the content.
+
+### How to use it
+
+1. Pass `title` to `ToolTabsHub`. This turns the style on.
+2. Give each tab an `icon` (from `lucide-react`) and a one-sentence `description`.
+3. Remove the title, description, outer width and padding from each tab's content. A page built on `ExplainerPageShell` passes `hideHeading`.
+
+It is meant for two or three tabs with short labels. The phone layout has no sideways scrolling, so check it before using more.
+
+Example: `src/features/learning/learning-tasks/components/TasksHubPage.tsx`.

@@ -1,15 +1,18 @@
 // src/features/sessions/components/session-bar.tsx
 /**
  * Session switcher. A compact button shows the active session; it opens a
- * panel (bottom sheet on phones, side panel on larger screens) to switch,
- * create, rename, duplicate or delete sessions. Renders nothing when the page
+ * panel (bottom sheet on phones, side panel on larger screens) with the
+ * sessions grouped by when they were used. Each has a menu to rename,
+ * duplicate or delete it, and a search box appears once the list is long. Renders nothing when the page
  * is not wrapped in `ToolSessions`.
  */
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, ChevronsUpDown, Copy, FolderClock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Check, ChevronsUpDown, Copy, FolderClock, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/features/voice";
 import {
   Sheet,
@@ -23,7 +26,16 @@ import { cn } from "@/lib/utils";
 import { InNavbar } from "@/features/navigation/components/NavbarSlot";
 import { useSessions } from "./tool-sessions";
 
-const CONFIRM_WINDOW_MS = 4000;
+/** Lists longer than this get a search box. */
+const SEARCH_FROM = 6;
+
+function groupOf(iso: string): string {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const time = new Date(iso).getTime();
+  if (time >= start.getTime()) return "Today";
+  return time >= start.getTime() - 6 * 86_400_000 ? "This week" : "Earlier";
+}
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -48,7 +60,8 @@ function useIsWide(): boolean {
   return wide;
 }
 
-export function SessionBar({ className }: { className?: string }) {
+/** `inline` renders the button where it is placed, with the session's name, instead of in the navbar. */
+export function SessionBar({ className, inline = false }: { className?: string; inline?: boolean }) {
   const sessions = useSessions();
   const wide = useIsWide();
   const [open, setOpen] = useState(false);
@@ -56,15 +69,20 @@ export function SessionBar({ className }: { className?: string }) {
   const [draftName, setDraftName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!confirmDeleteId) return;
-    const timer = setTimeout(() => setConfirmDeleteId(null), CONFIRM_WINDOW_MS);
-    return () => clearTimeout(timer);
-  }, [confirmDeleteId]);
+  const [query, setQuery] = useState("");
+  // Rename starts from a menu, which would otherwise take the focus back from the name field.
+  const renaming = useRef(false);
 
   // Picker pages show the session list on the main page instead of the navbar.
   if (!sessions || sessions.picker) return null;
   const { active, label } = sessions;
+  const needle = query.trim().toLowerCase();
+  const shown = sessions.sessions
+    .filter((item) => item.name.toLowerCase().includes(needle))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const groups = ["Today", "This week", "Earlier"]
+    .map((title) => ({ title, items: shown.filter((item) => groupOf(item.updatedAt) === title) }))
+    .filter((group) => group.items.length > 0);
 
   function startRename(id: string, name: string) {
     setEditingId(id);
@@ -76,25 +94,35 @@ export function SessionBar({ className }: { className?: string }) {
     setEditingId(null);
   }
 
+  const Placement = inline ? Fragment : InNavbar;
+
   return (
-    <InNavbar>
+    <Placement>
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           type="button"
           variant="outline"
           className={cn(
-            "relative size-10 shrink-0 gap-2 px-0 md:h-9 2xl:w-auto 2xl:max-w-48 2xl:px-2.5",
+            "relative gap-2",
+            inline ? "h-11 min-w-0 max-w-full shrink px-2.5 md:max-w-96 lg:h-9" : "size-10 shrink-0 px-0 md:h-9 2xl:w-auto 2xl:max-w-48 2xl:px-2.5",
             className
           )}
           aria-label={`Sessions. Current: ${active.name}${sessions.offline ? ". Saved on this device only" : ""}`}
         >
           <FolderClock className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="hidden min-w-0 truncate text-left 2xl:inline">{active.name}</span>
-          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground 2xl:static 2xl:min-w-0 2xl:rounded 2xl:bg-muted 2xl:text-xs 2xl:text-muted-foreground">
+          {inline && <span className="hidden shrink-0 text-muted-foreground sm:inline">Session</span>}
+          <span className={cn("min-w-0 truncate text-left", inline ? "font-semibold" : "hidden 2xl:inline")}>{active.name}</span>
+          <span
+            className={cn(
+              inline
+                ? "shrink-0 rounded bg-muted px-1 text-xs text-muted-foreground"
+                : "absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground 2xl:static 2xl:min-w-0 2xl:rounded 2xl:bg-muted 2xl:text-xs 2xl:text-muted-foreground"
+            )}
+          >
             {sessions.sessions.length}
           </span>
-          <ChevronsUpDown className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground md:block" />
+          <ChevronsUpDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground", !inline && "hidden md:block")} />
           {sessions.offline && (
             <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-background bg-warning" />
           )}
@@ -102,11 +130,33 @@ export function SessionBar({ className }: { className?: string }) {
       </SheetTrigger>
 
       <SheetContent side={wide ? "right" : "bottom"} className="max-h-[85dvh] gap-0 p-0 max-md:[&>[data-slot=sheet-close]]:size-11 md:max-h-none">
-        <SheetHeader className="border-b p-4 max-md:pr-14">
-          <SheetTitle>Sessions</SheetTitle>
-          <SheetDescription>
-            Each {label} session keeps its own inputs and results. Sessions are saved to your account, so they follow you to any device.
-          </SheetDescription>
+        <SheetHeader className="gap-3 border-b p-4">
+          <div className="pr-12">
+            <SheetTitle>Your {label}s</SheetTitle>
+            <SheetDescription>Saved to your account, on every device.</SheetDescription>
+          </div>
+          <Button
+            type="button"
+            disabled={sessions.busy}
+            className="h-11 w-full gap-2 sm:h-11 md:h-9"
+            onClick={() => {
+              sessions.create();
+              setOpen(false);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            New {label}
+          </Button>
+          {sessions.sessions.length > SEARCH_FROM && (
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label={`Search your ${label}s`}
+              placeholder="Search by name"
+              className="h-11 md:h-9"
+            />
+          )}
         </SheetHeader>
 
         {sessions.offline && (
@@ -115,132 +165,130 @@ export function SessionBar({ className }: { className?: string }) {
           </p>
         )}
 
-        <div className="border-b p-3">
-          <Button
-            type="button"
-            disabled={sessions.busy}
-            className="h-11 sm:h-11 w-full gap-2 md:h-9"
-            onClick={() => {
-              sessions.create();
-              setOpen(false);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            New session
-          </Button>
+        <div className="min-h-0 flex-1 overflow-y-auto p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {groups.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted-foreground">Nothing matches that name.</p>}
+          {groups.map((group) => (
+            <section key={group.title} aria-label={group.title}>
+              <h3 className="px-3 pt-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.title}</h3>
+              <ul className="space-y-0.5">
+                {group.items.map((session) => {
+                  const isActive = session.id === sessions.activeId;
+                  return (
+                    <li
+                      key={session.id}
+                      className={cn(
+                        "relative rounded-lg",
+                        isActive
+                          ? "bg-primary/12 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary"
+                          : "hover:bg-muted"
+                      )}
+                    >
+                      {editingId === session.id ? (
+                        <form
+                          className="flex items-center gap-1 p-1"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            commitRename();
+                          }}
+                        >
+                          <VoiceInput
+                            autoFocus
+                            value={draftName}
+                            onChange={(event) => setDraftName(event.target.value)}
+                            aria-label="Session name"
+                            wrapperClassName="min-w-0 flex-1"
+                            className="h-11 sm:h-11 md:h-9"
+                            maxLength={60}
+                          />
+                          <Button type="submit" size="icon" className="size-11 md:size-9" aria-label="Save name">
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button type="button" size="icon" variant="ghost" className="size-11 md:size-9" aria-label="Cancel rename" onClick={() => setEditingId(null)}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </form>
+                      ) : confirmDeleteId === session.id ? (
+                        <div className="flex flex-wrap items-center gap-2 p-2">
+                          <p className="min-w-0 flex-1 basis-40 break-words text-sm">Delete “{session.name}”? This cannot be undone.</p>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            className="h-11 md:h-8"
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              sessions.remove(session.id);
+                            }}
+                          >
+                            Delete
+                          </Button>
+                          <Button type="button" variant="ghost" className="h-11 md:h-8" onClick={() => setConfirmDeleteId(null)}>
+                            Keep
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-3 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-current={isActive ? "true" : undefined}
+                            onClick={() => {
+                              sessions.switchTo(session.id);
+                              setOpen(false);
+                            }}
+                          >
+                            <span className={cn("w-full truncate text-sm", isActive ? "font-semibold" : "font-medium")}>{session.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {isActive ? "Open now" : `Used ${relativeTime(session.updatedAt)}`}
+                            </span>
+                          </button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button type="button" size="icon" variant="ghost" className="mr-1 size-11 md:size-8" aria-label={`Actions for ${session.name}`}>
+                                <MoreVertical className="h-4 w-4" aria-hidden />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              onCloseAutoFocus={(event) => {
+                                if (!renaming.current) return;
+                                renaming.current = false;
+                                event.preventDefault();
+                              }}
+                            >
+                              <DropdownMenuItem
+                                className="max-md:min-h-11"
+                                onSelect={() => {
+                                  renaming.current = true;
+                                  startRename(session.id, session.name);
+                                }}
+                              >
+                                <Pencil aria-hidden /> Rename
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="max-md:min-h-11"
+                                onSelect={() => {
+                                  sessions.duplicate(session.id);
+                                  setOpen(false);
+                                }}
+                              >
+                                <Copy aria-hidden /> Duplicate
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="max-md:min-h-11" variant="destructive" onSelect={() => setConfirmDeleteId(session.id)}>
+                                <Trash2 aria-hidden /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
-
-        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {sessions.sessions.map((session) => {
-            const isActive = session.id === sessions.activeId;
-            const isEditing = editingId === session.id;
-            const confirming = confirmDeleteId === session.id;
-            return (
-              <li
-                key={session.id}
-                className={cn(
-                  "rounded-lg border p-2",
-                  isActive ? "border-primary/40 bg-primary/5" : "border-transparent hover:bg-muted/50"
-                )}
-              >
-                {isEditing ? (
-                  <form
-                    className="flex items-center gap-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      commitRename();
-                    }}
-                  >
-                    <VoiceInput
-                      autoFocus
-                      value={draftName}
-                      onChange={(event) => setDraftName(event.target.value)}
-                      aria-label="Session name"
-                      wrapperClassName="min-w-0 flex-1"
-                      className="h-11 sm:h-11 md:h-8"
-                      maxLength={60}
-                    />
-                    <Button type="submit" size="icon" className="size-11 md:size-9" aria-label="Save name">
-                      <Check className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-11 md:size-9"
-                      aria-label="Cancel rename"
-                      onClick={() => setEditingId(null)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </form>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-md px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-current={isActive ? "true" : undefined}
-                      onClick={() => {
-                        sessions.switchTo(session.id);
-                        setOpen(false);
-                      }}
-                    >
-                      <span className="flex w-full items-center gap-1.5">
-                        <span className="truncate text-sm font-medium">{session.name}</span>
-                        {isActive && <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Active" />}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        Used {relativeTime(session.updatedAt)}
-                      </span>
-                    </button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-11 md:size-8"
-                      aria-label={`Rename ${session.name}`}
-                      onClick={() => startRename(session.id, session.name)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-11 md:size-8"
-                      aria-label={`Duplicate ${session.name}`}
-                      onClick={() => {
-                        sessions.duplicate(session.id);
-                        setOpen(false);
-                      }}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size={confirming ? "default" : "icon"}
-                      variant={confirming ? "destructive" : "ghost"}
-                      className={cn(confirming ? "h-11 sm:h-11 px-3 md:h-8" : "size-11 md:size-8")}
-                      aria-label={confirming ? `Confirm deleting ${session.name}` : `Delete ${session.name}`}
-                      onClick={() => {
-                        if (confirming) {
-                          setConfirmDeleteId(null);
-                          sessions.remove(session.id);
-                        } else {
-                          setConfirmDeleteId(session.id);
-                        }
-                      }}
-                    >
-                      {confirming ? "Delete?" : <Trash2 className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
       </SheetContent>
     </Sheet>
-    </InNavbar>
+    </Placement>
   );
 }

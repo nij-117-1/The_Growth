@@ -14,18 +14,32 @@
  *   already generated.
  *
  * Pass `hasResult` (true when there is a result to show) so the phone pages know whether to offer it.
+ *
+ * `layout="workspace"` is the standard for apps where the work matters more than the introduction:
+ * - the page takes exactly the screen space left under the navbar (measured, so alerts and the phone
+ *   keyboard are allowed for), with a title bar on top and the description behind an info button;
+ * - before there is a result, the form is one centred column;
+ * - a session switcher in that bar (wrap the page in <ToolSessions> without `picker`, so it opens
+ *   straight on the last used session instead of a session list), with the draft controls beside it;
+ * - with sessions, the form is only the start: once there is a result it goes, the result fills the
+ *   screen under the bar, and "New <label>" in the bar starts a fresh session with an empty form.
+ *   A chat result takes `h-full` and keeps its input as a footer; other results scroll.
  */
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ArrowLeft, ArrowRight, Info, Loader2, Plus } from "lucide-react";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
+import { SessionBar } from "@/features/sessions/components/session-bar";
+import { DraftPlacement } from "./DraftStatus";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ExplainerPageShellProps {
   title: string;
   description: string;
+  /** Classic layout: leaves out the title and description, for a page shown under a hub header. */
+  hideHeading?: boolean;
   /** Rendered in the page header (e.g. <DraftStatus />). */
   headerAction?: ReactNode;
   /** The tool's form. On phones this is the form page. */
@@ -51,6 +65,8 @@ interface ExplainerPageShellProps {
   onStop?: () => void;
   /** Change this value (for example a counter) to open the result, as when a saved item is reopened. */
   showResultKey?: number;
+  /** "workspace": slim title bar with sessions, and a form that is shown only at the start. */
+  layout?: "classic" | "workspace";
 }
 
 type Phase = "form" | "result";
@@ -59,12 +75,14 @@ const NARROW_QUERY = "(max-width: 1023.98px)";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const BOTTOM_GAP_PX = 16;
 const MIN_FORM_HEIGHT_PX = 240;
+const MIN_SCREEN_HEIGHT_PX = 320;
 const STOP_NOTICE = "Stopped waiting. The server may still finish, and nothing new is shown.";
 const FORM_ALERT_SELECTOR = '[data-form-actions] [role="alert"]';
 
 export function ExplainerPageShell({
   title,
   description,
+  hideHeading = false,
   headerAction,
   form,
   history,
@@ -76,8 +94,43 @@ export function ExplainerPageShell({
   resultLabel = "View last result",
   onStop,
   showResultKey = 0,
+  layout = "classic",
 }: ExplainerPageShellProps) {
   const sessions = useSessions();
+  const workspace = layout === "workspace";
+  const descriptionId = useId();
+  const [infoOpen, setInfoOpen] = useState(false);
+  // Without sessions there is no "New" to bring the form back, so it then stays beside the result.
+  const focused = workspace && hasResult && sessions !== null;
+  const atStart = workspace && !hasResult;
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [screenHeight, setScreenHeight] = useState<number>();
+
+  // The height left under whatever sits above the page. `visualViewport` shrinks with the phone
+  // keyboard, so a chat's input stays in sight; `scale` cancels out pinch zoom.
+  useEffect(() => {
+    const node = screenRef.current;
+    if (!workspace || !node || typeof ResizeObserver === "undefined") return;
+    const viewport = window.visualViewport;
+    const measure = () => {
+      const visible = viewport ? viewport.height * viewport.scale : window.innerHeight;
+      const top = node.getBoundingClientRect().top + window.scrollY;
+      setScreenHeight(Math.max(MIN_SCREEN_HEIGHT_PX, Math.floor(visible - top)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    // An alert above the page grows the wrapper around <main>; dismissing it grows <main> again.
+    const main = node.closest("main");
+    if (main) observer.observe(main);
+    observer.observe(main?.parentElement ?? document.body);
+    window.addEventListener("resize", measure);
+    viewport?.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      viewport?.removeEventListener("resize", measure);
+    };
+  }, [workspace]);
   const gridRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
   const [clamped, setClamped] = useState(false);
@@ -100,7 +153,8 @@ export function ExplainerPageShell({
     setShownKey(showResultKey);
     setPhase("result");
   }
-  const onResultPage = phase === "result";
+  // A cleared workspace goes back to the form, also on phones.
+  const onResultPage = phase === "result" && (!workspace || hasResult);
 
   useEffect(() => {
     if (!showResultKey || !window.matchMedia(NARROW_QUERY).matches) return;
@@ -285,103 +339,188 @@ export function ExplainerPageShell({
     );
   }
 
-  return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 lg:space-y-6">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
-          <p
-            ref={descriptionRef}
-            className={cn(
-              "max-w-2xl text-sm text-muted-foreground",
-              !aboutOpen && "line-clamp-2 sm:line-clamp-none",
-              onResultPage && "max-sm:hidden"
-            )}
-          >
-            {description}
-          </p>
-          {(clamped || aboutOpen) && !onResultPage && (
-            <button
-              type="button"
-              className="min-h-11 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
-              aria-expanded={aboutOpen}
-              onClick={() => setAboutOpen((open) => !open)}
-            >
-              {aboutOpen ? "Show less" : "Read more"}
-            </button>
-          )}
-        </div>
-        {/* Empty (and hidden) when the action only portals into the navbar. */}
-        <div className="flex flex-wrap items-center gap-2 empty:hidden lg:shrink-0 lg:justify-end">
-          {headerAction}
-        </div>
-      </header>
-
-      {/* Always mounted (not inside a phone-hidden column) so the announcement is heard. */}
-      <p role="status" className="sr-only">
-        {!busy && hasResult ? "Result ready" : ""}
-      </p>
-
-      {sessions?.offline && (
-        <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:text-sm">
-          Can&apos;t reach the server, so this work is saved on this device only.
-        </p>
-      )}
-
-      <div ref={gridRef} className="grid max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <div
-          ref={formRef}
-          data-phase={phase}
-          style={{ maxHeight: formMaxHeight }}
-          onSubmitCapture={revealInvalidFields}
+  const classicHeader = hideHeading ? (
+    <div className="flex justify-end empty:hidden">{headerAction}</div>
+  ) : (
+    <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="min-w-0 space-y-1">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+        <p
+          ref={descriptionRef}
           className={cn(
-            "min-w-0 space-y-4 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start lg:overflow-y-auto lg:pr-1",
-            onResultPage && "max-lg:hidden"
+            "max-w-2xl text-sm text-muted-foreground",
+            !aboutOpen && "line-clamp-2 sm:line-clamp-none",
+            onResultPage && "max-sm:hidden"
           )}
         >
-          {busyNotice("lg:hidden", formBusyRef)}
-          {stopNotice && !busy && stopNoticeBox("lg:hidden", stopNoticeFormRef)}
-          {hasResult && !onResultPage && (
+          {description}
+        </p>
+        {(clamped || aboutOpen) && !onResultPage && (
+          <button
+            type="button"
+            className="min-h-11 text-xs font-medium text-primary underline-offset-2 hover:underline sm:hidden"
+            aria-expanded={aboutOpen}
+            onClick={() => setAboutOpen((open) => !open)}
+          >
+            {aboutOpen ? "Show less" : "Read more"}
+          </button>
+        )}
+      </div>
+      {/* Empty (and hidden) when the action only portals into the navbar. */}
+      <div className="flex flex-wrap items-center gap-2 empty:hidden lg:shrink-0 lg:justify-end">
+        {headerAction}
+      </div>
+    </header>
+  );
+
+  // Full width and pulled up over the page padding, so it sits directly under the navbar.
+  const workspaceHeader = (
+    <header
+      className="-mx-4 shrink-0 border-b border-border bg-muted/30 px-4 py-2 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12"
+    >
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {/* Phones: the navbar already names the page, and the session name needs the room. */}
+        <h1 className="min-w-0 truncate text-lg font-bold tracking-tight max-sm:sr-only">{title}</h1>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 lg:size-9"
+          aria-label={`About ${title}`}
+          aria-expanded={infoOpen}
+          aria-controls={descriptionId}
+          onClick={() => setInfoOpen((open) => !open)}
+        >
+          <Info className="size-4" aria-hidden />
+        </Button>
+        <div className="flex min-w-0 flex-1 basis-32 items-center justify-end gap-2">
+          <DraftPlacement value={{ inline: true, focused }}>{headerAction}</DraftPlacement>
+          <SessionBar inline />
+          {focused && (
+            <Button
+              type="button"
+              className="h-11 shrink-0 gap-1.5 max-sm:w-11 max-sm:px-0 lg:h-9"
+              disabled={sessions.busy || busy}
+              aria-label={`New ${sessions.label}`}
+              onClick={() => sessions.create()}
+            >
+              <Plus className="size-4" aria-hidden />
+              <span className="max-sm:hidden">New {sessions.label}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+      <p id={descriptionId} hidden={!infoOpen} className="max-w-3xl pb-1 text-sm text-muted-foreground">
+        {description}
+      </p>
+    </header>
+  );
+
+  return (
+    <div
+      ref={screenRef}
+      style={{ height: screenHeight }}
+      className={cn(
+        "w-full",
+        workspace
+          ? // Takes back the page padding; the CSS height is used until the space has been measured.
+            "-mt-6 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex h-[calc(100dvh-var(--navbar-height,4rem)-1px)] flex-col sm:-mt-8 sm:-mb-8"
+          : "space-y-4 lg:space-y-6"
+      )}
+    >
+      {workspace && workspaceHeader}
+      <div
+        className={cn(
+          workspace ? "-mx-4 min-h-0 flex-1 sm:-mx-6 md:-mx-8 lg:-mx-12" : "mx-auto w-full max-w-7xl space-y-4 lg:space-y-6",
+          focused && "flex flex-col",
+          workspace && !focused && "space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 md:px-8 lg:px-12 [@media(max-height:760px)]:py-2"
+        )}
+      >
+        {!workspace && classicHeader}
+
+        {/* Always mounted (not inside a phone-hidden column) so the announcement is heard. */}
+        <p role="status" className="sr-only">
+          {!busy && hasResult ? "Result ready" : ""}
+        </p>
+
+        {sessions?.offline && (
+          <p role="status" className={cn("rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:text-sm", focused && "mx-4 mt-2")}>
+            Can&apos;t reach the server, so this work is saved on this device only.
+          </p>
+        )}
+
+        <div
+          ref={gridRef}
+          className={cn(
+            focused
+              ? "flex min-h-0 flex-1 flex-col"
+              : atStart
+                ? "mx-auto w-full max-w-2xl"
+                : "grid gap-6 max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))] lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]"
+          )}
+        >
+          <div
+            ref={formRef}
+            data-phase={phase}
+            style={{ maxHeight: workspace ? undefined : formMaxHeight }}
+            onSubmitCapture={revealInvalidFields}
+            className={cn(
+              "min-w-0 space-y-4 lg:sticky lg:top-[var(--sticky-top,calc(var(--navbar-height,4rem)_+_1.5rem))] lg:self-start lg:overflow-y-auto lg:pr-1",
+              onResultPage && "max-lg:hidden",
+              workspace && "lg:top-0",
+              atStart &&
+                "rounded-2xl border border-border bg-card p-3 sm:p-6 lg:static lg:overflow-visible lg:pr-6 [@media(max-height:760px)]:p-3 [@media(max-height:760px)]:[&_form]:space-y-3 [@media(max-height:760px)]:[&_p:has(kbd)]:hidden",
+              focused && "hidden"
+            )}
+          >
+            {busyNotice(atStart ? "" : "lg:hidden", formBusyRef)}
+            {stopNotice && !busy && stopNoticeBox(atStart ? "" : "lg:hidden", stopNoticeFormRef)}
+            {hasResult && !onResultPage && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full gap-2 sm:h-11 md:h-8 lg:hidden"
+                onClick={() => goTo("result")}
+              >
+                {resultLabel}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Button>
+            )}
+            {form}
+            {history}
+          </div>
+
+          <div
+            ref={resultRef}
+            data-phase={phase}
+            tabIndex={-1}
+            className={cn(
+              "min-w-0 scroll-mt-(--sticky-top) space-y-4 outline-none max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))]",
+              focused
+                ? // A chat marks itself `data-bleed` and runs edge to edge; anything else is a centred column.
+                  "flex min-h-0 flex-1 flex-col space-y-0 overflow-y-auto *:not-data-bleed:mx-auto *:not-data-bleed:mt-3 *:not-data-bleed:w-full *:not-data-bleed:max-w-4xl *:not-data-bleed:px-4"
+                : !onResultPage && "max-lg:hidden",
+              atStart && "hidden"
+            )}
+          >
+            <Button type="button" variant="ghost" className={cn("h-11 gap-2 px-2 sm:h-11 md:hidden", focused && "hidden")} onClick={() => goTo("form")} disabled={busy}>
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              {backLabel}
+            </Button>
+            {busyNotice("", resultBusyRef)}
+            {stopNotice && !busy && stopNoticeBox("", stopNoticeRef)}
+            {result}
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full gap-2 sm:h-11 md:h-8 lg:hidden"
-              onClick={() => goTo("result")}
+              className={cn("h-11 w-full gap-2 sm:h-11 md:h-8 lg:hidden", focused && "hidden")}
+              onClick={() => goTo("form")}
+              disabled={busy}
             >
-              {resultLabel}
-              <ArrowRight className="h-4 w-4" aria-hidden />
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              {backLabel}
             </Button>
-          )}
-          {form}
-          {history}
-        </div>
-
-        <div
-          ref={resultRef}
-          data-phase={phase}
-          tabIndex={-1}
-          className={cn(
-            "min-w-0 scroll-mt-(--sticky-top) space-y-4 outline-none max-lg:scroll-mt-[var(--sticky-top,var(--navbar-height,4rem))]",
-            !onResultPage && "max-lg:hidden"
-          )}
-        >
-          <Button type="button" variant="ghost" className="h-11 gap-2 px-2 sm:h-11 md:hidden" onClick={() => goTo("form")} disabled={busy}>
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            {backLabel}
-          </Button>
-          {busyNotice("", resultBusyRef)}
-          {stopNotice && !busy && stopNoticeBox("", stopNoticeRef)}
-          {result}
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full gap-2 sm:h-11 md:h-8 lg:hidden"
-            onClick={() => goTo("form")}
-            disabled={busy}
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            {backLabel}
-          </Button>
+          </div>
         </div>
       </div>
     </div>

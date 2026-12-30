@@ -5,10 +5,13 @@
  * below lg there is one menu button (the confirm
  * buttons would overflow the navbar), from lg there are icon buttons. Clearing needs
  * a second tap within a few seconds, so a stray tap can't wipe the draft.
+ *
+ * A workspace page (see ExplainerPageShell) keeps them in its title bar instead. Once its form is
+ * gone there is nothing to reset, and clearing is named after what it removes.
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,6 +29,9 @@ import { InNavbar } from "@/features/navigation/components/NavbarSlot";
 import { cn } from "@/lib/utils";
 
 const CONFIRM_WINDOW_MS = 4000;
+
+const PlacementContext = createContext({ inline: false, focused: false });
+export const DraftPlacement = PlacementContext.Provider;
 
 interface DraftStatusProps {
   status: PersistStatus;
@@ -66,6 +72,10 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const info = useSaveInfo(status);
+  const { inline, focused } = useContext(PlacementContext);
+  const sessions = useSessions();
+  const clearLabel = focused && sessions ? `Clear this ${sessions.label}` : "Clear saved draft";
+  const Placement = inline ? Fragment : InNavbar;
 
   useEffect(() => {
     if (!confirmingClear) return;
@@ -104,9 +114,9 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
   const liveRole = info.kind === "error" ? "alert" : "status";
 
   return (
-    <InNavbar>
-      {/* Below lg: one button, everything else in a small menu. */}
-      <div className="lg:hidden">
+    <Placement>
+      {/* In a title bar, and below lg: one button, with everything named in a small menu. */}
+      <div className={inline ? undefined : "lg:hidden"}>
         <DropdownMenu
           onOpenChange={(open) => {
             if (!open) {
@@ -141,9 +151,10 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem
+              hidden={focused}
+              className={cn("min-h-11", focused && "hidden")}
               disabled={disabled}
               variant={confirmingReset ? "destructive" : "default"}
-              className="min-h-11"
               onSelect={(event) => {
                 if (confirmReset && !confirmingReset) event.preventDefault(); // keep the menu open for the second tap
                 handleResetClick();
@@ -160,14 +171,14 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 handleClearClick();
               }}
             >
-              <Trash2 /> {confirmingClear ? "Tap again to clear draft" : "Clear saved draft"}
+              <Trash2 /> {confirmingClear ? "Tap again to clear" : clearLabel}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       {/* lg and up: compact icon controls. */}
-      <div className="hidden items-center gap-0.5 lg:flex">
+      <div className={cn("hidden items-center gap-0.5", !inline && "lg:flex")}>
         <Tooltip>
           <TooltipTrigger asChild>
             <span
@@ -182,7 +193,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
           <TooltipContent side="bottom">{info.text}</TooltipContent>
         </Tooltip>
 
-        {confirmingReset ? (
+        {focused ? null : confirmingReset ? (
           <Button
             type="button"
             variant="destructive"
@@ -222,7 +233,7 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
             onClick={handleClearClick}
           >
             <Trash2 />
-            Confirm clear draft
+            Confirm clear
           </Button>
         ) : (
           <Tooltip>
@@ -233,15 +244,15 @@ export function DraftStatus({ status, onReset, onClear, disabled, confirmReset =
                 size="icon"
                 disabled={disabled}
                 onClick={handleClearClick}
-                aria-label="Clear saved draft"
+                aria-label={clearLabel}
               >
                 <Trash2 />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Clear saved draft</TooltipContent>
+            <TooltipContent side="bottom">{clearLabel}</TooltipContent>
           </Tooltip>
         )}
       </div>
-    </InNavbar>
+    </Placement>
   );
 }

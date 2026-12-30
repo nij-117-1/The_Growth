@@ -19,7 +19,7 @@ export function SideField({ control, disabled }: { control: Control<PersonaFormV
           <label
             key={option.value}
             className={cn(
-              "flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-2 text-center has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+              "flex min-h-14 [@media(max-height:760px)]:min-h-11 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-2 text-center has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
               value === option.value ? "border-primary bg-primary/10" : "hover:bg-muted",
               disabled && "cursor-not-allowed opacity-50"
             )}
@@ -34,7 +34,7 @@ export function SideField({ control, disabled }: { control: Control<PersonaFormV
               className="sr-only"
             />
             <span className="text-sm font-medium">{option.label}</span>
-            <span className="text-xs text-muted-foreground">{option.hint}</span>
+            <span className="text-xs text-muted-foreground [@media(max-height:760px)]:sr-only">{option.hint}</span>
           </label>
         ))}
       </div>

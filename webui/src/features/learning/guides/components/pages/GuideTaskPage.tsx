@@ -58,6 +58,7 @@ export function GuideTaskPage() {
   return (
     <ExplainerPageShell
       title="Task Guide"
+      hideHeading
       description="Tell a mentor what you have already done and what you are aiming for. Get feedback and the next tasks that stretch you, then add them to My Tasks."
       headerAction={
         <DraftStatus

@@ -71,6 +71,13 @@ Examples: Resource suggestor, Vision, Ingredients, Visual feedback.
 - Use `ExplainerPageShell`, which already does this.
 - The result column shows an example while empty.
 
+Variant, `ExplainerPageShell layout="workspace"`: for a Run page where the result is a long activity, such as a chat. So far only Debate uses it (adopted design below). It is an option, not the default.
+
+- The page fills the space under the navbar. A title bar holds the session switcher and draft actions, and the description sits behind an info button.
+- Before a result, the form is one centred column.
+- With sessions, a result replaces the form, and "New <label>" in the title bar starts again.
+- Wrap the page in `ToolSessions` without `picker`, so it opens on the last used session.
+
 ##### Stage: do one focused activity
 
 Examples: drills, timers, games, Idea Gym, Mixer, Pause.
@@ -141,6 +148,17 @@ Minimum checks:
 - phone: no sideways scrolling, touch targets of at least 44px.
 
 Status for each page: `Pass`, `Partial`, or `Not checked`, with the file evidence.
+
+#### 3.2.1 Adopted designs
+
+Debate (`/communicate/debate`), 2026-12-30. It differs from the rules above on purpose:
+
+- The description is behind an info button, not on a line below the title.
+- It uses the workspace variant of Run: no two columns and no example result.
+- The debate has a match header (topic, both sides, whose turn), arguments grouped in rounds, and the input as a footer.
+- The verdict is a scoreboard: winner, both scores with bars, then the reasons.
+
+Checked by screenshot at 1366 and 390 wide, light and dark, with made-up data. The full `screen-fix` review (keyboard, contrast, screen reader) has not been run.
 
 ### 3.3 Test cases (required)
 
@@ -220,7 +238,7 @@ These numbers are a starting point. Change them in `xp.ts` only, with tests.
 
 Layout work (section 3.1), in order:
 
-1. Try `FeaturePage` on Idea Gym and Idea Mixer, and open the only session on Debate. Done on 2026-12-30, waiting for the owner's decision.
+1. Try `FeaturePage` on Idea Gym and Idea Mixer, and open the only session on Debate. Done on 2026-12-30, waiting for the owner's decision. Debate has since moved to the workspace variant (section 3.2.1).
 2. If accepted, turn on `openOnlySession` for the other session pages and update their Playwright specs (about 30 files expect the list).
 3. Move the other Stage pages, then add the Document type and move those pages.
 4. Add an automated width and overflow check to the Playwright tests.
@@ -255,3 +273,4 @@ Layout work (section 3.1), in order:
 - 2026-12-28: added two catalogue categories, Personal and General. Personal (`/personal/<app>`): Feeling Exercises (`feel`, with its sub-pages), Body Basics (`body`), Motivation, Food Diary, Nutrition, Ingredients, Recipes (`recipe-finder`), Notes, Weekly Review (`review`), Activity log (`log`), Trip checklist, Promises, Budget, Money Calculators, Money First Step (`money-first-step`, the old `/money` page; `/money/practice` stays), Decisions, and Brain Check-in. General (`/general/<app>`, was Utilities): Web Search, Diagram, Vision, Charts, Markdown Viewer, Live Transcription, Text to Speech, AI Detector, and RSS (`rss`). Both have their own sidebar layouts. Old addresses redirect permanently in `next.config.ts`, and `MOVED_ADDRESSES` lists them. The By skill board and its app manager no longer offer Personal or General apps (`forSkillBoard`). Boards that already hold one still show it, and the Dashboard lists them. Starter packs no longer offer them. Kept where they were, because they have their own workspace sidebar or depend on a skill: Tasks (`/tasks`, with its reminders, counters and promise land), Path map and Coach (`/path`), Body and recovery (`/path/recovery`), and Practice log (`/organise/practice-log`). The category test, catalogue tests and `tsc` on `src/` pass. Not yet checked in a browser.
 - 2026-12-30: merged the feature layout standard into this document (page types, layout rules, checks, and the width audit). Added `FeaturePage` (Stage type) and tried it on Idea Gym and Idea Mixer. Debate opens its only session. Fixed the Reminders chips and the doubled Challenge Giver message.
 - 2026-12-30: renamed from `APP_DESIGN_STANDARD_FEATURES.md`. Agents stay in `AGENT_DESIGN_STANDARD.md`, which now points here for page design.
+- 2026-12-30: added the workspace variant of the Run page type and recorded Debate as an adopted design (section 3.2.1). Debate got a new match header, rounds and scoreboard verdict, and a fix for the verdict scrolling the headers off screen. Its Playwright spec passed 7 of 7 twice with one worker; with parallel workers one or two cases failed, probably because they share one account (not confirmed).

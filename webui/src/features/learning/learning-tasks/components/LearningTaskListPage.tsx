@@ -49,8 +49,7 @@ export function LearningTaskListPage() {
   );
   if (state.noSubject) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4 p-4 max-md:p-0 md:p-6">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
+      <div className="w-full">
         <p className="text-sm text-muted-foreground">
           Choose a master subject on the{" "}
           <Link href="/learn" className="font-medium underline underline-offset-4">Learn page</Link> first. Your tasks are saved under it.
@@ -93,13 +92,9 @@ export function LearningTaskListPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 max-md:p-0 md:p-6">
-      <div className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Learning Tasks</h1>
-        <p className="text-sm text-muted-foreground">Learn by doing: the practical tasks that move you toward your goal.</p>
-      </div>
+    <div className="w-full space-y-4">
       {state.tasks.length > 0 ? (
-        <div className="space-y-2 rounded-lg border bg-background/95 px-3 py-2 backdrop-blur sm:sticky sm:top-[var(--navbar-height,4rem)] sm:z-20 sm:-mx-1">
+        <div className="space-y-2 rounded-lg border bg-background/95 px-3 py-2 backdrop-blur sm:sticky sm:top-[var(--navbar-height,4rem)] sm:z-20">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium tabular-nums">
               {doneCount} of {state.tasks.length} done
