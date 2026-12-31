@@ -32,8 +32,8 @@ const explainTool: LearningTool = {
   id: "explain",
   title: "Explain",
   shortTitle: "Explain",
-  description: "Explainer, Feynman, Socratic and Conceptual Bridge agents. Each one teaches a topic its own way.",
-  href: "/chat/agents?agent=builtin-explain",
+  description: "Ask the Tutor to explain a topic, plainly or step by step. Socratic and Conceptual Bridge teach their own way.",
+  href: "/chat/agents?agent=builtin-explainer",
   icon: BookOpenText,
   accent: "from-sky-500/15 to-indigo-500/15 text-sky-500",
 };

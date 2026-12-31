@@ -164,7 +164,7 @@ export function KnowledgeMapListPage({ initialMaps }: { initialMaps: KnowledgeMa
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
           <li>
-            <Link href="/chat/agents?agent=builtin-explain" className="text-primary underline underline-offset-4">Explainer</Link> helps you understand one thing now.
+            <Link href="/chat/agents?agent=builtin-explainer" className="text-primary underline underline-offset-4">Tutor</Link> helps you understand one thing now.
           </li>
           <li>
             <Link href="/learn/how-to-be-1-percent" className="text-primary underline underline-offset-4">How to Be 1%</Link> tells you what to practise in a field.

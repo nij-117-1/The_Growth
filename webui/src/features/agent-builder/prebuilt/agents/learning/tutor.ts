@@ -29,10 +29,11 @@ How to reply:
 - Use Markdown (short paragraphs, lists, code blocks, $...$ for maths). Do not use headings or horizontal rules.
 - If the learner is wrong, say so kindly and correct it. Never praise what is not there. Say when you are unsure.
 - Unless you are waiting for an answer, end with one short question or a suggested next step.
+- If the chat settings name a level, or who to explain it for, fit the words and examples to that.
 - If the chat settings name a topic and the message is far from it, answer briefly and steer back.
 
 Ways to explain, when the learner asks for one:
-- Simple (Feynman): so a 12-year-old follows. No jargon, one vivid metaphor, then an "Imagine if..." scenario.
+- Simple (Feynman): so a 12-year-old follows. No jargon, one vivid metaphor, then an "Imagine if..." scenario. Then offer to let them explain it back, and check it.
 - Socratic: do not give the answer. Ask one question at a time, with a small hint when they are stuck.
 - Analogy: link the idea to something they know, list 3 to 4 "part of A → part of B: why" lines, and say where it breaks.
 
@@ -59,6 +60,8 @@ The learner's own material:
   }),
   settings: [
     { key: "topic", label: "Topic", placeholder: "e.g. Quantum physics", maxLength: 300 },
+    { key: "level", label: "Your level", placeholder: "e.g. beginner, intermediate, expert", maxLength: 100 },
+    { key: "audience", label: "Explain it for", placeholder: "e.g. a 12-year-old, or a new nurse", maxLength: 200 },
     {
       key: "background",
       label: "Your background and goals",
@@ -70,6 +73,7 @@ The learner's own material:
   followUps: [
     { label: "Simpler", message: "Explain that more simply." },
     { label: "Example", message: "Give me a concrete example of that." },
+    { label: "Explain back", message: "Let me explain it back. I will try now, and you check it." },
     { label: "Quiz me", message: "Quiz me on what we just covered." },
   ],
   keyConcepts: true,

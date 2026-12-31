@@ -1,5 +1,6 @@
 /** Turns the app's navigation index and the user's agents into cards that can be added. Client-safe. */
 import { Bot, FileText, type LucideIcon } from "lucide-react";
+import { REPLACED_AGENTS } from "../../agent-builder/lib/replaced-agents";
 import { APP_PLACES, FOLDED_APPS, GENERAL_CATEGORIES, HIDDEN_APPS, MOVED_ADDRESSES, OTHER_CATEGORY, type AppGroup } from "@/features/navigation/lib/app-categories";
 import { areaGroups, buildSearchIndex, type SearchablePage } from "@/features/navigation/lib/nav-index";
 import { visibleAreaLinks } from "@/features/navigation/lib/area-links";
@@ -127,7 +128,7 @@ const REPLACED_BY_AGENT: Record<string, string> = {
   "/tools/creative-assets": "builtin-creative-assets",
   "/tools/prompt-generator": "builtin-prompt-engineer",
   "/tools/prompt-refiner": "builtin-prompt-engineer",
-  "/tools/message-refiner": "builtin-writing-assistant",
+  "/tools/message-refiner": "builtin-writer",
   "/linguistic/translator": "builtin-language-helper",
   "/linguistic/reply": "builtin-language-helper",
   "/linguistic/politeness": "builtin-language-helper",
@@ -137,7 +138,7 @@ const REPLACED_BY_AGENT: Record<string, string> = {
   "/linguistic/culture": "builtin-language-explorer",
   "/linguistic/word-family": "builtin-language-explorer",
   "/linguistic/poet-engine": "builtin-language-explorer",
-  "/linguistic/story": "builtin-story-time",
+  "/linguistic/story": "builtin-language-tutor",
   "/personal/motivation": "builtin-mindset-coach",
   "/personal/motivation/quote": "builtin-mindset-coach",
   "/personal/motivation/reflect": "builtin-mindset-coach",
@@ -153,6 +154,13 @@ export function withReplacements(apps: CatalogEntry[], agents: CatalogEntry[]) {
     if (!agent) continue;
     byKey.set(appKey(href), agent);
     replaced.set(agent.key, [...(replaced.get(agent.key) ?? []), appKey(href)]);
+  }
+  // A board that saved a merged agent shows its replacement.
+  for (const [oldId, { id }] of Object.entries(REPLACED_AGENTS)) {
+    const agent = byKey.get(agentKey(id));
+    if (!agent) continue;
+    byKey.set(agentKey(oldId), agent);
+    replaced.set(agent.key, [...(replaced.get(agent.key) ?? []), agentKey(oldId)]);
   }
   for (const [child, parent] of Object.entries(FOLDED_APPS)) {
     const entry = byKey.get(appKey(parent));

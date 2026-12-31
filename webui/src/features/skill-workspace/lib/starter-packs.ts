@@ -21,7 +21,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     name: "Language",
     description: "Daily lessons, words, speaking practice and quizzes.",
     apps: ["/linguistic/today", "/linguistic/words", "/linguistic/everyday", "/linguistic/roleplay", "/linguistic/language-tester"],
-    agents: ["builtin-language-tutor", "builtin-language-helper", "builtin-story-time"],
+    agents: ["builtin-language-tutor", "builtin-language-helper"],
     words: /\b(language|english|spanish|french|german|italian|portuguese|japanese|chinese|mandarin|korean|hindi|arabic|russian|dutch|thai|tamil|bengali|urdu|sanskrit)\b(?!\s+box)/i,
   },
   {
@@ -60,7 +60,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     name: "Communication",
     description: "Speaking clearly, confidence, debate and hard conversations.",
     apps: ["/communicate/clarity-trainer", "/communicate/extempore", "/communicate/confidence-builder", "/communicate/debate", "/communicate/hard-talk"],
-    agents: ["builtin-sparring-partner", "builtin-writing-assistant"],
+    agents: ["builtin-sparring-partner", "builtin-writer"],
     words: /\b(communication|speaking|public speaking|negotiation|debate|leadership|presentation)\b/i,
   },
   {
@@ -68,7 +68,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     name: "Career and interviews",
     description: "Your CV, interview practice and the next step in your work.",
     apps: ["/work/career", "/work/career/cv", "/work/career/choose", "/work/interview", "/work/projects"],
-    agents: ["builtin-interview-coach", "builtin-writing-assistant"],
+    agents: ["builtin-interview-coach", "builtin-writer"],
     words: /\b(career|interview|job|resume|cv|placement)\b/i,
   },
   {

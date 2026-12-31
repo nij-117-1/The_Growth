@@ -9,10 +9,12 @@ import { userAgentDefinitions } from "./definitions";
 import { readChoices } from "./memory-store";
 import { abilitiesFor } from "./memory-text";
 import { enabledPrebuiltIds, prebuiltSettings } from "./prebuilt-store";
+import { isReplaced } from "./replaced-agents";
 
 export async function loadPrebuiltCards(username: string): Promise<PrebuiltCard[]> {
   const [enabled, choices] = await Promise.all([enabledPrebuiltIds(username), readChoices(username)]);
-  return Promise.all((await userAgentDefinitions(username)).map(async (agent) => {
+  const listed = (await userAgentDefinitions(username)).filter((agent) => !isReplaced(agent.id));
+  return Promise.all(listed.map(async (agent) => {
     const own = await prebuiltSettings(username, agent.id);
     // Building the tools does no I/O. Each one is listed with whether it asks first.
     const tools = Object.entries(agent.tools?.({ username }) ?? {}).map(([name, tool]) => ({

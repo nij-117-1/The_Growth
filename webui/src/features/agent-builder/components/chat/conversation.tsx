@@ -36,6 +36,7 @@ import { StartForm, type FormSubmission } from "./start-form";
 import { ChatMessages } from "./chat-messages";
 import { ContextBar } from "./context-bar";
 import { TurnOnButton } from "./turn-on-button";
+import { ReplacedLink } from "./replaced-link";
 
 const ADMIN_POLL_MS = 5000;
 
@@ -68,6 +69,8 @@ interface ConversationProps {
   onPendingSent: () => void;
   /** The user switched this prebuilt agent off: read only, with a button to turn it on. */
   turnedOff?: boolean;
+  /** The agent this one was merged into, when it was. */
+  replacedBy?: { id: string; name: string };
   /** The agent was edited after this conversation started. */
   updatedNote?: boolean;
   /** The canvas was opened, so the page can make room for it. */
@@ -97,6 +100,7 @@ export function Conversation({
   pendingText,
   onPendingSent,
   turnedOff,
+  replacedBy,
   updatedNote,
   onCanvasOpen,
   controlsSlot,
@@ -481,8 +485,8 @@ export function Conversation({
         )}
       {turnedOff ? (
         <div className="flex shrink-0 flex-col items-center gap-2 border-t px-4 py-3 text-center text-sm text-muted-foreground">
-          <p>{agentName} is turned off.</p>
-          <TurnOnButton agentId={agentId} />
+          <p>{replacedBy ? `${agentName} is now part of ${replacedBy.name}.` : `${agentName} is turned off.`}</p>
+          {replacedBy ? <ReplacedLink agent={replacedBy} /> : <TurnOnButton agentId={agentId} />}
         </div>
       ) : mustFill ? null : (
         <ChatInput draftKey={`agent-chat.draft.${threadId}`} onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />

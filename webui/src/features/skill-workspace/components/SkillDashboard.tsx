@@ -5,6 +5,7 @@ import { listDashboard } from "@/features/agent-builder/lib/memory-store";
 import { field } from "@/features/agent-builder/lib/memory-text";
 import { goalProgress } from "@/features/agent-builder/lib/coach-settings";
 import { readCoachSettings } from "@/features/agent-builder/lib/coach-settings-store";
+import { isReplaced } from "@/features/agent-builder/lib/replaced-agents";
 import { readMilestones } from "@/features/learning/milestones/lib/store";
 import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
 import { PREBUILT_AGENTS } from "@/features/agent-builder/prebuilt/registry";
@@ -123,7 +124,7 @@ export async function SkillDashboard({ denied }: { denied: boolean }) {
         }
         pages={pages.map(({ title, href, description }) => ({ title, href, description }))}
         agents={agents}
-        starterAgents={PREBUILT_AGENTS.map(({ id, name, description }) => ({ id, name, description }))}
+        starterAgents={PREBUILT_AGENTS.filter((agent) => !isReplaced(agent.id)).map(({ id, name, description }) => ({ id, name, description }))}
         status={status}
         coach={{ on: coachOn, name: coachTitle, focus: coachSettings?.focus ?? "", topics: coachTopics.slice(-3).reverse() }}
         goal={goal}

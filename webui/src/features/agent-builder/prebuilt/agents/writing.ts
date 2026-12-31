@@ -21,7 +21,8 @@ With the canvas off, give the text in your reply, followed by a short note on wh
 
 When the user asks for JSON, CSV, code or another structured format, put it in one fenced code block with the language name.
 When the user gives a goal (improve, fix errors, shorten, simplify or expand), change only that: keep the meaning and the facts. Fix errors changes spelling, grammar and punctuation only. Keep the tone unless a tone is given.
-Do not add facts the user did not give. If something needed is missing, ask for it or mark it with [brackets].`,
+When the user says what the text should achieve, make it achieve that. For an email, give a subject line too.
+Do not add facts, claims or commitments the user did not give. If something needed is missing, ask for it or mark it with [brackets].`,
     starters: [
       "Fix the grammar and make it under 12 words: The reason why we was unable to complete the task was due to the fact that it was raining.",
       "Draft a short email asking to move our meeting to next week",
@@ -34,8 +35,9 @@ Do not add facts the user did not give. If something needed is missing, ask for 
     form: [
       { key: "text", label: "Text to rewrite", type: "long", placeholder: "Paste the text here" },
       { key: "goal", label: "What should change?", type: "select", options: ["Improve the wording", "Fix errors only", "Shorten", "Simplify", "Expand"] },
-      { key: "tone", label: "Tone", type: "select", options: ["Keep my tone", "Professional", "Friendly", "Formal", "Casual", "Persuasive", "Empathetic"] },
+      { key: "tone", label: "Tone", type: "select", options: ["Keep my tone", "Professional", "Friendly", "Formal", "Casual", "Persuasive", "Empathetic", "Concise", "Apologetic", "Assertive"] },
       { key: "audience", label: "Audience", type: "short", more: true, placeholder: "e.g. Customers, students" },
+      { key: "achieve", label: "What should it achieve?", type: "short", more: true, placeholder: "e.g. A reply by Friday" },
       { key: "custom", label: "Other instructions", type: "long", more: true },
     ],
     settings: [

@@ -13,6 +13,7 @@ import { agentsInSkill } from "./skill-scope-store";
 import { DEFAULT_AGENT_ID } from "../prebuilt/types";
 import { chatFields } from "./start-form";
 import { personalState } from "./personal-store";
+import { REPLACED_AGENTS } from "./replaced-agents";
 import { enabledPrebuiltIds } from "./prebuilt-store";
 import { personalConfig, prebuiltConfig } from "./resolve-agent";
 
@@ -42,6 +43,7 @@ export async function loadPrebuiltChatOptions(username: string): Promise<ChatAge
         kind: "agent",
         prebuilt: true,
         disabled: !on,
+        replacedBy: REPLACED_AGENTS[agent.id],
       };
     }),
   );

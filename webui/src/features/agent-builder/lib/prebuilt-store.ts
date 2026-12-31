@@ -8,6 +8,7 @@
 import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { coachSubjectId } from "../lib/coach-id";
+import { isReplaced } from "./replaced-agents";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
 import { PREBUILT_AGENTS } from "../prebuilt/registry";
 
@@ -32,7 +33,9 @@ function readList(value: unknown): string[] {
 export async function enabledPrebuiltIds(username: string): Promise<Set<string>> {
   const state = await readUserData<Partial<State>>(username, NAMESPACE, {});
   const off = new Set(readList(state.off));
-  return new Set([...ALWAYS_ON_IDS, ...startsOn().filter((id) => !off.has(id)), ...readList(state.enabled)]);
+  const on = [...ALWAYS_ON_IDS, ...startsOn().filter((id) => !off.has(id)), ...readList(state.enabled)];
+  // A replaced agent is never on, whatever was saved before it was merged.
+  return new Set(on.filter((id) => !isReplaced(id)));
 }
 
 export async function setPrebuiltEnabled(username: string, id: string, enabled: boolean): Promise<void> {

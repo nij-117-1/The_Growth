@@ -39,7 +39,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   {
     title: "Explain a topic",
     description: "Break any subject down.",
-    href: "/chat/agents?agent=builtin-explain",
+    href: "/chat/agents?agent=builtin-explainer",
     icon: BookOpenText,
     accent: "border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400",
   },

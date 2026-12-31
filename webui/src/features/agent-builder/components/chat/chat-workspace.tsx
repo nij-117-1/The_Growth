@@ -37,6 +37,7 @@ import { Conversation } from "./conversation";
 import { MemoryDialog } from "./memory-dialog";
 import { NewChat } from "./new-chat";
 import { TurnOnButton } from "./turn-on-button";
+import { ReplacedLink } from "./replaced-link";
 
 /** A saved agent (kind "agent") or a connected A2A agent (kind "a2a"). A2A agents have no memory, tool approvals, or branching. */
 export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memoryEnabled"> & {
@@ -51,6 +52,8 @@ export type ChatAgentOption = Pick<AgentConfig, "id" | "name" | "model" | "memor
   prebuilt?: boolean;
   /** A prebuilt agent the user switched off. Its conversations are read-only. */
   disabled?: boolean;
+  /** Set when it was merged into another agent: only its old chats remain. */
+  replacedBy?: { id: string; name: string };
   /** The user's own agent. */
   personal?: boolean;
   /** Talk-only agent with no tools. Shows a Persona badge. */
@@ -353,6 +356,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               math={activeAgent.math}
               supportsBranching={supportsBranching && !activeAgent.disabled}
               turnedOff={activeAgent.disabled}
+              replacedBy={activeAgent.replacedBy}
               updatedNote={Boolean(activeAgent.updatedAt && activeThread && activeAgent.updatedAt > activeThread.createdAt)}
               onMessageSent={() => refreshThreads(agentId).catch(() => undefined)}
               onBranch={branch}
@@ -387,7 +391,9 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
                   <p className="max-w-sm text-xs text-muted-foreground">
                     Choose a conversation from history or start a fresh one.
                   </p>
-                  {activeAgent.disabled ? (
+                  {activeAgent.replacedBy ? (
+                    <ReplacedLink agent={activeAgent.replacedBy} />
+                  ) : activeAgent.disabled ? (
                     <TurnOnButton agentId={activeAgent.id} />
                   ) : (
                     <Button size="sm" className="max-md:h-11 max-md:px-5 max-md:text-base" onClick={newThread}>

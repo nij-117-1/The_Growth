@@ -5,11 +5,13 @@
  * shown. Administrators also get an "Edit agent" link. The layout is full-bleed:
  * the chat fills the window and the page padding is removed.
  */
+import { redirect } from "next/navigation";
 import { ChatWorkspace, type ChatAgentOption } from "@/features/agent-builder/components/chat/chat-workspace";
 import { listA2AAgents } from "@/features/agent-builder/lib/a2a-agent-store";
 import { listAgents } from "@/features/agent-builder/lib/agent-store";
 import { importPersonas } from "@/features/agent-builder/lib/personal-import";
 import { loadPersonalChatOptions, loadPrebuiltChatOptions } from "@/features/agent-builder/lib/prebuilt-chat-options";
+import { isReplaced, REPLACED_AGENTS } from "@/features/agent-builder/lib/replaced-agents";
 import { chatFields } from "@/features/agent-builder/lib/start-form";
 import { agentsInSkill } from "@/features/agent-builder/lib/skill-scope-store";
 import { importTutorSessions } from "@/features/agent-builder/lib/tutor-import";
@@ -19,7 +21,7 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export const dynamic = "force-dynamic";
 
-export default async function AgentChatPage() {
+export default async function AgentChatPage({ searchParams }: { searchParams: Promise<{ agent?: string }> }) {
   const [agents, remoteAgents, identity] = await Promise.all([listAgents(), listA2AAgents(), validateIdentity()]);
 
   await importTutorSessions(identity.username);
@@ -46,6 +48,12 @@ export default async function AgentChatPage() {
   ];
   // Prebuilt ones turned off here stay listed while they have chats in this skill, so those can be read.
   const options = [...prebuilt, ...others.filter((agent) => inSkill(agent.id))];
+
+  // An old link to a merged agent goes to its replacement, unless there are old chats to read.
+  const asked = (await searchParams).agent ?? "";
+  if (isReplaced(asked) && !options.some((agent) => agent.id === asked)) {
+    redirect(`/chat/agents?agent=${REPLACED_AGENTS[asked].id}`);
+  }
 
   // The authenticated layout pads <main>; cancel that so the chat fills the window.
   return (

@@ -59,14 +59,14 @@ export const HUB_TOOLS: HubToolInfo[] = [
     label: "Quick Explain",
     description: "Ask about any topic and get a structured explanation, tuned to your level.",
     newLabel: "New conversation",
-    newHref: "/chat/agents?agent=builtin-explain",
+    newHref: "/chat/agents?agent=builtin-explainer",
   },
   {
     id: "feynman",
     label: "Feynman (Simple)",
     description: "Simplify a hard concept with metaphors, for a chosen age.",
     newLabel: "New conversation",
-    newHref: "/chat/agents?agent=builtin-feynman",
+    newHref: "/chat/agents?agent=builtin-explainer",
   },
   {
     id: "socratic",

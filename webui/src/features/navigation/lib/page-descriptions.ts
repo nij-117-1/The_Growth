@@ -15,7 +15,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/personal/log": ["Everything you have completed, as a plain overview or as quests.", "activity history done record xp level"],
   "/learn/reader": ["Read PDFs on any device, highlight them and write in the margin.", "pdf book document annotate notes reading paper file"],
   "/chat": ["Chat with the Assistant, a Tutor, your own agents and shared ones. Saved conversations are kept.", "chat agent persona chatbot tutor assistant"],
-  "/chat/agents?agent=builtin-explain": ["AI-powered tools for explaining, simplifying, and mastering any topic.", "explain explainer understand tutorial study"],
+  "/chat/agents?agent=builtin-explainer": ["AI-powered tools for explaining, simplifying, and mastering any topic.", "explain explainer understand tutorial study"],
   "/linguistic/language-profiles": ["Set the native and target language pair used by every language tool.", "linguistic language profile settings"],
   "/utilities": ["Search, diagrams, charts, files, speech, feeds and AI-text checks in one place.", "utilities tools helpers search diagram chart speech feeds"],
   "/general/rss": ["Follow blogs and news sites and read their new posts in one quiet place.", "rss feeds news reading"],

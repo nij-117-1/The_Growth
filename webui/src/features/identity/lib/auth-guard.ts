@@ -73,7 +73,8 @@ async function validateIdentityUncached(): Promise<UserIdentity> {
 export async function requireAccountReady(): Promise<UserIdentity> {
   const identity = await validateIdentity();
   if (!identity.mustChangePassword) return identity;
-  const path = (await headers()).get(PATH_HEADER) ?? "";
+  // The header carries the query string too, so compare the path without it.
+  const path = ((await headers()).get(PATH_HEADER) ?? "").split("?")[0];
   if (path === "/settings/account" || path.startsWith("/settings/account/")) return identity;
   redirect("/settings/account?required=password");
 }

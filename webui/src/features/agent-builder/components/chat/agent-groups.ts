@@ -17,13 +17,16 @@ export interface HeaderAgent {
   /** Talk-only agent: no tools. Shows a Persona badge. */
   persona?: boolean;
   disabled?: boolean;
+  /** Set when it was merged into another agent: only its old chats remain. */
+  replacedBy?: { id: string; name: string };
 }
 
 export const AGENT_GROUPS: ReadonlyArray<{ label: string; has: (agent: HeaderAgent) => boolean }> = [
   { label: "Prebuilt", has: (agent) => Boolean(agent.prebuilt) && !agent.disabled },
   { label: "Your own", has: (agent) => Boolean(agent.personal) && !agent.disabled },
   { label: "Shared", has: (agent) => !agent.prebuilt && !agent.personal && !agent.disabled },
-  { label: "Turned off", has: (agent) => Boolean(agent.disabled) },
+  { label: "Turned off", has: (agent) => Boolean(agent.disabled) && !agent.replacedBy },
+  { label: "Old chats", has: (agent) => Boolean(agent.replacedBy) },
 ];
 
 /** Shown as a search box only when the list is long enough to need one. */
