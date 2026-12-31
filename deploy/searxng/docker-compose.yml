@@ -1,0 +1,41 @@
+# SearXNG for a single VM (Docker Compose). Same settings as the Kubernetes manifests in this folder.
+# Usage: see README.md, section "Deploy with Docker Compose".
+name: searxng
+
+services:
+  searxng:
+    image: docker.io/searxng/searxng:${SEARXNG_IMAGE_TAG:-latest}
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      # Bound to localhost by default. Set SEARXNG_HOST_BIND=0.0.0.0 to expose on all interfaces (see README).
+      - "${SEARXNG_HOST_BIND:-127.0.0.1}:${SEARXNG_PORT:-8888}:8080"
+    environment:
+      - SEARXNG_BASE_URL=${SEARXNG_BASE_URL:-http://127.0.0.1:8888/}
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?Set SEARXNG_SECRET in .env (see README)}
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

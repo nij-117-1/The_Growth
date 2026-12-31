@@ -1,0 +1,24 @@
+# SearXNG settings. Mounted over /etc/searxng/settings.yml.
+# Mirrors deploy/searxng/configmap.yaml. The secret key comes from SEARXNG_SECRET in .env, not from this file.
+use_default_settings: true
+
+general:
+  instance_name: "Growth Search"
+  debug: false
+
+search:
+  safe_search: 1
+  autocomplete: ""
+  # The app calls /search?format=json. SearXNG returns 403 for json unless it is listed here.
+  formats:
+    - html
+    - json
+
+server:
+  # Off: the app is the only client, and every request comes from one IP.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+ui:
+  static_use_hash: true

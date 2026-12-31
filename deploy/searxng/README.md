@@ -16,6 +16,36 @@ This folder is self-contained. It can be deployed by any project in any cluster.
 
 The secret key is not in git. It lives in the `searxng-secret` Secret.
 
+## Deploy with Docker Compose (single VM)
+
+Use this when the app runs on a VM with Docker instead of a cluster. It uses the same image and settings as the Kubernetes files.
+
+Prerequisites: Docker with the Compose plugin, and `openssl`.
+
+```bash
+cd deploy/searxng
+
+# 1. Create .env (git-ignored). The first run generates the secret for you:
+cp -n .env.example .env && sed -i "s/^SEARXNG_SECRET=$/SEARXNG_SECRET=$(openssl rand -hex 32)/" .env && chmod 600 .env
+
+# 2. Start, and check health
+docker compose up -d
+docker compose ps                       # STATUS should show "healthy"
+curl -s http://127.0.0.1:8888/healthz   # 200
+```
+
+Files: `docker-compose.yml`, `settings.yml` (mounted read-only; same as `configmap.yaml`), `.env.example`.
+
+The port is bound to `127.0.0.1:8888` by default, so only this VM can reach it. The app uses `SEARXNG_API_URL=http://127.0.0.1:8888`. To allow other machines, set `SEARXNG_HOST_BIND=0.0.0.0` in `.env` and put a firewall or reverse proxy in front. SearXNG has no login.
+
+Common commands:
+
+```bash
+docker compose logs -f searxng          # logs
+docker compose pull && docker compose up -d   # upgrade (check release notes first)
+docker compose down                     # stop (keeps .env)
+```
+
 ## Deploy to a cluster
 
 Prerequisites: `kubectl` with create rights on a namespace, and `openssl`.
