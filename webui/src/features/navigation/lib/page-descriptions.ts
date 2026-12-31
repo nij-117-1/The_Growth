@@ -60,6 +60,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/think/codes/stego": ["Hide a message inside ordinary text or a picture, then find one that someone else hid.", "steganography hidden message zero width whitespace image conceal reveal code"],
   "/think/codes/signals": ["Sort messages into clean or coded, and see your misses and false alarms.", "code spot detect hidden message triage pattern signal"],
   "/think/maths": ["Learn maths topic by topic, with typed answers and worked steps.", "math arithmetic algebra calculation numbers"],
+  "/think/coach": ["Ask the coach to teach any maths trick, save it, then train, test and track it.", "maths coach trick method concept algebra matrix mental calculation practice test"],
   "/think/focus-session": ["One task for one stretch of time, without distractions.", "focus concentrate procrastination distracted pomodoro phone study"],
   "/personal/decisions": ["Write what you expect from a decision, then compare with what happens.", "decide choice judgement journal"],
 

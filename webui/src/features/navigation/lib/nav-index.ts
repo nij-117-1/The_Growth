@@ -172,6 +172,7 @@ const EXTRA_PAGES: [area: string, title: string, href: string][] = [
   ["Mind Gym", "Signal Desk", "/think/codes/signals"],
   ["Mind Gym", "Steganography Lab", "/think/codes/stego"],
   ["Mind Gym", "Maths track", "/think/maths"],
+  ["Mind Gym", "Maths Coach", "/think/coach"],
   ["Mind Gym", "Focus session", "/think/focus-session"],
   ["Mind Gym", "Decision journal", "/personal/decisions"],
   ["Mind Gym", "My progress", "/gym/progress"],

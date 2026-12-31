@@ -33,6 +33,7 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 const APP_ICONS: Record<string, LucideIcon> = {
   "/think/bias": Scale,
   "/think/maths": Calculator,
+  "/think/coach": GraduationCap,
   "/think/codes": KeyRound,
   "/think/codes/signals": RadioTower,
   "/think/focus-session": Focus,

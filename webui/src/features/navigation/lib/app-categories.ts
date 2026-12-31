@@ -24,7 +24,7 @@ export const APP_CATEGORIES: readonly Category[] = [
     about: "Logic, patterns, focus and judgement",
     apps: {
       "Start here": [["/think", "Think Drills"], "/think/puzzle", "/think/bias"],
-      Learn: ["/think/maths"],
+      Learn: ["/think/maths", ["/think/coach", "Maths Coach"]],
       Practise: [
         "/think/session", "/think/riddle", "/think/codes", "/think/codes/signals", "/think/codes/stego", "/think/observation-trainer",
         "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/guess-game", "/think/focus-session",
