@@ -6,6 +6,8 @@ Apps still get connected (activity log, Finish panel, next step) when the answer
 
 My view: **Strong** = clear overlap. **Good** = tidier, low risk. **Unsure** = could go either way, so think about how you use them.
 
+Tip: once time tracking (S03) has run for a few weeks, it shows which apps you really open. That is a good moment to decide the Good and Unsure groups, and which unused apps to hide.
+
 ## Main pages
 
 | Group | Apps to combine | Becomes | My view | Decision |

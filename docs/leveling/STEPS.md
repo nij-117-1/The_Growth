@@ -3,9 +3,10 @@
 Order comes from dependencies. Paths are under `webui/src/` unless they start with `docs/` or `test_setup/`. Size is relative effort (S, M, L).
 
 ```
-S01 -> S03
-   \-> S02 -> S04 -> S05 -> wave 2 (W01 to W08, parallel) -> S12 -> S13 -> S14
-                      \-> S06 -> S07 -> S08 -> S09 -> S10 -> S11 (before S12)
+S00 -> S01 -> S01A
+       S01 -> S03
+          \-> S02 -> S04 -> S04A -> S04B -> S05 -> wave 2 (W01 to W08, parallel) -> S12 -> S13 -> S14
+                                      \-> S06 -> S06A -> S07 -> S07A -> S08 -> S08A -> S09 -> S10 -> S11 (before S12)
 ```
 
 Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 runs in parallel.
@@ -14,8 +15,21 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 
 ## Wave 0: make the foundation true
 
-### S01 Finished tasks and agent ticks reach the log
+### S00 Backup and a way back
 - Depends on: none. Size: S.
+- Why first: saved data is not in git, and no full backup was found in the app. Later steps change how the log is written and read.
+- Owns: new `webui/scripts/backup-data.mjs` and its test.
+- Build:
+  - [ ] Copy the whole data folder to a dated folder outside the project. Follow `DATA_DIR` and the separate location settings in `.env.example`. Leave out `.env` and say so.
+  - [ ] Check the copy: same number of files and same checksums. Refuse to overwrite an older backup.
+  - [ ] Restore into a new empty folder, never over live data.
+  - [ ] Say clearly to stop the app first, because `mastra.db` is a live database. If users are stored in MongoDB, say they are not included.
+- Done when: a test with made-up data backs up, restores and compares equal. The owner has made one real backup before S01 is used on real data.
+- Note: `webui/data` does not exist on the machine where this plan was written. Ask the owner where the real data is.
+- For every later step: one commit per step, after the owner agrees, so each step can be reversed alone.
+
+### S01 Finished tasks and agent ticks reach the log
+- Depends on: S00. Size: S.
 - Why first: the thinnest slice of the whole system. Tick a task, see XP on Today. It is also a bug fix.
 - Owns: `features/tools/tasks/actions.ts`, new `features/tools/tasks/lib/task-log.ts`, `features/tools/daily-schedule/actions.ts`, new `features/tools/daily-schedule/lib/log.ts`, `features/agent-builder/prebuilt/agents/productivity/tasks.ts` and `habits.ts`.
 - Build:
@@ -44,13 +58,17 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Depends on: S01. Size: M.
 - Owns: `features/activity-log/lib/*`, `features/activity-log/types.ts`, its README, `.opencode/skills/activity-log-build/references/requirements.md`.
 - Build:
+  - [ ] The XP table: optional entry fields `difficulty` (1 to 4), `result` (`tried`, `partly`, `good`) and `judge` (`code`, `ai`). If `result` is missing, use `correct` and `total`. If those are missing too, use Normal and Good.
+  - [ ] Recording the same key again keeps the better result. Today the last one wins.
+  - [ ] One shared repeat cap for the three game apps.
   - [ ] Repeat cap, `scored: false`, `RULES_V2_FROM`. Time is not an input to `score`.
+  - [ ] An entry can belong to no skill. Today `recordActivity` turns `null` into the active skill (`?? active`), so `null` and "not given" must mean different things. The skill filter must not hand these entries to the first skill as old ones.
   - [ ] Area levels. `lib/ranks.ts` with the rank rules, pure.
   - [ ] Sources `quests` and `trials`. `normalizeLog` keeps the `scored` field.
   - [ ] Set `scored: false` where sleep, food, feelings, body check-ins and budget are recorded.
   - [ ] The Quest system is on when a person has never chosen (D5).
 - Done when:
-  - Tests cover each cap, the start date edge, and a log from before version 2 that keeps its exact total.
+  - Tests cover every cell of the XP table, a better and a worse second try, each cap, the start date edge, and a log from before version 2 that keeps its exact total.
   - The existing six activity tests still pass, or each change to one is explained in the report.
 
 ### S03 Time invested
@@ -69,6 +87,9 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Owns: new `features/system/`, new `webui/scripts/run-tests.mjs`.
 - Build:
   - [ ] `lib/loop.ts`: every training app, its loop stage, its log key prefixes, and its default next step.
+  - [ ] Each app in `loop.ts` is `skill` or `general`. One helper decides the skill for an entry, using the skill's main area.
+  - [ ] `loop.ts` also says which kinds of skill an app suits and whether it is a game. The three games are one group.
+  - [ ] Optional `mainArea` on a skill in `features/master-subject/`, with a suggestion. Old skills work without it: general apps then count for no skill.
   - [ ] `lib/handoffs.ts`: builds the next address with the topic. Start from `topic-suggestions/lib/handoffs.ts`.
   - [ ] `FinishPanel`: XP earned, area, quest progress, one main next step and one quiet one. It also works in Classic, without the game words.
   - [ ] A server helper that turns the entries just recorded into the panel's data, using the real rules.
@@ -77,12 +98,34 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
   - Every training address in `MERGE_MAP.md` has an entry in `loop.ts`, checked by a test.
   - The panel shows 0 XP honestly when a cap was reached, with the reason.
 
-### S05 Prove it: three apps in a row feel like one
+### S04A The judge
 - Depends on: S04. Size: M.
+- Owns: new `features/system/judge/`, `features/practice/clarity-trainer/`.
+- Build:
+  - [ ] One server function: app rules, task, difficulty and answer go in; reasons, rule results, real attempt and one tip come out. Follow "When the AI decides" in `GAME_RULES.md`. Use the `llm-form-structured-output` skill, reasons before verdicts.
+  - [ ] A pure function from rule results to `tried`, `partly` or `good`.
+  - [ ] Show the reasons in the Finish panel, with "Judge again" once.
+  - [ ] Pilot in Say It Straight only.
+- Done when:
+  - Tests with a fake AI cover: a good answer, an empty one, a wrong reply shape, and a failed call that still gives 20 XP.
+  - No XP number exists in the AI's reply format.
+  - The main agent runs a small set of made-up answers (weak, medium, strong, and one that asks for full marks) three times each through the real AI. The order must be right each time and the last one gets no advantage. Results go in the report.
+
+### S04B Learning notes
+- Depends on: S04A. Size: S.
+- Why: the Examiner and the Coach need to know topics and weak spots. The activity log has neither.
+- Owns: new `features/system/notes/`.
+- Build: a store and one server helper that writes the note together with the log entry. Limits and exclusions as in "Learning notes" in `GAME_RULES.md`. A read helper that sums up per skill: practised often, weak, not yet tried.
+- Done when:
+  - Tests cover the limit, a repeated save, deletion, and an excluded app that writes nothing.
+  - A failed note never fails the save or the log entry.
+
+### S05 Prove it: three apps in a row feel like one
+- Depends on: S04B. Size: M.
 - Question: does topic, Finish panel and handoff really make it feel connected?
 - How: connect Key Points, then MCQs, then Spaced Revision on one topic.
 - Owns: `features/learning/key-points`, `features/practice/testing-portal`, `features/learning/memory-questions`, `features/learning/memory-revision`.
-- Done when: you type a topic once in Key Points, test yourself on it, send the mistakes to Review, and all of it is in the log.
+- Done when: you type a topic once in Key Points, test yourself on it, send the mistakes to Review, and all of it is in the log. The learning notes name the topic and what went wrong.
 - Stop here and let the owner try it. If it does not feel right, change the kit before wave 2 copies it everywhere.
 
 ## Wave 1: the game
@@ -91,36 +134,84 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Depends on: S05. Size: L.
 - Owns: new `features/quests/`, `features/today/`.
 - Build:
-  - [ ] Pure picker: Duty from `buildToday`, Growth from `loop.ts`, Proof from measured apps.
-  - [ ] Store `quests`: the day, the three quests, their match rules, whether one was swapped.
+  - [ ] Pure picker: up to 10 suitable tasks, only from the active apps of the skill (`readWorkspaces` in `features/skill-workspace/lib/store.ts`), its tasks and due reviews. An empty board uses `suggestPack`. Duty from `buildToday`, Growth from `loop.ts`, Proof from measured apps. Order of choice as in `GAME_RULES.md`.
+  - [ ] The Coach chooses three from that list and words the reason. The code checks that each choice is on the list. Without AI, the first of each type is used.
+  - [ ] Until S07 exists, "what the next trial still needs" is skipped. S07 adds it.
+  - [ ] Store `quests`: the skill, the day, the three quests, their match rules, whether one was swapped.
   - [ ] Completion from the log. The `quest:daily:<day>` entry.
+  - [ ] Coming back after 7 or more days: one light quest and where you stopped.
   - [ ] Swap one. The light version on low-energy or pain days.
 - Done when:
+  - An app that is switched off never appears in a new plan.
+  - A reply naming an app that is not on the list is refused and the code picks instead.
+  - Two skills have two different plans. Switching back shows the first one unchanged.
   - Reloading does not change today's quests. Doing the work in the app completes the quest without a click.
   - One failed data source gives fewer quests, not an error page.
 
-### S07 Trials
+### S06A Skill Guide and active apps
 - Depends on: S06. Size: M.
+- Already there, build on it: `STARTER_PACKS` and `suggestPack`, the board of apps per skill, and the app manager (`skill-workspace/manager.ts`), which suggests apps by number so it cannot invent one.
+- Missing today: nothing suggests which skill to add.
+- Owns: `features/skill-workspace/`, `features/skills-page/`, new `features/skills-page/guide/`, `features/master-subject/components/`.
+- Build:
+  - [ ] The five parts of the Skill Guide in `GAME_RULES.md`. Reuse the app manager's safety check and candidate numbers.
+  - [ ] Starter packs: at least one Practise and one Prove app each, checked by a test against `loop.ts`. Today Physical has one app, and Communication has no test app.
+  - [ ] The weekly offer to add or remove one app.
+  - [ ] The starting check link appears once S07A is done.
+- Done when:
+  - Leaving the guide half way saves nothing. Adding a skill by hand still works without AI.
+  - Tests with a fake AI cover: no good suggestion, a skill the person already has, and a reply in the wrong shape.
+  - After the last part, today's plan uses only the chosen apps.
+
+### S07 Trials
+- Depends on: S06A, S04B. Size: L.
 - Owns: `features/gym/edge/`, new `features/trials/`, `features/learning/milestones/`, `features/path/scores/`.
 - Build:
-  - [ ] An optional skill on an Edge line. Old lines keep working.
-  - [ ] Trial rules for both kinds. The trial opens only at the right level.
+  - [ ] The Examiner: one server call that reads the skill, the learning notes and earlier trials, and returns three tasks, each with its type and a one-line reason. Reasons come before tasks in the reply.
+  - [ ] A check on the tasks before they are shown: three types present, none repeated from an earlier trial, nothing that breaks the person's limits. One retry, then a clear error. The trial does not start.
+  - [ ] Reuse the bars, the clock and the checks of The Edge, and the judge from S04A. The Edge itself keeps working as practice, and gets the learning notes too: today it knows only the skill name and the last five tasks.
+  - [ ] Trial rules for both kinds. The trial opens only when level, variety and good results are all there. A checklist shows what is missing. Feed that into the quest picker.
   - [ ] The `trial:<skillId>:<rank>` entry, once.
 - Done when:
   - A trial cannot be started by calling the action early.
+  - A made-up log with only games, or only one app, reaches the level but does not open the trial.
+  - Tests with a fake AI: with history, the weak spot appears in part 2; without history, the trial still works.
+  - The judge's request contains no history and no rank. The bar for a rank is the same whatever the history.
+  - A note that says "make it easy" does not change the bar.
   - When the AI call fails, the answer is kept and judging can be repeated.
 
+### S07A Starting check and growth check
+- Depends on: S07, S04A. Size: M.
+- Owns: new `features/trials/growth/`, `features/trials/`.
+- Build:
+  - [ ] Starting check: up to rank B, no XP, can be skipped, once per skill.
+  - [ ] Growth check: store `growth-checks` with task, answer, difficulty, rules and result. The blind comparison. A suggestion after about 30 days.
+  - [ ] First and latest side by side, for S08 to show.
+- Done when:
+  - Placing at C gives the rank, 0 XP, and opens trial B at its normal level.
+  - The comparison request holds no dates and no hint of which answer is newer. The order is random.
+  - "No clear difference" is shown as it is.
+
 ### S08 Skill record
-- Depends on: S07. Size: L. Covers G02.
+- Depends on: S07A. Size: L. Covers G02.
 - Owns: new `app/(authenticated)/skills/[id]/`, `features/skills-page/`, `features/practice/practice-log/components/`.
 - Build:
   - [ ] Header: skill, rank, level, time invested, the next trial.
-  - [ ] Tabs: Overview, Trials, Milestones, Scores, Practice, Skill tree.
+  - [ ] Tabs: Overview, Growth (first and latest check), Trials, Milestones, Scores, Practice, Skill tree.
   - [ ] `/skills` shows all skills as cards with rank and time. Its empty state is "Choose a skill".
 - Done when: if G02 is approved, each of the four old pages is fully usable from here; if not, the record shows a summary and links to them. In both cases, and another user's skill id gives "not found".
 
+### S08A Profile
+- Depends on: S08, S03. Size: M.
+- Owns: new `features/profile/`, a new page under `app/(authenticated)/`, `features/identity/components/UserMenu.tsx`, `features/master-subject/`.
+- Build:
+  - [ ] The page described under "Your profile" in `HOW_IT_WORKS.md`. Numbers are read, never stored.
+  - [ ] "About you": optional, can be emptied, added to the AI background next to the skill's own details.
+  - [ ] Archive a skill and bring it back. An archived skill cannot be active and keeps its log, rank and saved work.
+- Done when: the numbers equal those on Today and the skill record, and archiving then restoring a skill loses nothing.
+
 ### S09 Today
-- Depends on: S08. Size: M. Covers G01.
+- Depends on: S08A. Size: M. Covers G01.
 - Owns: `features/dashboard/`, `app/(authenticated)/dashboard/`, `features/activity-log/components/StatusWindow.tsx`.
 - Build:
   - [ ] First screen: status window (skill, rank, level, time today), three quests, one main button.
@@ -143,12 +234,13 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 ### S11A Coach as the voice of the system
 - Depends on: S07, S09. Size: M.
 - Owns: `features/agent-builder/prebuilt/agents/skill-coach.ts`.
-- Build: read-only tools for rank, today's quests, time and the next trial. The coach links to the right app. It never gives XP, passes a trial or ticks a quest itself.
+- Build: read-only tools for rank, today's quests, time, the next trial and the learning notes. It says when a trial looks within reach and why, and helps prepare without showing trial tasks. The coach links to the right app. It never gives XP, passes a trial or ticks a quest itself.
+- Also build: ending an exercise with Sparring Partner, Interview Coach, Quiz Master or Language Tutor sends it to the judge from S04A, once per chat and day. Also owns those four agent files.
 - Done when: the coach names the same three quests Today shows.
 
 ## Wave 2: connect and merge (parallel)
 
-Each agent takes one card. For every app in it: record finished work through a server action, show the Finish panel, add the next step, accept `?topic=`, and build the merged tabs for approved groups. Shared files go through the integrator.
+Each agent takes one card. For every app in it: record finished work through a server action, with difficulty and result and a learning note (use the judge from S04A where `GAME_RULES.md` says AI), show the Finish panel, add the next step, accept `?topic=`, and build the merged tabs for approved groups. Shared files go through the integrator.
 
 Many of these apps already finish in a server action, so the hook goes there. Where the finish happens only in the browser (MCQs, Theoretical, Case File, Language test, Reader), add a small action that checks its input and uses a fixed label.
 

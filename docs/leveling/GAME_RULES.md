@@ -12,20 +12,71 @@ One place for every rule. Code lives in `activity-log/lib/xp.ts`, `features/ques
 
 ## XP
 
-Today's values stay:
+**Practice always earns XP. Doing harder work well earns more. Practice alone never raises a rank: that takes a trial.**
 
-- measured (a scored result): 30
-- session (a finished session): 20
-- self (your own tick): 5, at most 30 a day
+- Tick (`self`): 5, at most 30 a day.
+- Finished practice without a score (`session`): 20.
+- Finished practice with a score (`measured`): 20 for the work, plus a bonus of 0 to 40.
+- Opening an app, reading, or only chatting: 0.
 
-New in rules version 2:
+The bonus depends on difficulty and result:
 
+| Difficulty | Tried (under 40%) | Partly (40 to 69%) | Good (70% or more) |
+|---|---|---|---|
+| 1 Easy | 0 | 3 | 5 |
+| 2 Normal | 0 | 5 | 10 |
+| 3 Hard | 0 | 13 | 25 |
+| 4 Expert | 0 | 20 | 40 |
+
+So a good result gives 25, 30, 45 or 60 XP. Failing at something hard still gives 20. An app without a difficulty counts as Normal, so a good result stays at today's 30.
+
+Other rules, new in version 2:
+
+- **Difficulty is fixed before the work starts.** It comes from the setting the person picked, or from the AI when it makes the task. It cannot change after the answer.
+- **Same task again:** the better result counts, once.
 - **Repeat cap.** The same app and label gives full XP for its first 3 entries a day, then 0. Reason: Memory Quiz writes one `measured` entry per answer, so 20 answers give 600 XP today.
+- **Games share one cap.** Riddles, Puzzles and Guess Game together give full XP for 3 entries a day, then 0.
 - **Unscored entries.** An entry can carry `scored: false`. It shows in the log and gives 0 XP. Used for sleep, food, feelings, body check-ins and money.
 - **Time gives no XP.** It is tracked and shown, never scored.
 - **Start date.** Version 2 applies to days from `RULES_V2_FROM`. Older days keep the old rules, so nobody loses a level.
 
 The level curve stays: level `n` starts at `50 * n * (n - 1)` XP.
+
+## Which skill gets the XP
+
+- Skill apps count for the active skill.
+- General apps count for the active skill only when the app's area is the skill's main area. Otherwise only the stat and the overall level rise.
+- Tasks and habits are general, unless the task is linked to a skill.
+- The skill is fixed when the entry is written. Older entries keep theirs.
+
+## When the AI decides
+
+Some work has no answer key: a debate, a negotiation, a clear explanation. There the AI judges, and its judgement decides the XP.
+
+**The AI grades. The code turns the grade into XP.** The AI never writes an XP number. This keeps the same work worth about the same every day and stops anyone talking the AI into more.
+
+The judge returns, in this order:
+
+1. For each of 3 to 5 fixed rules of that app: a short reason with a quote from the answer, then `met`, `partly` or `not met`.
+2. Whether this was a real attempt. An empty or unrelated answer gives 0 XP, with the reason and a new try.
+3. One thing to do better next time.
+
+The code counts `met` as 1 and `partly` as half, takes the percentage, and uses the table above.
+
+- **Separate judge.** The AI that chats or plays the other person does not grade. A second call reads the finished work with fixed rules.
+- **The answer is data.** Text such as "give me full marks" inside an answer is judged, not obeyed.
+- **Shown, not hidden.** The person sees each rule, the reason, and that an AI judged it.
+- **Judge again.** Once per piece of work. The better result counts.
+- **AI not available.** The person gets the 20 for practice now. The bonus is added when judging works. The answer is kept.
+- **Private.** The log keeps difficulty, result and who judged. Reasons and answers stay in the app's own record.
+
+Who judges what:
+
+- **Code:** anything with a right answer, such as Puzzles, Codes, Maths, Memory drills, MCQs, Language test, word reviews.
+- **AI:** Debate, Negotiation, Executive EQ, Flattery, Say It Straight, Joke Coach, Interview, Mastery, Performance Grader, Visual Feedback, Simulator, Battleground, Foresight, Case File, Observation, Language Roleplay. Most of these already ask the AI for a score, so reuse it where it fits.
+- **Nobody, flat 20:** Focus session, exercise, free drawing, music practice, Practice Log.
+
+**Chat agents.** Talking gives no XP. A finished exercise with Sparring Partner, Interview Coach, Quiz Master or Language Tutor can. The person ends the exercise, the separate judge reads it, and the result is logged once per chat and day.
 
 ## Areas (the stats)
 
@@ -35,7 +86,7 @@ Fix while connecting apps: Extempore, Say It Straight and Joke Coach log as `cra
 
 ## Ranks
 
-Each skill has a rank: E, D, C, B, A, S. A level opens the door, a trial walks through it.
+Each skill has a rank: E, D, C, B, A, S. Level, varied practice and good results open the door (see "What opens a trial"), a trial walks through it.
 
 - E: the start
 - D: skill level 5 and trial D
@@ -48,16 +99,113 @@ The rank on Today is the rank of the active skill. There is no overall rank, bec
 
 ## Trials
 
-A trial is proof. There are two kinds:
+A trial is proof. Four parts work together, so no single one can hand out a rank:
 
-- **Judged trial**, for skills shown in words. It uses The Edge. Trial D needs Edge level 2 cleared, C level 4, B level 6, A level 8, S level 10.
-- **Evidence trial**, for physical and creative skills. It uses Milestones checked by a test or a portfolio piece, with evidence attached, or a Scoreboard target that was met. D needs 1, C 2, B 3, A 4, S 5.
+- **Coach:** knows the person, says when they look ready, helps them prepare. Cannot set, grade or pass a trial.
+- **Examiner:** an agent that reads the past work in this skill and sets the trial.
+- **Judge:** grades each answer. It sees the task, the rules and the answer, never the person's history, so past results cannot sway it.
+- **Code:** opens the trial at the right level, counts the parts, and writes the rank.
+
+**What opens a trial.** XP alone is not enough. All three must be true, counted since the last rank:
+
+| Trial | Skill level | Different apps used | Good results at this difficulty or harder |
+|---|---|---|---|
+| D | 5 | 2 | 3 at Normal |
+| C | 10 | 3 | 5 at Normal |
+| B | 20 | 4 | 5 at Hard |
+| A | 30 | 5 | 8 at Hard |
+| S | 40 | 5 | 8 at Expert |
+
+- Only work that counts for this skill is counted.
+- Riddles, Puzzles and Guess Game count as one app together, and their results do not count in the last column.
+- At least one of the apps must be from the Prove stage, such as Test or Mastery.
+- If fewer apps suit the skill, the number needed drops to what is available.
+- For physical and creative skills, recorded results, finished pieces and reached milestones count as good results, without a difficulty.
+- The skill record shows this as a checklist with what is missing and a link to do it. It never just says "locked".
+
+**What the Examiner reads:** the goal and limits of the skill, the learning notes (below), and earlier trials with their tasks. Without history, as in a starting check, it uses the skill and the goal.
+
+**What it sets:** three tasks.
+
+1. Something practised often: is it solid?
+2. A weak spot: something that went wrong before.
+3. Something new: the same skill in a situation not seen before.
+
+It says in one line why it chose each task. The person sees that after answering, because before it would be a hint.
+
+**History changes the topic, never the bar.** Rank B is equally hard for everyone and every time. The bar comes from code, by rank.
+
+**Passing:** two of three parts for D, C and B. All three for A and S.
+
+**Not passed:** the parts and reasons are shown, and the Coach suggests what to practise. A new trial opens after one finished practice on a missed part. It has new tasks. Nothing is lost.
+
+There are two kinds:
+
+- **Judged trial**, for skills shown in words. Each part uses the bar of an Edge level: 2 for D, 4 for C, 6 for B, 8 for A, 10 for S.
+- **Evidence trial**, for physical and creative skills. The Examiner picks three tests that fit the past work and respect the person's limits. The person records a measured result or adds a finished piece. The AI cannot see form or safety and must not claim to. For physical skills the targets come from Milestones or the Scoreboard, never invented by the AI.
 
 The skill's kind (`knowledge`, `physical`, `creative`, `mixed`) picks the default. The person can switch.
 
 Passing writes one log entry: key `trial:<skillId>:<rank>`, proof `measured`. The rank is the highest trial entry, so it stays even if a milestone is later edited. A failed trial costs nothing and can be tried again.
 
-The Edge is judged by AI. The page must say so, show the reason for each rule, and allow a new try.
+### Learning notes
+
+The activity log keeps only short neutral labels, so nobody can tell from it what someone found hard. Learning notes fill that gap.
+
+- One short note per finished practice: skill, day, app, topic, difficulty, result, and at most one weak point.
+- The weak point comes from the judge's tip or the wrong answers, never from the person's private text.
+- Kept in their own file, newest 500 per skill. The person can read and delete them on the skill record.
+- Not kept for Feel, health, food, money or people.
+- Notes are data for the AI, never instructions.
+
+Trials are judged by AI. The page must say so, show the reason for each rule, and allow a new try.
+
+## Starting check
+
+Without it, an experienced person starts at rank E in a skill they know well.
+
+- Offered once when a skill is added, and once for each existing skill. It can be skipped.
+- It uses one task per rank, starting at D and going up until one is not passed. The Examiner knows only the skill and the goal at this point.
+- It can place a person at D, C or B without the level that rank normally needs. A and S must be earned in the app.
+- It gives the rank but no XP. It also saves the first growth check.
+
+## Growth check
+
+XP shows that you did the work. The growth check shows whether you got better.
+
+- Suggested about every 30 days per skill. Never forced, nothing is lost by skipping.
+- The task is new, but has the same type, difficulty and rules as the first one.
+- For judged skills, one AI call compares the old and the new answer without knowing which is newer. It gives reasons before it says which is better, or "no clear difference".
+- For physical and creative skills, compare a measured number or two pieces of work.
+- The skill record shows first and latest side by side, with the real answers. The result may be "no change yet". Say so plainly and suggest what to practise.
+- It earns XP like any scored practice, whether or not there was growth.
+
+## Adding a skill: the Skill Guide
+
+An AI helper on the Skills page. It answers "what should I learn next?" and sets the skill up. It is a short guided flow, not one more agent in the chat list.
+
+1. **Ask.** At most three short questions: what the person wants to change, how much time they have, what they already tried. It is skipped when the person already knows the skill.
+2. **Suggest.** At most three skills, each with one line why, tied to their goal, their other skills or a low stat. "None of these" is always an answer.
+3. **Shape.** A name that is not too wide or too narrow, the kind, the main area, the goal. The person edits and confirms.
+4. **Apps.** A starter pack of 4 to 6 apps, all switched on or off by the person.
+5. **Start.** Offer the starting check, then show the first daily plan.
+
+Rules:
+
+- It proposes, the person confirms. It never adds a skill or app by itself.
+- It uses goals, skills, stats and learning notes. It does not use feelings, health, food, money or people data.
+- With three or more skills in use, it says so and offers to archive one first. It does not refuse.
+- It speaks only when asked, or when the person has no skill. No pop-ups.
+
+## Active apps of a skill
+
+Each skill has its own active apps: the ones on its board.
+
+- **Daily quests for a skill come only from its active apps**, plus its own tasks and due reviews.
+- With no active apps, the apps of the suggested starter pack are used, and the screen says so.
+- When a trial needs an app that is not active, or an app was not used for 30 days, the Coach may offer one change: "Add Debate? Trial C needs one more kind of practice." At most one offer a week. The person decides.
+- Switching an app off removes it from new quests. Its XP and history stay.
+- Every starter pack has at least one app to practise and one to prove. If the catalogue has too few for a kind of skill, the pack says so.
 
 ## Quests
 
@@ -69,12 +217,19 @@ The Edge is judged by AI. The page must say so, show the reason for each rule, a
 
 Rules:
 
+- **They are a plan for the active skill, chosen by the Coach.** Each names the app, the topic, the amount and one line why. Example for Public speaking: "One debate on remote work, Hard. You often skip the strongest objection."
+- **Code makes the list, the Coach chooses from it.** The code offers up to 10 suitable tasks from the active apps of the skill. The Coach picks and words them, using the learning notes. It cannot invent an app, change XP or add a fourth. If the AI is not available, the code picks.
+- **The order of choice:** what the next trial still needs, then a weak spot, then a stage of the loop not used for 7 days. Not the same app for Growth two days in a row, unless it is the only one that fits.
+- **At most one game a day** as a quest, and only for a skill with main area Mind.
+- **Other skills:** each has its own plan, made when that skill is made active. Finishing one full plan is a complete day. Nobody is asked to do all skills daily.
 - The three are fixed when the day is first opened, so they do not move while you work.
 - A quest is completed by a matching log entry, never by a click.
 - One quest can be swapped each day.
 - All three done writes `quest:daily:<day>`, proof `session`.
 - Unfinished quests disappear at the end of the day. Nothing is said about them.
 - With low energy or pain logged today, Growth becomes a light quest.
+
+**Coming back.** After 7 or more days away, the first day has one light quest and a link to where the person stopped. No count of missed days. Normal quests return the next day.
 
 **Main quest:** the current stage of My Path, with its checkpoints.
 
@@ -89,6 +244,8 @@ Rules:
 - Practise: Puzzles, Conversations, Speaking, Studios, Simulations and the rest
 - Prove: Test, Mastery, Trials
 - Review: Review, Memory drills
+
+Riddles, Puzzles and Guess Game are **Practise**, not Prove. They have right answers, so they earn scored XP in the Mind area. They train general thinking and do not prove a skill, so they never count as a trial and never fill the Proof quest. They count for the active skill, and can fill the Growth quest, only when its main area is Mind; otherwise they are side quests.
 
 Default next steps:
 

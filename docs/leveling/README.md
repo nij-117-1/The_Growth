@@ -6,7 +6,7 @@ Status: draft plan, 2026-12-31. Nothing in this folder is built yet. The app is 
 
 1. `README.md` (this file): the vision, what is wrong today, the decisions.
 2. `MERGE_DECISIONS.md`: the apps that could be combined, for you to approve. `MERGE_MAP.md` has the details for agents.
-3. `GAME_RULES.md`: XP, ranks, quests, trials, time.
+3. `HOW_IT_WORKS.md`: the whole system in plain words, for the owner. `GAME_RULES.md`: XP, ranks, quests, trials, time.
 4. `STEPS.md`: the work, as step cards a subagent can pick up.
 5. `AGENT_BRIEF.md`: the rules every subagent follows, and the prompt to launch one.
 6. `PROGRESS.md`: what is done. Reports go in `reports/`.
@@ -68,8 +68,17 @@ Chat and agents stay in the top bar as the helper you can call from anywhere.
 - D6. **Sleep, food, feelings and money are logged but give no XP.** `DESIGN_STANDARD.md` section 5.2 already says not to score money, health data or personal notes, but the code gives some of them XP today. Exercise and boxing do give XP.
 - D7. **Single user (owner, 2026-12-31).** Storage stays as JSON files. The existing sign-in and per-user checks stay as they are.
 - D8. **Subagents do not run the app (owner, 2026-12-31).** They read, edit and report. The main agent runs the type check and unit tests. The owner looks at the screens.
+- D9. **Levels must mean something (owner, 2026-12-31).** Harder work done well earns more. Ranks need trials. A starting check places you fairly, and a growth check shows whether you improved.
+- D10. **The AI may decide XP in some apps (owner's idea, 2026-12-31).** My limit on it: the AI grades the work and the code turns the grade into 20 to 60 XP. Practice always earns at least 20.
+- D12. **XP goes to the right skill.** Today every activity counts for the active skill, even an unrelated one. See "Which skill gets the XP" in `HOW_IT_WORKS.md`.
+- D13. **An Examiner agent sets the trials from past work (owner's idea, 2026-12-31).** Three roles stay apart: the Coach prepares, the Examiner sets, the Judge grades. The code gives the rank.
+- D14. **No farming, and a daily plan per skill (owner's idea, 2026-12-31).** A trial needs level, variety and good results. The Coach picks three quests a day for the active skill from a list the code makes.
+- D15. **A Skill Guide helps choose and set up a skill, and daily quests use only the active apps of that skill (owner's idea, 2026-12-31).** It builds on the starter packs and app manager that exist.
+- D11. **Backup first.** S00 comes before any change to how data is written.
 
 ## Still open
+
+- Rank speed: S needs 78,000 XP in a skill, about 780 days at 100 XP a day. D needs about 10 days. Kept until you choose otherwise.
 
 - Which merges you approve, in `MERGE_DECISIONS.md`. S01 to S07 do not need this.
 - D6: exercise gives XP; sleep, food, feelings and money do not. This is my assumption until you say otherwise.

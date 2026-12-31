@@ -23,6 +23,7 @@ Load a skill only when needed: `nextjs-development` for pages and actions, `scre
 - **Shared files.** In wave 2, do not edit `next.config.ts`, `features/navigation`, `config/`, tool registries, layouts, `globals.css`, `features/system`, `features/activity-log` or `features/common`. Write the exact change you need under "Shared requests".
 - **Data.** Never change the format or place of saved data without a reader for the old one. Never open real user data or `.env` files. Use made-up data.
 - **Trust.** The user comes from `validateIdentity()`. The server decides that work is finished. Labels are fixed text, never what the person wrote.
+- **XP.** No app and no AI reply contains an XP number. Apps record difficulty and result. `lib/xp.ts` does the rest.
 - **Log keys.** One key per real completion, so a retry or reload counts once.
 - **A failed log write never fails the person's own save.**
 - **Merges.** An empty or `no` decision means: do not merge. Connect the apps only. No feature is lost. If you must drop one, stop and ask through your report.
@@ -60,7 +61,8 @@ Do not edit `PROGRESS.md`. The main agent does that after checking your report. 
 - After each report: read the diff, run the type check and the tests yourself, then tick `PROGRESS.md`. A claim without evidence is not a tick.
 - Apply shared requests yourself in one pass, or in S12.
 - Stop after S05 and after S09 so the owner can try the app.
-- Ask the owner before committing.
+- Ask the owner before committing. One commit per step, so each step can be reversed alone.
+- No step runs on real data before the owner has made a backup (S00).
 
 Launch prompt (agent type `general`):
 
