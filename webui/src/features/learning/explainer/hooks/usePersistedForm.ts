@@ -166,7 +166,12 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
           form.reset(values as TForm);
           resultRef.current = (parsed.data.result as TResult | null) ?? null;
           setResultState(resultRef.current);
-          if (hasTyped) persistNow(values as TForm, resultRef.current);
+          // This effect also re-runs when the store changes. Then the values restored above look
+          // "typed", so only save when they really differ from what is stored. Otherwise every mount
+          // writes, and inside ToolSessions that write can keep remounting the page.
+          if (hasTyped && JSON.stringify(values) !== JSON.stringify(parsed.data.form)) {
+            persistNow(values as TForm, resultRef.current);
+          }
         } else {
           const partial = restorePartial(schema, defaultsRef.current, stored);
           const base = partial ?? (hasTyped ? (defaultsRef.current as TForm) : null);
@@ -178,7 +183,8 @@ export function usePersistedForm<TForm extends FieldValues, TResult>({
             resultRef.current = (stored.result as TResult | null) ?? null;
             setResultState(resultRef.current);
           }
-          if (values && hasTyped) persistNow(values, resultRef.current);
+          const storedForm = stored && typeof stored === "object" ? (stored as { form?: unknown }).form : undefined;
+          if (values && hasTyped && JSON.stringify(values) !== JSON.stringify(storedForm)) persistNow(values, resultRef.current);
         }
       } else if (hasTyped) {
         // No draft yet: keep the typed text and save it.
