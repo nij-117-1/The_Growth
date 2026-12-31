@@ -7,6 +7,7 @@ import { setSessionCookie } from '../lib/jwt';
 import { limiters, loginKey } from '../lib/throttle';
 import { recordAudit } from '../lib/audit';
 import { clientIp } from '../lib/client-ip';
+import { ensureBootstrapAdmin } from '../lib/bootstrap-admin';
 
 export type LoginResult =
   | { success: true }
@@ -35,6 +36,8 @@ export async function loginUser(formData: FormData): Promise<LoginResult> {
   if (ipKey) limiters.loginIp.hit(ipKey);
 
   try {
+    // No accounts yet (for example users.json is missing): create the first admin from the environment.
+    await ensureBootstrapAdmin();
     const user = await findUserByUsername(username);
     const valid = await verifyPassword(password, user?.passwordHash ?? (await unknownUserHash()));
 

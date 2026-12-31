@@ -7,6 +7,15 @@ The only way in is a username and password, in development and production alike.
 - **`JWT_SECRET` is required in production.** Without it, or with a placeholder, the server refuses to start (`src/instrumentation.ts`). That gives a clear error instead of a silent sign-out. Generate one with `openssl rand -hex 32`.
 - **`TRUST_PROXY=true` turns on per-IP sign-in and registration limits.** Set it only behind a proxy that overwrites `X-Forwarded-For`. Otherwise a client can send any address and dodge the limit.
 
+## First admin (fresh install)
+If the user store has no accounts (for example `users.json` is missing), the app creates the first admin from environment variables at startup and again at sign-in:
+- `INITIAL_ADMIN_USERNAME`: the username.
+- `INITIAL_ADMIN_PASSWORD`: the first password. It must pass the password rules. It is hashed when the account is created and never stored as plain text.
+- `INITIAL_ADMIN_PASSWORD_HASH_BASE64`: instead of the password, a bcrypt hash, base64-encoded. A bare hash cannot go in `.env`, because the env loader expands its `$` signs.
+- `INITIAL_ADMIN_EMAIL`: optional, defaults to `admin@localhost`.
+
+The account is active, has the admin role, and must change its password at the first sign-in. It is only created when there are no accounts at all, so deleting that admin later does not bring it back. Remove the password variables after the first sign-in. Nothing happens if the variables are not set.
+
 ## Sessions
 - The token lasts 15 minutes. The browser refreshes it every 10 minutes while a tab is open, so an open tab stays signed in.
 - The session ends 7 days after sign-in, however often it was refreshed. Then the user signs in again.
