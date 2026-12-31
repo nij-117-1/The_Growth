@@ -33,6 +33,9 @@ export function usePersistedState<T>({
   const [hydrated, setHydrated] = useState(false);
   // The debounced write still waiting to run, so leaving the page can run it instead of losing it.
   const pendingWrite = useRef<(() => void) | null>(null);
+  // The JSON the store already holds (what was read, or last written). Writing it again would
+  // only bump the stored timestamp, which makes ToolSessions re-read and remount the page.
+  const storedJson = useRef<string | null>(null);
 
   // Restore from localStorage after mount (client-only, no SSR mismatch).
   useEffect(() => {
@@ -40,24 +43,42 @@ export function usePersistedState<T>({
       const raw = storage.getItem(key);
       // Hydration pattern: reading a client store into state after mount.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setValue(JSON.parse(raw) as T);
+      if (raw) {
+        const parsed = JSON.parse(raw) as T;
+        storedJson.current = JSON.stringify(parsed);
+        setValue(parsed);
+      } else {
+        storedJson.current = JSON.stringify(initialValue);
+      }
     } catch (error) {
       console.error(`[usePersistedState] Failed to restore "${key}":`, error);
     } finally {
       setHydrated(true);
     }
+    // initialValue is read once, at hydration.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, storage]);
 
   // Debounced write on every change.
   useEffect(() => {
     if (!hydrated) return;
+    const json = JSON.stringify(value);
+    if (json === storedJson.current) {
+      // Nothing changed since the store was read or last written, so nothing is waiting to be
+      // written either (a change that was undone before the debounce ran is dropped).
+      pendingWrite.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStatus("saved");
+      return;
+    }
     // "saving" is intentional synchronous feedback while the debounce runs.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setStatus("saving");
     const write = () => {
       pendingWrite.current = null;
       try {
-        storage.setItem(key, JSON.stringify(value));
+        storage.setItem(key, json);
+        storedJson.current = json;
         setStatus("saved");
       } catch (error) {
         console.error(`[usePersistedState] Failed to persist "${key}":`, error);

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionScope } from "@/features/sessions/components/tool-sessions";
 import { markUnderstood } from "../lib/understood";
 import {
@@ -26,11 +26,15 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
   const [versions, setVersions] = useState<TutorResponse[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [hydrated, setHydrated] = useState(false);
+  // The JSON the store already holds. Writing it again on mount would only bump the stored
+  // timestamp, which makes ToolSessions re-read and remount the page.
+  const storedJson = useRef<string | null>(null);
 
   // Restore the version list after mount (client-only, no SSR mismatch).
   useEffect(() => {
     try {
       const raw = storage.getItem(storageKey);
+      storedJson.current = raw ?? JSON.stringify([]);
       if (raw) {
         const parsed = TutorResponseListSchema.safeParse(JSON.parse(raw));
         if (parsed.success && parsed.data.length > 0) {
@@ -38,6 +42,7 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setVersions(parsed.data);
           setActiveIndex(parsed.data.length - 1);
+          storedJson.current = JSON.stringify(parsed.data);
         }
       }
     } catch (error) {
@@ -47,11 +52,14 @@ export function useResponseVersions({ storageKey: baseKey }: UseResponseVersions
     }
   }, [storageKey, storage]);
 
-  // Persist on every change once hydrated.
+  // Persist on every change once hydrated, but only when the list really changed.
   useEffect(() => {
     if (!hydrated) return;
+    const json = JSON.stringify(versions);
+    if (json === storedJson.current) return;
     try {
-      storage.setItem(storageKey, JSON.stringify(versions));
+      storage.setItem(storageKey, json);
+      storedJson.current = json;
     } catch (error) {
       console.error(`[useResponseVersions] Failed to persist "${storageKey}":`, error);
     }
