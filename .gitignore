@@ -9,6 +9,8 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+# App route folder named "build" (agent builder), not build output
+!webui/src/app/(authenticated)/agent-builder/setup/build/
 develop-eggs/
 dist/
 downloads/
