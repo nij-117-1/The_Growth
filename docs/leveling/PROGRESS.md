@@ -21,6 +21,7 @@ Marks: [ ] waiting, [~] running, [x] done and checked, [!] partial or blocked. O
 - [ ] S04 The System kit
 - [ ] S04A The judge
 - [ ] S04B Learning notes
+- [ ] S04C Skill mode and General mode
 - [ ] S05 Prove it: three apps in a row (owner tries it)
 
 ## Wave 1

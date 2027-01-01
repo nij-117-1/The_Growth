@@ -24,7 +24,7 @@ The numbers come from a static scan of the 139 catalogue addresses and the code 
 - **Apps are dead ends.** About 66 of 139 have no link to any other app. About 73 are never linked from another app. About 47 are both. Puzzles, Debate, MCQs, Key Points and Course Builder are examples.
 - **Half the work is invisible.** About 60 of 139 never write to the activity log, so they give no XP and no history. Some are plain tools and should stay silent. Many are real training: Puzzles, Riddles, Debate, Case File, MCQs, Challenges, The Edge.
 - **Tasks are not connected.** The log page says that ticking a task adds a line. No code does that. `tools/tasks/actions.ts` never calls `recordActivity`, although `tasks` is a declared source. Tasks and habits completed by the AI agents skip the log too.
-- **Your goal reaches few apps.** The shared goal reader (`readSharedGoal`) is used by the dashboard and the goal page only. The active skill does reach most AI prompts.
+- **Your goal reaches few apps.** The shared goal reader (`readSharedGoal`) is used by the dashboard and the goal page only. The active skill reaches the learning apps and the chat agents, but not most practice apps: Riddles and Debate send no skill to the AI.
 - **Too many homes.** Today (`/dashboard`), My Path (`/path`), Mind Gym (`/gym`) and My Growth (`/growth`) each answer "what should I do now?" in their own way.
 - **Too many menus.** The top level has 16 areas, and there are 12 catalogue categories with different names. Practice, Mind Gym and Think overlap.
 - **No shared ending.** Each app ends with its own result screen. Nothing says "this counted" or "do this next".
@@ -74,6 +74,7 @@ Chat and agents stay in the top bar as the helper you can call from anywhere.
 - D13. **An Examiner agent sets the trials from past work (owner's idea, 2026-12-31).** Three roles stay apart: the Coach prepares, the Examiner sets, the Judge grades. The code gives the rank.
 - D14. **No farming, and a daily plan per skill (owner's idea, 2026-12-31).** A trial needs level, variety and good results. The Coach picks three quests a day for the active skill from a list the code makes.
 - D15. **A Skill Guide helps choose and set up a skill, and daily quests use only the active apps of that skill (owner's idea, 2026-12-31).** It builds on the starter packs and app manager that exist.
+- D16. **Skill mode and General mode in each training app (owner's idea, 2027-01-01).** Opened from a skill, the AI uses the skill for the topic. Opened directly, it does not. A switch shows and changes it.
 - D11. **Backup first.** S00 comes before any change to how data is written.
 
 ## Still open

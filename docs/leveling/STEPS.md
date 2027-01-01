@@ -5,8 +5,8 @@ Order comes from dependencies. Paths are under `webui/src/` unless they start wi
 ```
 S00 -> S01 -> S01A
        S01 -> S03
-          \-> S02 -> S04 -> S04A -> S04B -> S05 -> wave 2 (W01 to W08, parallel) -> S12 -> S13 -> S14
-                                      \-> S06 -> S06A -> S07 -> S07A -> S08 -> S08A -> S09 -> S10 -> S11 (before S12)
+          \-> S02 -> S04 -> S04A -> S04B -> S04C -> S05 -> wave 2 (W01 to W08, parallel) -> S12 -> S13 -> S14
+                                              \-> S06 -> S06A -> S07 -> S07A -> S08 -> S08A -> S09 -> S10 -> S11 (before S12)
 ```
 
 Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 runs in parallel.
@@ -87,7 +87,7 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Owns: new `features/system/`, new `webui/scripts/run-tests.mjs`.
 - Build:
   - [ ] `lib/loop.ts`: every training app, its loop stage, its log key prefixes, and its default next step.
-  - [ ] Each app in `loop.ts` is `skill` or `general`. One helper decides the skill for an entry, using the skill's main area.
+  - [ ] Each app in `loop.ts` says whether it has the mode switch and which mode it starts in. One helper decides the skill for an entry, from the mode or the main area.
   - [ ] `loop.ts` also says which kinds of skill an app suits and whether it is a game. The three games are one group.
   - [ ] Optional `mainArea` on a skill in `features/master-subject/`, with a suggestion. Old skills work without it: general apps then count for no skill.
   - [ ] `lib/handoffs.ts`: builds the next address with the topic. Start from `topic-suggestions/lib/handoffs.ts`.
@@ -120,8 +120,24 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
   - Tests cover the limit, a repeated save, deletion, and an excluded app that writes nothing.
   - A failed note never fails the save or the log entry.
 
-### S05 Prove it: three apps in a row feel like one
+### S04C Skill mode and General mode
 - Depends on: S04B. Size: M.
+- Why: today the learning apps always send the active skill to the AI, and Riddles and Debate never do. The person cannot see or choose it.
+- Owns: new `features/system/mode/`, `features/learning/lib/structured.ts`, `features/practice/riddle/`, `features/practice/debate/`, the app links in `features/skill-workspace/`, the apps section in `features/dashboard/`.
+- Build:
+  - [ ] A server helper: takes the skill id from the request, checks it belongs to the person, returns the skill or null. Pass the result as `masterSubject` to `runStructured`, which already accepts it.
+  - [ ] A short form of `masterSubjectPromptBlock` with name, goal and level only. Keep its quoting, so a skill name stays data.
+  - [ ] The switch, like `ViewToggle` on the dashboard: two links or buttons, works by keyboard, the mode is written in words.
+  - [ ] Links from a skill board add `?skill=`. The Overview gets a General practice section whose links do not.
+  - [ ] Pilot in Riddles and Debate. In Debate, every call of one debate (topic, opponent, turns, judge) keeps the mode it started with. `turn.ts` builds its own messages, so check it by hand.
+  - [ ] The mode and skill are saved with the result.
+- Done when:
+  - Tests: in General mode no request contains the skill's name; in Skill mode the request that sets the topic does; another person's id gives General mode.
+  - The judge's rules are the same in both modes.
+  - Learning apps behave as before until the switch is used.
+
+### S05 Prove it: three apps in a row feel like one
+- Depends on: S04C. Size: M.
 - Question: does topic, Finish panel and handoff really make it feel connected?
 - How: connect Key Points, then MCQs, then Spaced Revision on one topic.
 - Owns: `features/learning/key-points`, `features/practice/testing-portal`, `features/learning/memory-questions`, `features/learning/memory-revision`.
@@ -240,7 +256,7 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 
 ## Wave 2: connect and merge (parallel)
 
-Each agent takes one card. For every app in it: record finished work through a server action, with difficulty and result and a learning note (use the judge from S04A where `GAME_RULES.md` says AI), show the Finish panel, add the next step, accept `?topic=`, and build the merged tabs for approved groups. Shared files go through the integrator.
+Each agent takes one card. For every app in it: record finished work through a server action, with difficulty and result and a learning note (use the judge from S04A where `GAME_RULES.md` says AI), show the Finish panel, add the next step, accept `?topic=`, add the mode switch where `loop.ts` says so, and build the merged tabs for approved groups. Shared files go through the integrator.
 
 Many of these apps already finish in a server action, so the hook goes there. Where the finish happens only in the browser (MCQs, Theoretical, Case File, Language test, Reader), add a small action that checks its input and uses a fixed label.
 

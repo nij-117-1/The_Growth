@@ -45,12 +45,14 @@ The amounts are planned. Today it is 5 for a tick, 20 for a session and 30 for a
 
 [Now] Every finished activity counts for the skill that is active at that moment, even when it has nothing to do with it.
 
-[Planned] Each app is one of two kinds:
+[Planned] Training apps get a switch at the top: **For Python | General**.
 
-- **Skill app:** its content follows your skill or topic, such as MCQs, Key Points, Learn a topic. XP goes to the active skill.
-- **General app:** the same for everyone, such as Riddles, habits, exercise. XP goes to the stat and the overall level. It also counts for the active skill when the app's area is that skill's **main area**.
+- **Skill mode:** the AI uses your skill to choose the topic, and the XP counts for that skill. You get this when you open the app from a skill board or a daily quest.
+- **General mode:** open topics, no skill involved. XP goes to the stat and the overall level. You get this when you open the app from the menu.
+- **Games** (Riddles, Puzzles, Guess Game) can take their theme from your skill, but their XP goes to Mind. They count for a skill only when its main area is Mind.
+- **Apps without a switch,** such as habits or exercise, count for the active skill only when their area is its main area.
 
-Examples: a riddle counts for "Problem solving" (main area Mind), not for "Python". Boxing drills count for "Boxing" (main area Body and safety).
+Examples: a debate in Skill mode counts for "Python". A Python-themed riddle does not. It does count for "Problem solving" (main area Mind).
 
 This is decided when the work is done. Switching skill later moves nothing. Older entries keep the skill they have.
 
@@ -111,7 +113,7 @@ All three come from the apps you switched on for that skill. The Coach looks fir
 - You give a name and a kind: knowledge, physical, creative or mixed.
 - Optional: goal, your level, hours per week, equipment, things to respect such as an injury, and a note.
 - Up to 50 skills, one active at a time. Your first skill becomes active by itself.
-- The AI gets these details as background, so they shape your exercises.
+- The learning apps and chat agents give these details to the AI as background. Most practice apps, such as Riddles and Debate, do not use them yet.
 
 - A new board offers starter packs, and the app manager suggests apps in a short chat.
 

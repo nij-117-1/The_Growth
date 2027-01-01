@@ -42,11 +42,34 @@ Other rules, new in version 2:
 
 The level curve stays: level `n` starts at `50 * n * (n - 1)` XP.
 
+## Skill mode and General mode
+
+Many training apps can be used for a skill or just for themselves. A small switch at the top of the app shows which: **For Python | General**.
+
+- **Skill mode:** the AI also gets the skill (name, goal, level), so the riddle or debate is about that world. Example: a debate for Python, "Should beginners learn type hints first?"
+- **General mode:** the AI gets nothing about any skill. Topics are open.
+
+How the mode is chosen:
+
+- Opened from a skill board, a daily quest or the Coach: Skill mode. The address carries `?skill=<id>`.
+- Opened from the menu, search or the Overview: General mode.
+- Learning and test apps, where a topic is the whole point, start in Skill mode, as the learning apps do today.
+- The switch changes it at any time. A change applies to the next round, never to one in progress. The link decides the start, so an old choice never surprises anyone.
+- With no skill, there is no switch and the app is in General mode.
+
+Rules:
+
+- The server checks that the skill belongs to the person. An unknown id means General mode, and the switch shows it.
+- The person always sees the mode. The skill is not repeated in the form, but it is never secret.
+- Practice apps send only name, goal and level. Limits such as an injury are sent only where physical practice is planned.
+- The skill picks the topic. It does not change the difficulty or the judge's rules.
+- No switch where it makes no sense: Feel, health, money, tools, habits, and drills made by code, such as Maths and Memory drills.
+
 ## Which skill gets the XP
 
-- Skill apps count for the active skill.
-- General apps count for the active skill only when the app's area is the skill's main area. Otherwise only the stat and the overall level rise.
-- Tasks and habits are general, unless the task is linked to a skill.
+- **Apps with the switch:** Skill mode counts for that skill. General mode raises only the stat and the overall level.
+- **Apps without the switch:** they count for the active skill only when the app's area is the skill's main area. Tasks count for the skill they are linked to.
+- **Riddles, Puzzles and Guess Game** have the switch for their theme, but follow the main area rule for XP. A riddle about Python is fun and still trains Mind, so it does not raise Python. The app says so in Skill mode.
 - The skill is fixed when the entry is written. Older entries keep theirs.
 
 ## When the AI decides
@@ -256,7 +279,7 @@ Default next steps:
 - Conversations, then the same situation harder
 - Any training app with nothing better, then the next open quest
 
-The topic travels in the address as `?topic=`, at most 200 characters. It is the only thing that travels. Never put answers, scores or personal text in an address.
+The topic travels in the address as `?topic=`, at most 200 characters. Only the topic and the skill id (`?skill=`) travel. Never put answers, scores or personal text in an address.
 
 ## Time (tracking only)
 
