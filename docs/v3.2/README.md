@@ -7,6 +7,8 @@ Working documents for the next version.
 - `checklist.md`: every game rule as a box to tick.
 - `design_standard.md`: how pages look and behave. Desktop only for now.
 - `app.md`: which apps to combine, and the final app list.
+- `dashboard.md`: the new dashboard.
+- `data_storage.md`: where each person's data is saved.
 - `agent.md`: which agents to combine, and the final agent list.
 
 Game rules stay in [`../GAME_RULES.md`](../GAME_RULES.md), with the plain version in [`../HOW_IT_WORKS.md`](../HOW_IT_WORKS.md). They are not copied here, so there is one place for each rule.

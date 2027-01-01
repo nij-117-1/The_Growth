@@ -2,31 +2,41 @@
 
 ## Goal
 
-Make XP and skill tracking correct first, then add the Skill/General switch, subskills, Test mode, and trials with ranks.
+A new dashboard first, then the apps one by one, with XP and skill tracking that is correct.
 
 ## Where we are
 
-Built: XP and overall level, skills, skill boards, and a simple daily list on the activity log page.
+Built: XP and overall level, skills, skill boards, the current dashboard, a simple daily list, and the v3.2 storage helper.
 
-Not built: new XP rules, subskills, Test mode, trials, ranks, time tracking, fixed daily quests.
+Not built: the new dashboard, new XP rules, subskills, Test mode, trials, ranks, time tracking, fixed daily quests.
 
-## Phases
+## Steps
 
-Each phase should work on its own before the next starts.
+Each step should work on its own before the next starts.
 
-1. **Activity log.** A real "no skill" value, a skill that stays fixed on an entry, and the new fields. Everything else depends on this.
-2. **XP rules v2.** Bonus by difficulty and result, help costs, repeat caps, unscored entries, one entry per round, scores worked out on the server.
-3. **Skill and General switch.** Including what the AI is sent.
-4. **Subskills.** List, stages, the Subskills page.
-5. **Test mode.** Server clock, one try.
-6. **Trials and ranks.** Learning notes, Examiner, Judge, rank storage, starting check.
+1. **Base.** Skills saved the new way (`data_storage.md`), `profile.json`, and the activity log fields: a real "no skill", a skill that stays fixed, subskill, difficulty.
+2. **New dashboard** (`dashboard.md`), with level, today and skills.
+3. **XP rules v2.** Before the apps, so each app is connected once. The dashboard then shows area levels.
+4. **Subskills.** The list and stages, shown when a skill is opened.
+5. **Test app**, as the model for all apps: combined, new layout, new storage, Test mode, Skill or General switch.
+6. **The other apps, one at a time**, in the order in `app.md`.
+7. **Trials and ranks.** Learning notes, Examiner, Judge, starting check.
+8. **Agents** (`agent.md`).
 
-Separate, at any point:
-
-- Time tracking.
-- Combining apps (`app.md`) and agents (`agent.md`), starting with Test as the model app. Merge an app before adding the switch or Test mode to it, so that work is done once.
+Time tracking can be added at any point.
 
 Later, not planned yet: daily quests from the Coach, expedition, Skill Guide, Profile page, growth check.
+
+## For each app
+
+An app is finished when all of these are true. Then start the next one.
+
+- [ ] Old apps combined into it, with no exercise lost.
+- [ ] Fits the window (`design_standard.md`).
+- [ ] Saves through the storage helper.
+- [ ] Records XP with skill and subskill.
+- [ ] Has the Skill or General switch, and Test mode, where it applies.
+- [ ] Tests pass, and you have tried it.
 
 ## Decisions
 
