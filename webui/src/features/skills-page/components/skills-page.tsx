@@ -127,6 +127,9 @@ export function SkillsPage({ state }: { state: MasterSubjectsState }) {
               <Link href="/dashboard?view=skill">Open its board</Link>
             </Button>
             <Button variant="outline" className={ROW_BUTTON} asChild>
+              <Link href={`/skills/${encodeURIComponent(list.inUse.id)}/subskills`}>Subskills</Link>
+            </Button>
+            <Button variant="outline" className={ROW_BUTTON} asChild>
               <Link href="/learn/knowledge-map">
                 <Layers className="size-4" aria-hidden="true" /> Maps and trees
               </Link>
