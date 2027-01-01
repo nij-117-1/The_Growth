@@ -1,0 +1,93 @@
+# Interview: requirements
+
+Status meanings: Built (in the code), Partial (in the code with a known gap), Not built, Unknown (not confirmed in the code).
+
+## Functional
+
+- **INTERVIEW-FR-01**: The person sets up an interview with a role, a level, an interview type, and their own background, and can add a job description.
+  - Status: Built.
+  - Acceptance check: with an empty role the setup shows "Enter the job you are interviewing for"; with all required fields set, "Start interview" plans a question.
+  - Source: `webui/src/features/practice/interview/types/index.ts` (`InterviewSetupSchema`); `components/setup/SetupForm.tsx`.
+- **INTERVIEW-FR-02**: Questions are asked one at a time, and the app stops after the question count or the time limit.
+  - Status: Built.
+  - Acceptance check: with 2 questions set, after the second "Next question" the report opens; the session header never shows a number above the maximum (it uses the lower of the two).
+  - Source: `hooks/useInterviewSession.ts` (`plan`, `nextQuestion`); `components/session/SessionHeader.tsx`.
+- **INTERVIEW-FR-03**: Each answer is scored out of 10 with four sub-scores, strengths, things to fix, and a stronger answer.
+  - Status: Built.
+  - Acceptance check: after "Get feedback", the review shows "{x.x} out of 10", the "Fix this" and "Keep doing this" lists, "A stronger answer", and four sub-scores under "Score breakdown and what they looked for".
+  - Source: `actions/index.ts` (`reviewAnswerAction`); `lib/schema.ts`; `components/session/ReviewStage.tsx`.
+- **INTERVIEW-FR-04**: An answer can be changed and scored again; the previous score stays visible as "last try".
+  - Status: Built.
+  - Acceptance check: press "Answer again", change the text, press "Score again"; the review reads "(last try {x.x})".
+  - Source: `components/session/ReviewStage.tsx`.
+- **INTERVIEW-FR-05**: A question can be replaced, with an optional direction, and the typed answer is cleared.
+  - Status: Built.
+  - Acceptance check: press "New question" with "more about caching"; a new question appears and the answer box is empty.
+  - Source: `components/session/AnswerStage.tsx`; `hooks/useInterviewSession.ts` (`regenerateQuestion`).
+- **INTERVIEW-FR-06**: The planner avoids repeating a question and uses the candidate's past results (weak points, missed keywords, scores).
+  - Status: Built.
+  - Acceptance check: the planner request includes "All questions asked so far (never repeat)" and the compact history; the model is told to probe weak answers and move on after strong ones.
+  - Source: `actions/index.ts` (`planQuestionAction`); `lib/prompts.ts` (`PLANNER_INSTRUCTIONS`).
+- **INTERVIEW-FR-07**: A pasted job description steers the questions, and the model is told to treat it as information only.
+  - Status: Built.
+  - Acceptance check: the job description over 6,000 characters shows "Keep the job description under 6000 characters"; a valid one is sent as "Job description".
+  - Source: `types/index.ts`; `actions/index.ts`; `lib/prompts.ts`.
+- **INTERVIEW-FR-08**: Weak areas can be practised in a new interview for the same candidate.
+  - Status: Built.
+  - Acceptance check: on a report with a weak topic, "Practise my weak areas" starts a new interview whose focus text reads "Focus on these weak areas: …".
+  - Source: `components/pages/InterviewPage.tsx` (`handlePracticeWeak`); `components/results/InterviewReport.tsx`.
+- **INTERVIEW-FR-09**: A finished interview can be saved to a candidate profile, once, and it is recorded in the activity log.
+  - Status: Built.
+  - Acceptance check: "Save to my history" creates a profile; the report shows "Saved to the history of “{name}”."; the activity log has `interview:{start time}`.
+  - Source: `actions/profiles.ts` (`recordInterviewAction`); `components/results/InterviewReport.tsx`.
+- **INTERVIEW-FR-10**: Profiles are kept per account, up to 50, and each keeps up to 20 finished interviews.
+  - Status: Built.
+  - Acceptance check: the 51st profile returns "You can keep up to 50 profiles. Delete one first."
+  - Source: `types/profile.ts` (`MAX_INTERVIEW_PROFILES`, `MAX_PROFILE_INTERVIEWS`); `lib/profile-db.ts`.
+- **INTERVIEW-FR-11**: A profile can be edited, used for the next interview, and deleted after a second tap that names it.
+  - Status: Built.
+  - Acceptance check: "Delete" arms "Tap again to delete {name} and its history"; the second tap removes the profile.
+  - Source: `components/profiles/ProfilePanel.tsx`; `components/profiles/ProfileEditor.tsx`.
+- **INTERVIEW-FR-12**: The CV's name and background can fill the setup in one press, and the name is filled only when empty.
+  - Status: Built.
+  - Acceptance check: with a CV summary, "Use my CV" fills the experience; a name already typed is kept.
+  - Source: `components/setup/SetupForm.tsx` (`useCv`); `lib/cv-prefill.ts`.
+- **INTERVIEW-FR-13**: An application's notes can start a practice interview for that job.
+  - Status: Built.
+  - Acceptance check: "Use these notes" fills the job title and company and sets the focus; the text "The job is filled in below, and your interview notes will steer the questions." shows.
+  - Source: `components/pages/InterviewPage.tsx` (`seed`, `seedUsed`); `webui/src/app/(authenticated)/work/interview/page.tsx`.
+- **INTERVIEW-FR-14**: A session is kept under a name, and its state survives a reload.
+  - Status: Built.
+  - Acceptance check: start an interview, reload; the interview is still on screen and its answers are kept.
+  - Source: `hooks/useInterviewSession.ts` (`session`); `webui/src/features/sessions/components/tool-sessions.tsx`.
+- **INTERVIEW-FR-15**: Starting again over a running interview needs a second press.
+  - Status: Built.
+  - Acceptance check: with a running session, the first "Start" shows "Tap again to replace"; the second starts a new one.
+  - Source: `InterviewPage.tsx` (`handleStart`, `replaceArmed`).
+- **INTERVIEW-FR-16**: Failures are shown in plain words and typed text is kept.
+  - Status: Built.
+  - Acceptance check: with the AI unavailable, the question stage shows "No question yet" and "Try again"; the typed answer is not lost.
+  - Source: `InterviewPage.tsx`; `components/session/AnswerStage.tsx`.
+
+## Non-functional
+
+- **INTERVIEW-NFR-01 (accessibility)**: Two-tap buttons, folded summaries and buttons are at least 44 pixels high on phones and tablets; progress chips have text for screen readers; the answer box is labelled.
+  - Status: Built.
+  - Acceptance check: inspect the chips and buttons at a phone width; each is 44 pixels or taller, and the chip text includes "scored", "in progress" or "to come".
+  - Source: `components/session/SessionHeader.tsx`; `components/session/AnswerStage.tsx`.
+- **INTERVIEW-NFR-02 (privacy, AI)**: The candidate's details and answers go to the person's own configured model. The server keeps scores and topics, not the answers.
+  - Status: Built.
+  - Acceptance check: the setup note "An AI model receives these details and your answers to write questions and score them." shows; the profile summary has no answer text.
+  - Source: `components/setup/SetupForm.tsx`; `types/profile.ts` (`InterviewSummarySchema`); `lib/report.ts` (`toInterviewSummary`).
+- **INTERVIEW-NFR-03 (AI labelling)**: Scores and feedback are labelled as AI-generated.
+  - Status: Built.
+  - Acceptance check: the report shows "Scores and feedback are AI-generated. Check them before you rely on them."
+  - Source: `components/results/InterviewReport.tsx`.
+- **INTERVIEW-NFR-04 (retention)**: No automatic deletion of profiles, sessions or the activity entry was found.
+  - Status: Unknown.
+  - Acceptance check: a written retention rule exists, or the owner confirms one.
+  - Source: `lib/profile-db.ts`; `features/sessions/lib/session-repo.ts`.
+- **INTERVIEW-NFR-05 (language)**: All text is English.
+  - Status: Built.
+  - Acceptance check: the on-screen text is English.
+  - Source: `components/`.

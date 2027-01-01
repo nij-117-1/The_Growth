@@ -1,0 +1,30 @@
+# Course Builder: requirements
+
+Status meanings: Built (the code does it and the read confirmed it), Partial (part of it is in the code), Not built (asked for but absent), Unknown (could not be confirmed by reading).
+
+## Functional requirements
+
+- COURSE-BUILDER-FR-01: The person gets an outline of five to eight chapters and the prerequisites for a topic. Status: Built. Acceptance: "Create Outline & Chapter 1" shows the "Up next" card and the "Outline" card with five to eight entries. Source: `course-builder/actions/course.ts` (`coursePlanAction`), `explainer/lib/schemas.ts` (`journeyPlanOutput`).
+- COURSE-BUILDER-FR-02: Chapter 1 is written straight after the outline. Status: Built. Acceptance: after the outline, chapter 1 appears under "Chapter 1: {title}". Source: `CourseBuilderPage.tsx` (`onGenerate`, `writeChapter`).
+- COURSE-BUILDER-FR-03: Each later chapter is written only when asked, with an optional note. Status: Built. Acceptance: no chapter is written until "Write chapter {n}" is pressed; the note is sent with it. Source: `CourseBuilderPage.tsx` (`onNext`), `course-builder/actions/course.ts` (`courseChapterAction`).
+- COURSE-BUILDER-FR-04: A chapter has an explanation, key terms and an analogy. Status: Built. Acceptance: a read chapter shows "Key terms" chips and the "Analogy" callout. Source: `explainer/lib/schemas.ts` (`journeyChapterOutput`), `CourseResult.tsx` (`ChapterCard`).
+- COURSE-BUILDER-FR-05: A chapter can be skipped and read later. Status: Built. Acceptance: "Skip this chapter" marks the entry "skipped"; "Read now" writes it. Source: `lib/course-state.ts` (`skipEntry`, `markRead`), `CourseResult.tsx`.
+- COURSE-BUILDER-FR-06: A read chapter is locked: it cannot be renamed, moved or removed. Status: Built. Acceptance: read entries show no edit tools. Source: `lib/course-state.ts` (`isLocked`, `renameEntry`, `moveEntry`, `removeEntry`).
+- COURSE-BUILDER-FR-07: The outline can be edited without a new AI call: rename, move, add, and remove unread chapters. Status: Built. Acceptance: "Rename chapter {n}", "Move chapter {n} up", "Remove chapter {n}" and "Add" change the list without a request. Source: `CourseResult.tsx`, `lib/course-state.ts`.
+- COURSE-BUILDER-FR-08: The outline keeps at least one entry and holds at most twelve. Status: Built. Acceptance: "Remove" does nothing when one entry is left (`removeEntry`), and "Add" does nothing at twelve entries (`addEntry`). Source: `lib/course-state.ts` (`OUTLINE_MAX`, `removeEntry`, `addEntry`).
+- COURSE-BUILDER-FR-09: A duplicate chapter title is refused. Status: Built. Acceptance: adding "Photosynthesis" twice shows "That chapter is already in the outline.". Source: `CourseResult.tsx`, `lib/course-state.ts` (`addEntry`).
+- COURSE-BUILDER-FR-10: Starting a new course asks first when chapters were read. Status: Built. Acceptance: the confirm "Start a new course? This replaces the outline and the {n} chapter(s) you have read." appears. Source: `CourseBuilderPage.tsx` (`onGenerate`).
+- COURSE-BUILDER-FR-11: Removing an unread chapter asks first. Status: Built. Acceptance: the confirm names the chapter and says no chapter text is lost. Source: `CourseResult.tsx` (`confirmRemove`).
+- COURSE-BUILDER-FR-12: The course can be copied or downloaded as Markdown, with the chapters read so far. Status: Built. Acceptance: the Markdown has "## Outline" and "## Chapter {n}: {title}" for each read chapter. Source: `course-builder/lib/course-markdown.ts`, `CourseResult.tsx`. The clipboard and the download were not run.
+- COURSE-BUILDER-FR-13: A failed chapter keeps the outline and the other chapters. Status: Built. Acceptance: a failed chapter shows its message in the chapter area; the outline is unchanged. Source: `CourseBuilderPage.tsx` (`runStep`, `error`), `CourseResult.tsx` (`errorBlock`).
+- COURSE-BUILDER-FR-14: A saved course from the old shape loads with its first N chapters read. Status: Built. Acceptance: a saved outline with chapters but no entries shows the first N chapters read and the rest pending. Source: `lib/course-state.ts` (`getEntries`).
+- COURSE-BUILDER-FR-15: The old address redirects to this app. Status: Built. Acceptance: `/learning/course-builder` opens `/learn/course-builder`. Source: `webui/next.config.ts`.
+- COURSE-BUILDER-FR-16: The page accepts a saved session id in the address and ignores a malformed one. Status: Built. Acceptance: `?session=bad value!` opens the normal view. Source: `course-builder/page.tsx` (`SESSION_ID`).
+
+## Non-functional requirements
+
+- COURSE-BUILDER-NF-01 (security): the server actions do not call `validateIdentity()` in the file read; only the Learn layout checks identity. Status: Partial. Acceptance: a request made without a session is refused. Source: `course-builder/actions/course.ts`, `learn/layout.tsx`. To confirm (same as Key Points).
+- COURSE-BUILDER-NF-02 (privacy): the form and the "Up next" card say what goes to the model. Status: Built. Acceptance: "AI-written. Your topic, level, style and chapter requests are sent to an AI model." and "Sent to an AI model: topic, level, style, the outline and your note." are visible. Source: `CourseBuilderPage.tsx`, `CourseResult.tsx`.
+- COURSE-BUILDER-NF-03 (accessibility): edit buttons carry labels with the chapter number; the copy status and the duplicate warning use live regions; the note box is 16 pixels on phones. Status: Built. Acceptance: inspect at 390 pixels and with a screen reader. Source: `CourseResult.tsx`, `learn/layout.tsx`. Not run with a screen reader.
+- COURSE-BUILDER-NF-04 (limits): the note is limited to 1000 characters in the form, in the state and on the server. Status: Built. Acceptance: typing past 1000 characters stops at 1000 and the counter shows "1000/1000". Source: `lib/course-state.ts` (`LEARNER_REQUEST_MAX`), `CourseResult.tsx`.
+- COURSE-BUILDER-NF-05 (retention): the course is kept in this browser until the person clears it; no server copy is made. Status: Built. Acceptance: the course is still there after a reload. Source: `CourseBuilderPage.tsx` (`usePersistedForm`). Not tested after a reload in a browser.

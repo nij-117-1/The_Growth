@@ -1,0 +1,92 @@
+# Mastery: requirements
+
+Status meanings: **Built** (the code does it, read in source); **Partial**; **Not built**; **Unknown** (the code does not settle it). Nothing was run in a browser. Unit tests exist beside the rules (`lib/*.test.ts`); they were not run for this document.
+
+## Functional requirements
+
+- **MASTERY-FR-01** (Built): A person can name up to 10 fields, and each has its own topics.
+  - Acceptance: an eleventh field shows "You can keep 10 fields. Remove one first."
+  - Source: `webui/src/features/path/mastery/actions.ts` (`addFieldAction`); `LIMITS.fields` in `types.ts`.
+- **MASTERY-FR-02** (Built): The AI drafts 10 to 20 topics for a field, and the person can add, remove and keep them.
+  - Acceptance: "Draft my topics" fills the list; "Add topic" adds one; "Remove" (two taps) deletes it and its mistakes.
+  - Source: `actions.ts` (`draftTopicsAction`, `addTopicAction`, `removeTopicAction`); `Territory.tsx`.
+- **MASTERY-FR-03** (Built): Duplicate topic names on one field are skipped, and a field holds at most 60 topics.
+  - Acceptance: the topic "offer and acceptance" is not added twice; the 61st topic shows "This field has the most topics it can hold."
+  - Source: `actions.ts` (`addTopics`, the limit check).
+- **MASTERY-FR-04** (Built): Each topic moves through five proof levels (Recall, Explain, Apply, Defend, Teach). A level is earned by a pass on a later day than the first pass.
+  - Acceptance: a first pass sets "ready for the second pass" and a later pass earns the next level with "Level earned.".
+  - Source: `lib/mastery.ts` (`applyVerdict`, `examLevel`); `types.ts` (`PROOF_LEVELS`).
+- **MASTERY-FR-05** (Built): Rechecks come due after a set number of days for each earned level (7, 14, 30, 60, 90 days).
+  - Acceptance: a topic held for the required days shows "due for a check" and is picked first by the next step.
+  - Source: `lib/mastery.ts` (`RECHECK_DAYS`, `isDue`); `lib/next-step.ts`.
+- **MASTERY-FR-06** (Built): The examiner asks one question at a time, with follow-ups, and gives a verdict at the last question. A person can say how sure they are before the verdict.
+  - Acceptance: at the last question the choice "Guessing", "Fairly sure" or "Certain" is needed before "Get the verdict" is enabled.
+  - Source: `components/Examine.tsx`; `actions.ts` (`answerAction`, `judge`).
+- **MASTERY-FR-07** (Built): A verdict shows what was right, what was missing, a strong answer, and a source quote when found; otherwise "Not verified: no matching quote in your sources. Check it before you repeat it."
+  - Acceptance: the quote appears only when it matches a saved source word for word (ignoring case and quote marks).
+  - Source: `components/Examine.tsx`; `lib/mastery.ts` (`findQuote`).
+- **MASTERY-FR-08** (Built): The person can dispute a verdict, and the level and mistake book go back to how they were.
+  - Acceptance: "I disagree" (two taps) shows "You disputed this verdict. Your level and mistake book are as they were before."
+  - Source: `actions.ts` (`disputeAction`); `ExamResult.before`.
+- **MASTERY-FR-09** (Built): Wrong answers are saved as mistakes. Certain mistakes are listed first. A later exam that fixes one marks it fixed.
+  - Acceptance: the Mistakes view lists open mistakes with "you were certain" where it applies; "Fixed ([N])" holds fixed ones.
+  - Source: `components/Mistakes.tsx`; `actions.ts` (`fixedIds`).
+- **MASTERY-FR-10** (Built): A person can leave an open exam, which discards it with no change.
+  - Acceptance: "Leave exam" (two taps) clears the exam and the topic's level stays the same.
+  - Source: `actions.ts` (`cancelExamAction`); `Examine.tsx`.
+- **MASTERY-FR-11** (Built): The Hostile room runs three AI characters (sceptic, confident one, beginner) over six turns on one topic, then gives a debrief. The room never changes proof levels.
+  - Acceptance: the debrief shows "Written by AI, which can be wrong. Proof levels do not change here."
+  - Source: `lib/room-ai.ts`; `room-actions.ts`; `types.ts` (`ROOM_ORDER`, `CAST`).
+- **MASTERY-FR-12** (Built): One of the confident one's two turns is false, chosen at random. The browser does not receive the claim or its truth until the room closes.
+  - Acceptance: the room's screen shows no "true" or "false" until the debrief; after the debrief, each claim shows its truth.
+  - Source: `lib/room.ts` (`trapTurns`, `forClient`); `room-actions.ts`.
+- **MASTERY-FR-13** (Built): A debrief adds up to three mistakes, and the person can remove them with "I disagree" (two taps).
+  - Acceptance: "[N] added to your mistake book." appears after the debrief; "I disagree" shows "You disputed this debrief. Its mistakes were removed.".
+  - Source: `room-actions.ts` (`closeRoomAction`, `disputeRoomAction`); `HostileRoom.tsx`.
+- **MASTERY-FR-14** (Built): Spoken room lines are optional and off by default.
+  - Acceptance: the checkbox "Speak each line aloud" is unchecked when the room opens.
+  - Source: `components/HostileRoom.tsx` (`useState(false)`).
+- **MASTERY-FR-15** (Built): A person can add up to 8 source passages (at least 20 characters each), and the examiner judges against them.
+  - Acceptance: a ninth source is not offered; a passage under 20 characters cannot be added; "Add source" is disabled until both fields are filled.
+  - Source: `components/Sources.tsx`; `actions.ts` (`addSourceAction`, `sourceText` schema).
+- **MASTERY-FR-16** (Built): The next step card names one action, chosen from the field's state (resume an exam, draft topics, or examine the weakest spot).
+  - Acceptance: with an open exam, the button reads "Resume exam"; with no topics, "Draft my topics"; otherwise "Examine me on my weakest spot" or "Next question".
+  - Source: `lib/next-step.ts` (`nextStep`); `MasteryApp.tsx`.
+- **MASTERY-FR-17** (Built): Each finished exam and each closed room adds one activity entry, and a disputed one removes it.
+  - Acceptance: an activity entry "Mastery exam" or "Hostile room" exists for the day; after a dispute it is gone.
+  - Source: `actions.ts` (`recordActivity`, `removeActivity`); `room-actions.ts`.
+- **MASTERY-FR-18** (Built): Removing a field deletes all its progress, with two taps.
+  - Acceptance: "Remove this field" shows "Tap again to delete “[name]” and all its progress" on the first tap.
+  - Source: `MasteryApp.tsx`; `actions.ts` (`removeFieldAction`).
+- **MASTERY-FR-19** (Partial): The AI is used only for study practice. The screens say so for medical, legal, safety and financial matters.
+  - Acceptance: the examiner and room prompts say "study practice only" for those topics; the screens show "AI can be wrong.".
+  - Source: `lib/examiner.ts` (`EXAMINER`); `lib/room-ai.ts` (`ROOM`).
+  - Gap: the prompts say it, but the page itself does not show a separate notice for those topics. Partial.
+- **MASTERY-FR-20** (Built): AI failures leave the saved state unchanged and say so.
+  - Acceptance: "The AI could not answer. Nothing was lost. Check Settings > AI, then try again." is shown when the model is not available.
+  - Source: `lib/action-helpers.ts` (`NO_AI`).
+
+## Non-functional requirements
+
+- **MASTERY-NFR-01** (Built): The owner always comes from the signed-in session.
+  - Source: `validateIdentity()` in `page.tsx` and each action (`run`, `lib/action-helpers.ts`).
+- **MASTERY-NFR-02** (Built): Each change is saved under a file lock, so two tabs do not overwrite each other. A change from a stale tab is refused.
+  - Acceptance: "This exam changed in another tab. Reload the page." or "This room changed in another tab. Reload the page." is shown on a stale change.
+  - Source: `lib/action-helpers.ts` (`changeField`); `actions.ts` (`stale`); `room-actions.ts` (`STALE`).
+- **MASTERY-NFR-03** (Built): Touch targets are at least 44 pixels on phones.
+  - Source: `h-11` and `min-h-11` on buttons, selects, inputs and summaries in the components.
+- **MASTERY-NFR-04** (Built): Answer and reply boxes are 16 pixels on phones and tablets.
+  - Source: `text-base` on the textareas; `webui/src/app/(authenticated)/test-yourself/layout.tsx`.
+- **MASTERY-NFR-05** (Built): The app is usable by screen reader: labelled tabs, progress list, headings for each question and verdict, status lines, and labelled listen buttons.
+  - Source: `MasteryApp.tsx`; `Examine.tsx`; `HostileRoom.tsx`.
+- **MASTERY-NFR-06** (Partial): The spoken-line option sends each line to the server voice endpoint when server voice is set up.
+  - Acceptance: with server voice on, each line's text goes to `/api/voice/speak`; otherwise the browser voice is used.
+  - Gap: which service answers that endpoint was not traced here. Partial.
+  - Source: `webui/src/features/voice/lib/speaker.ts`.
+- **MASTERY-NFR-07** (Partial): Retention. Fields and progress are kept until deleted. No time limit was found (Unknown).
+  - Source: `webui/src/features/path/mastery/lib/store.ts`.
+- **MASTERY-NFR-08** (Unknown): Personal data in AI calls. The person's answers, replies, confidence, and pasted source passages go to the AI model. The footnote says so. No consent step or data-protection notice was found on the page, and the screen says not to add private details about other people. Needs a product and compliance decision.
+  - Source: `MasteryApp.tsx` (footnote); `lib/examiner.ts`; `lib/room-ai.ts`.
+- **MASTERY-NFR-09** (Unknown): Accuracy of AI verdicts and debriefs. Accuracy was not tested.
+  - Source: `lib/examiner.ts`; `lib/room-ai.ts`.
+- **MASTERY-NFR-10** (Unknown): Language. All on-screen text is English in the source; no setting for other languages was found.

@@ -1,0 +1,98 @@
+# RSS Reader: requirements
+
+Status key: Built (code does it and the check was read), Partial, Not built, Unknown.
+
+## Functional
+
+- **RSS-READER-FR-01** Built. A person can follow RSS and Atom feeds and read their articles in one list.
+  - Acceptance: with one enabled feed that returns items, the viewer lists them newest first.
+  - Source: `webui/src/features/utilities/rss/actions/fetch.ts` (`fetchMerged`); `lib/rss-parser.ts`; `components/viewer/RssViewerPage.tsx`.
+- **RSS-READER-FR-02** Built. The feed list is kept per person, and the server uses the signed-in identity.
+  - Acceptance: every feed action calls `validateIdentity` and reads `rss-feeds.json` under that username.
+  - Source: `actions/feeds.ts`; `actions/fetch.ts`; `lib/store.ts`.
+- **RSS-READER-FR-03** Built. Feeds can be added with a name, an address, a category, a refresh interval and an on or off switch.
+  - Acceptance: **Add feed** saves the feed with a new id; the card shows **Refreshes every <interval>**.
+  - Source: `actions/feeds.ts` (`createFeedAction`); `components/manager/FeedFormDialog.tsx`.
+- **RSS-READER-FR-04** Built. Feed addresses must be http or https; others are refused.
+  - Acceptance: an address starting with `javascript:` or `data:` shows **Feed URL must start with http:// or https://** and is not saved.
+  - Source: `types/index.ts` (`RssFeedInputSchema`, `isHttpUrl`); `lib/safe-get.ts` (`assertHttp`, `only http and https`).
+- **RSS-READER-FR-05** Built. Feed addresses with a user name or password are refused.
+  - Acceptance: an address with credentials is refused with **Feed addresses with a user name or password are not supported.**
+  - Source: `lib/safe-get.ts`.
+- **RSS-READER-FR-06** Built. Feed addresses on local or private networks are refused, including after a redirect.
+  - Acceptance: an address that resolves to a loopback or private range shows **Feed addresses on local or private networks are not allowed.**
+  - Source: `lib/safe-get.ts` (address block lists, guarded lookup, per-hop check).
+- **RSS-READER-FR-07** Built. A feed can be tested before it is saved; the test saves nothing.
+  - Acceptance: **Test feed** shows the feed's title; the feed list does not change.
+  - Source: `actions/fetch.ts` (`fetchFeedUrlAction`); `components/manager/FeedFormDialog.tsx`.
+- **RSS-READER-FR-08** Built. A feed can be edited, switched on or off, refreshed on its own, and deleted.
+  - Acceptance: **Edit <name>** opens **Edit feed**; the switch shows **Disabled** when off; **Delete** removes the feed after the dialog confirm.
+  - Source: `actions/feeds.ts`; `components/manager/FeedCard.tsx`.
+- **RSS-READER-FR-09** Built. A disabled feed's articles are hidden from the viewer.
+  - Acceptance: with the only feed turned off, the viewer shows **Turn a feed back on in the Manager to see its articles here.**
+  - Source: `actions/fetch.ts` (`enabled` filter); `components/manager/FeedFormDialog.tsx` (note).
+- **RSS-READER-FR-10** Built. A duplicate feed address is refused.
+  - Acceptance: adding an address already in the list shows **You already follow this feed.**
+  - Source: `actions/feeds.ts` (`createFeedAction`).
+- **RSS-READER-FR-11** Built. Feeds are cached for their refresh interval, and a refresh bypasses the cache.
+  - Acceptance: a second viewer load within the interval does not download the feed again; **Refresh** does.
+  - Source: `lib/cache.ts`; `lib/fetch-feed.ts`; `actions/fetch.ts` (`refreshAllFeedsAction`).
+- **RSS-READER-FR-12** Built. A failed feed does not stop the others; its name is listed.
+  - Acceptance: with one good and one failing feed, the good articles show and **Could not load <name>** shows.
+  - Source: `actions/fetch.ts` (`fetchMerged`, `failed`); `RssViewerPage.tsx`.
+- **RSS-READER-FR-13** Built. If every enabled feed fails, the person is told and asked to refresh.
+  - Acceptance: **None of your feeds could be loaded. Check your connection, then Refresh.** is shown.
+  - Source: `actions/fetch.ts`.
+- **RSS-READER-FR-14** Built. The reader can search, filter by feed, category and time range, and show only unread articles.
+  - Acceptance: typing in **Search articles…** narrows the list; the time range and **Unread only** apply at once.
+  - Source: `components/viewer/FilterBar.tsx`; `hooks/useFeedViewer.ts`.
+- **RSS-READER-FR-15** Built. Opening an article marks it read for that person, and the marks are kept on the server.
+  - Acceptance: after reopening the page, the article still shows no **Unread** label.
+  - Source: `components/viewer/RssViewerPage.tsx` (`markRead`); `hooks/useReadState.ts`; `app/(authenticated)/general/rss/read/route.ts`; `lib/read-store.ts`.
+- **RSS-READER-FR-16** Built. **Mark all read** marks every article in the filtered list.
+  - Acceptance: with **Unread only** off, **Mark all read** clears the **Unread** labels in the list.
+  - Source: `components/viewer/RssViewerPage.tsx` (`filteredItems`, `markRead`).
+- **RSS-READER-FR-17** Built. **Next unread article** moves to the next unread item.
+  - Acceptance: with an unread article after the current one, the reader opens it.
+  - Source: `components/viewer/ArticleReader.tsx`; `RssViewerPage.tsx`.
+- **RSS-READER-FR-18** Built. Only http and https article links are shown as links.
+  - Acceptance: an article whose link is `javascript:` has no link in the reader.
+  - Source: `lib/rss-parser.ts` (link check); `types/index.ts`.
+- **RSS-READER-FR-19** Built. Read marks are capped at 2,000 and the oldest are dropped.
+  - Acceptance: after 2,001 marks, the list holds 2,000 keys.
+  - Source: `lib/read-state.ts` (`READ_LIMIT = 2000`).
+- **RSS-READER-FR-20** Built. The read-marks route refuses requests from another site.
+  - Acceptance: a POST with a cross-site `Sec-Fetch-Site` header gets 403.
+  - Source: `app/(authenticated)/general/rss/read/route.ts`.
+- **RSS-READER-FR-21** Built. The app makes no AI call.
+  - Acceptance: no model call in the app's files.
+  - Source: `webui/src/features/utilities/rss/` (no model import).
+- **RSS-READER-FR-22** Built. `/general/rss` opens the viewer.
+  - Acceptance: a visit to `/general/rss` lands on `/general/rss/viewer`.
+  - Source: `app/(authenticated)/general/rss/page.tsx`.
+- **RSS-READER-FR-23** Partial. Old addresses under `/tools/rss` and `/utilities/rss` are redirected.
+  - Acceptance: `/tools/rss/viewer` goes to `/general/rss/viewer`.
+  - Why Partial: the redirect rules are read from `next.config.ts`; a live request was not made.
+- **RSS-READER-FR-24** Unknown. Whether `/general/rss/manager` should redirect to the viewer, as the navigation registry says, or show the Manager, as the page code does.
+  - Acceptance: an owner decision; the two sources disagree.
+
+## Non-functional
+
+- **RSS-READER-NFR-01** Built. Each feed download stops after 15 seconds and is limited to 4 MB.
+  - Acceptance: a slow or large feed shows a timeout or size message and is skipped.
+  - Source: `lib/safe-get.ts` (`TIMEOUT_MS`, `MAX_BYTES`).
+- **RSS-READER-NFR-02** Built. A feed can redirect at most four times.
+  - Acceptance: a fifth redirect shows **The feed redirected too many times.**
+  - Source: `lib/safe-get.ts` (`MAX_REDIRECTS`).
+- **RSS-READER-NFR-03** Built. The merged list is capped at 500 items.
+  - Acceptance: with more than 500 articles, the viewer shows 500.
+  - Source: `actions/fetch.ts` (`MAX_MERGED`).
+- **RSS-READER-NFR-04** Built. Touch targets are 44px below `sm`; the text is 16px on phones.
+  - Acceptance: buttons and tabs carry `h-11` or `min-h-11` below `sm`.
+  - Source: `components/RssTabs.tsx`; `components/viewer/RssViewerPage.tsx`; `components/manager/FeedCard.tsx`.
+- **RSS-READER-NFR-05** Built. Language: the interface text is English.
+  - Acceptance: the visible strings are English.
+  - Source: component files.
+- **RSS-READER-NFR-06** Unknown. Retention of the feed list and read marks beyond the 2,000-key limit is not set; there is no app control to clear the read list.
+  - Acceptance: an owner decision. Not checked here.
+  - Source: `lib/read-store.ts`; `lib/store.ts`.
