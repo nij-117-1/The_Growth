@@ -3,17 +3,24 @@
 Order comes from dependencies. Paths are under `webui/src/` unless they start with `docs/` or `test_setup/`. Size is relative effort (S, M, L).
 
 ```
-S00 -> S01 -> S01A
-       S01 -> S03
-          \-> S02 -> S04 -> S04A -> S04B -> S04C -> S05 -> wave 2 (W01 to W08, parallel) -> S12 -> S13 -> S14
-                                              \-> S06 -> S06A -> S07 -> S07A -> S08 -> S08A -> S09 -> S10 -> S11 (before S12)
+Phase 1, first try:  S00 -> F1 -> F2 -> F3 -> OWNER TRIES IT
+Phase 2, foundation: S01 -> S01A
+                     S01 -> S03
+                     S01 -> S02 -> S04 -> S04A -> S04B -> S04C -> S04D -> S04E -> S05 -> OWNER TRIES IT
+Phase 3, the game:   S06 -> S06A -> S07 -> S07A -> S08 -> S08A -> S09 -> OWNER TRIES IT -> S10 -> S11 -> S11A
+Phase 4, all apps:   W01 to W08 in parallel
+Phase 5, join up:    S12 -> S12A -> S13 -> S14
 ```
 
-Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 runs in parallel.
+Each phase starts only when the one before it is finished and the owner says go on. Phase 1 is small on purpose: if it does not feel right, little is lost and the rules change before anything copies them.
+
+Phases 1 to 3 and 5 run one step at a time, because they touch shared files. Phase 4 runs in parallel.
 
 **Merges need approval.** Wherever a step or card names a group (G01 to G32), merge it only if `MERGE_DECISIONS.md` says `yes`. If not, connect the apps and leave their pages separate.
 
-## Wave 0: make the foundation true
+## Phase 1: first try (one skill, one app)
+
+Question: does it feel good when each part of a skill has its own difficulty, and tests differ from practice? Skill: Python. App: MCQs. Nothing else changes yet: no quests, ranks, trials, merges or new menus.
 
 ### S00 Backup and a way back
 - Depends on: none. Size: S.
@@ -28,9 +35,52 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Note: `webui/data` does not exist on the machine where this plan was written. Ask the owner where the real data is.
 - For every later step: one commit per step, after the owner agrees, so each step can be reversed alone.
 
-### S01 Finished tasks and agent ticks reach the log
+### F1 XP for difficulty and hints
 - Depends on: S00. Size: S.
-- Why first: the thinnest slice of the whole system. Tick a task, see XP on Today. It is also a bug fix.
+- Owns: `features/activity-log/lib/*`, `features/activity-log/types.ts`, its README.
+- Build:
+  - [ ] Optional entry fields `difficulty`, `result`, `hints`, `retries`, `shown`. The XP table and the help rules (hints and extra tries) from `GAME_RULES.md`, as pure functions, with a helper that turns a set of questions into one score.
+  - [ ] Only entries that carry `difficulty` use the new table. All others keep today's XP, so old totals do not move.
+  - [ ] The same key recorded again keeps the better result.
+- Done when: tests cover every cell of the table, every help case (hint, extra try, both, answer shown with and without a real try), a better and a worse second try, and an old log that keeps its exact total.
+
+### F2 Subskills page
+- Depends on: F1. Size: M.
+- Owns: new `features/system/subskills/`, new `app/(authenticated)/skills/[id]/subskills/`, a link on `features/skills-page/`, a read from `features/learning/roadmap/` and `features/learning/skill-architect/`.
+- Build:
+  - [ ] Store `subskills`: per skill the list with ids, stage, best stage, last results.
+  - [ ] A pure function for the stage, following "Subskills" in `GAME_RULES.md`.
+  - [ ] The page with every action listed in `GAME_RULES.md`. It works without AI.
+  - [ ] Suggest a list with AI, from the roadmap or skill tree when one exists. Nothing is saved before the person confirms.
+- Done when:
+  - Tests cover every stage rule, including hints, short sets and harder attempts.
+  - Two subskills of one skill move independently.
+  - Renaming keeps history. Merging two keeps both histories and the higher best stage.
+  - Another person's skill id gives "not found".
+
+### F3 MCQs: right difficulty, hints and a timed test
+- Depends on: F2. Size: M.
+- Today: MCQs start at "intermediate" for every topic, have no timer and no hints, never reach the log, and finish only in the browser.
+- Owns: `features/practice/testing-portal/` (MCQs only), new `features/system/test-mode/`, the extra time setting.
+- Build:
+  - [ ] Choose a subskill of the active skill, or type a topic as today. Show the last result and fill in the suggested difficulty. The person can change it.
+  - [ ] Practice: no timer, one short hint per question made together with the question, feedback after each one. A wrong answer no longer shows the right one at once: "Try again (fewer XP)" or "Show the answer". Today it is shown at once and "Try again" is free. Older saved sets have no hint and still open.
+  - [ ] "Reset answers" and "Retry the ones you missed" on a finished set become review: no XP, no stage.
+  - [ ] Test: timer, no hints, one try, feedback at the end. New questions each time, and after a result under 70% one practice first. Time limits in one file, the clock on the server, extra time in Settings. Time left also in words, one calm notice at one minute, also for screen readers.
+  - [ ] A server action that records the finished set once, moves the stage, and returns what to show. It checks its input.
+  - [ ] A simple result: last time against this time, XP earned and why, what to try next. S04 replaces it with the shared Finish panel.
+- Done when:
+  - Tests: a reload keeps the time left, time up sends the answers once, extra time works, missing answers count as wrong, a repeated save records once.
+  - Tests: a sent test cannot be answered again, also not by calling the server directly. Review gives no XP.
+  - A typed topic without a subskill earns XP and moves no stage.
+  - A failed save of the log or the stage never loses the quiz result.
+- **Stop. The owner uses it for a few days** and answers: Is the suggested difficulty right? Is moving up after two good results too fast or too slow? Is the time limit fair? Do hints and extra tries cost the right amount? Write the answers in `PROGRESS.md` and correct `GAME_RULES.md` before phase 2.
+
+## Phase 2: make the foundation true
+
+### S01 Finished tasks and agent ticks reach the log
+- Depends on: F3 tried by the owner. Size: S.
+- Why: the most used app gives nothing today. Tick a task, see XP on Today. It is also a bug fix.
 - Owns: `features/tools/tasks/actions.ts`, new `features/tools/tasks/lib/task-log.ts`, `features/tools/daily-schedule/actions.ts`, new `features/tools/daily-schedule/lib/log.ts`, `features/agent-builder/prebuilt/agents/productivity/tasks.ts` and `habits.ts`.
 - Build:
   - [ ] A pure function that compares two task documents and returns what became done or undone. Key `task:<id>:<day>`, source `tasks`, area `discipline`, proof `self`, label `Task`. Repeating tasks use `lastDoneAt`.
@@ -57,9 +107,9 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 ### S02 Rules version 2
 - Depends on: S01. Size: M.
 - Owns: `features/activity-log/lib/*`, `features/activity-log/types.ts`, its README, `.opencode/skills/activity-log-build/references/requirements.md`.
+- Already done in F1: the XP table, hints, and keeping the better result.
 - Build:
-  - [ ] The XP table: optional entry fields `difficulty` (1 to 4), `result` (`tried`, `partly`, `good`) and `judge` (`code`, `ai`). If `result` is missing, use `correct` and `total`. If those are missing too, use Normal and Good.
-  - [ ] Recording the same key again keeps the better result. Today the last one wins.
+  - [ ] An optional `judge` field (`code`, `ai`). Scored entries without a difficulty count as Normal from `RULES_V2_FROM`.
   - [ ] One shared repeat cap for the three game apps.
   - [ ] Repeat cap, `scored: false`, `RULES_V2_FROM`. Time is not an input to `score`.
   - [ ] An entry can belong to no skill. Today `recordActivity` turns `null` into the active skill (`?? active`), so `null` and "not given" must mean different things. The skill filter must not hand these entries to the first skill as old ones.
@@ -68,7 +118,7 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
   - [ ] Set `scored: false` where sleep, food, feelings, body check-ins and budget are recorded.
   - [ ] The Quest system is on when a person has never chosen (D5).
 - Done when:
-  - Tests cover every cell of the XP table, a better and a worse second try, each cap, the start date edge, and a log from before version 2 that keeps its exact total.
+  - Tests cover each cap, the start date edge, and a log from before version 2 that keeps its exact total.
   - The existing six activity tests still pass, or each change to one is explained in the report.
 
 ### S03 Time invested
@@ -136,15 +186,36 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
   - The judge's rules are the same in both modes.
   - Learning apps behave as before until the switch is used.
 
-### S05 Prove it: three apps in a row feel like one
+### S04D Subskills in every app
 - Depends on: S04C. Size: M.
+- Already done in F2 and F3: the list, the stages, the page, and MCQs.
+- Owns: `features/system/subskills/`, `features/system/mode/`, `features/practice/riddle/`, `features/practice/debate/`, `features/practice/testing-portal/`.
+- Build:
+  - [ ] The subskill choice next to the skill switch, sent to the AI with the skill. Use it in Riddles and Debate, which got the switch in S04C.
+  - [ ] `loop.ts`: which app tests which kind of skill, and which only uses it as a theme.
+  - [ ] Topic to subskill matching, shown and correctable. The learning note gets the subskill id.
+  - [ ] One map from each app's own difficulty words to the four stages. Free text that is not in the map counts as Normal.
+- Done when:
+  - In Skill mode the request contains the subskill. In General mode it contains neither name. A subskill of another skill is refused.
+  - A Python riddle about decorators leaves the stage of Decorators unchanged.
+
+### S04E Practice mode and Test mode for other apps
+- Depends on: S04D. Size: S.
+- Already done in F3: the clock, the time limits, extra time, and MCQs.
+- Owns: `features/system/test-mode/`, `features/practice/testing-portal/` (Theoretical).
+- Build: make the switch reusable, add Theoretical, and accept an address that opens Test mode, for the daily Proof quest.
+- Done when: Theoretical passes the same timer tests as MCQs, and a practice result is marked so that it cannot count for a trial.
+
+### S05 Prove it: three apps in a row feel like one
+- MCQs already work from F3. This step adds Key Points before them and Review after them.
+- Depends on: S04E. Size: M.
 - Question: does topic, Finish panel and handoff really make it feel connected?
 - How: connect Key Points, then MCQs, then Spaced Revision on one topic.
 - Owns: `features/learning/key-points`, `features/practice/testing-portal`, `features/learning/memory-questions`, `features/learning/memory-revision`.
 - Done when: you type a topic once in Key Points, test yourself on it, send the mistakes to Review, and all of it is in the log. The learning notes name the topic and what went wrong.
-- Stop here and let the owner try it. If it does not feel right, change the kit before wave 2 copies it everywhere.
+- Stop here and let the owner try it. If it does not feel right, change the kit before phase 4 copies it everywhere.
 
-## Wave 1: the game
+## Phase 3: the game
 
 ### S06 Quests
 - Depends on: S05. Size: L.
@@ -186,7 +257,7 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
   - [ ] The Examiner: one server call that reads the skill, the learning notes and earlier trials, and returns three tasks, each with its type and a one-line reason. Reasons come before tasks in the reply.
   - [ ] A check on the tasks before they are shown: three types present, none repeated from an earlier trial, nothing that breaks the person's limits. One retry, then a clear error. The trial does not start.
   - [ ] Reuse the bars, the clock and the checks of The Edge, and the judge from S04A. The Edge itself keeps working as practice, and gets the learning notes too: today it knows only the skill name and the last five tasks.
-  - [ ] Trial rules for both kinds. The trial opens only when level, variety and good results are all there. A checklist shows what is missing. Feed that into the quest picker.
+  - [ ] Trial rules for both kinds. The trial opens only when level, variety, good results and spread over subskills are all there. A checklist shows what is missing. Feed that into the quest picker.
   - [ ] The `trial:<skillId>:<rank>` entry, once.
 - Done when:
   - A trial cannot be started by calling the action early.
@@ -213,7 +284,7 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Owns: new `app/(authenticated)/skills/[id]/`, `features/skills-page/`, `features/practice/practice-log/components/`.
 - Build:
   - [ ] Header: skill, rank, level, time invested, the next trial.
-  - [ ] Tabs: Overview, Growth (first and latest check), Trials, Milestones, Scores, Practice, Skill tree.
+  - [ ] Tabs: Overview, Subskills (the page from S04D moves in here), Growth (first and latest check), Trials, Milestones, Scores, Practice, Skill tree.
   - [ ] `/skills` shows all skills as cards with rank and time. Its empty state is "Choose a skill".
 - Done when: if G02 is approved, each of the four old pages is fully usable from here; if not, the record shows a summary and links to them. In both cases, and another user's skill id gives "not found".
 
@@ -254,9 +325,9 @@ Waves 0 and 1 run one step at a time, because they touch shared files. Wave 2 ru
 - Also build: ending an exercise with Sparring Partner, Interview Coach, Quiz Master or Language Tutor sends it to the judge from S04A, once per chat and day. Also owns those four agent files.
 - Done when: the coach names the same three quests Today shows.
 
-## Wave 2: connect and merge (parallel)
+## Phase 4: connect and merge all apps (parallel)
 
-Each agent takes one card. For every app in it: record finished work through a server action, with difficulty and result and a learning note (use the judge from S04A where `GAME_RULES.md` says AI), show the Finish panel, add the next step, accept `?topic=`, add the mode switch where `loop.ts` says so, and build the merged tabs for approved groups. Shared files go through the integrator.
+Each agent takes one card. For every app in it: record finished work through a server action, with difficulty and result and a learning note (use the judge from S04A where `GAME_RULES.md` says AI), show the Finish panel, add the next step, accept `?topic=`, add the skill switch with its subskill choice and the Practice and Test switch where `loop.ts` says so, take the suggested difficulty from the subskill, and build the approved groups, with tabs or a "choose first" page as `MERGE_MAP.md` says. Shared files go through the integrator.
 
 Many of these apps already finish in a server action, so the hook goes there. Where the finish happens only in the browser (MCQs, Theoretical, Case File, Language test, Reader), add a small action that checks its input and uses a fixed label.
 
@@ -280,10 +351,10 @@ Done when, for each card:
 
 If a card is too big for one run, finish and report whole groups. Do not leave a half-merged page.
 
-## Wave 3: join it together
+## Phase 5: join it together
 
 ### S12 Integrator: one menu, old addresses
-- Depends on: wave 2, S11. Size: L.
+- Depends on: phase 4, S11. Size: L.
 - Owns: `features/navigation/`, `config/navigation-areas.ts`, `next.config.ts`, the tool registries (`*-tools.ts`, `*-sections.ts`), `features/menu-hubs/`, all `layout.tsx` files.
 - Build:
   - [ ] Redirects, `MOVED_ADDRESSES`, `FOLDED_APPS`, page descriptions, search entries.

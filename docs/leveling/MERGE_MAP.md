@@ -12,6 +12,21 @@ How to read a group:
 
 Rules for every merge: no feature is lost, stored data keeps its format and file, the old address redirects to the right tab. The integrator edits the shared files (see `AGENT_BRIEF.md`).
 
+## Two ways to merge
+
+- **Tabs:** for views of the same thing, such as Progress and Activity log. The page opens on the first tab.
+- **Choose first:** for different activities that belong together, such as a riddle and a puzzle. The page opens with one card per activity: its name, one line on what it is, and a small example. Each activity keeps its own screen, settings, history and name.
+
+Rules for "Choose first":
+
+- The last choice is marked, but the person still chooses. "Surprise me" picks one.
+- A link with `?tool=` opens the activity directly. Daily quests, search, skill boards and old addresses use it, so nobody gets an extra click there.
+- Inside an activity, a clear way back to the choice.
+- Search still finds each activity by its own name.
+- The log and the daily plan name the activity ("Riddle"), not the group.
+
+Choose first: G07, G08, G10, G12, G13, G14, G20. All other groups use tabs.
+
 ## A. Merges that fix the "many homes" problem
 
 ### G01 Quest board
@@ -58,10 +73,16 @@ Rules for every merge: no feature is lost, stored data keeps its format and file
 
 ## B. Training merges
 
-### G08 Puzzles
+### G08 Riddles & Puzzles
 - Home: `/think/puzzle`
 - Apps: `/think/puzzle` `/think/riddle` `/think/guess-game`
-- Why: same loop: question, hint, answer, feedback.
+- Why: one place for "I want to play something for my mind".
+- Style: choose first (owner's idea, 2027-01-01). Riddles and puzzles are different things and stay different.
+- Cards:
+  - Riddle: words with a hidden meaning. Find the trick.
+  - Puzzle: rules and clues. Work it out step by step.
+  - Guess Game: find the secret word, film or person from hints.
+- Work: Puzzles also offers the type "Riddle" today, so a riddle can be made in two apps. Take that type out of Puzzles for new games and point to Riddles. Saved ones still open. "Wordplay" is in both too: keep it in Riddles only.
 
 ### G09 Codes
 - Home: `/think/codes`

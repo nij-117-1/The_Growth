@@ -6,6 +6,8 @@ Apps still get connected (activity log, Finish panel, next step) when the answer
 
 My view: **Strong** = clear overlap. **Good** = tidier, low risk. **Unsure** = could go either way, so think about how you use them.
 
+**Two ways to merge.** Views of the same thing become tabs. Different activities get a **choose first** page: you go in, pick what you want, and each keeps its own screen and name. Choose first is used for G07, G08, G10, G12, G13, G14 and G20.
+
 Tip: once time tracking (S03) has run for a few weeks, it shows which apps you really open. That is a good moment to decide the Good and Unsure groups, and which unused apps to hide.
 
 ## Main pages
@@ -24,7 +26,7 @@ Tip: once time tracking (S03) has run for a few weeks, it shows which apps you r
 
 | Group | Apps to combine | Becomes | My view | Decision |
 |---|---|---|---|---|
-| G08 | Puzzles, Riddles, Guess Game | Puzzles | Good | |
+| G08 | Puzzles, Riddles, Guess Game | Riddles & Puzzles | Good: you choose Riddle, Puzzle or Guess Game first, each stays its own game | |
 | G09 | Codebreaker, Signal Desk, Steganography Lab | Codes | Strong: already one section | |
 | G10 | Case File, Cross-Examine, Observation | Detective | Unsure: each is a full game | |
 | G11 | Foresight, Bias Trainer, Decision journal | Judgement | Unsure: the journal is personal, the others are practice | |

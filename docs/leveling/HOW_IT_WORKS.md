@@ -56,6 +56,23 @@ Examples: a debate in Skill mode counts for "Python". A Python-themed riddle doe
 
 This is decided when the work is done. Switching skill later moves nothing. Older entries keep the skill they have.
 
+## Subskills
+
+[Planned] Python is not one thing. Each part keeps its own stage:
+
+| Python | Last time | Try next |
+|---|---|---|
+| Functions | Hard, 9 of 10 | Expert |
+| Classes | Normal, 6 of 10 | Normal again |
+| Decorators | Easy, 3 of 10 | Easy again |
+
+- Two good results in a row move a subskill up. Two poor ones move it down one step. You can always pick another difficulty.
+- You manage them on the **Subskills page** of the skill: add, rename, merge, archive, set a focus, and practise or test one directly.
+- In other apps you choose the skill and the part: **For Python: Decorators**. The AI then makes the riddle or debate about decorators. That is only the theme, so it does not change your stage. MCQs about decorators do.
+- **Hints and extra tries cost some XP, never all of it.** A Hard riddle: 45 XP with no help, 33 with one hint or one extra try, 20 with more, 10 if you look at the answer without trying.
+- **Practice mode:** no timer, hints and extra tries allowed, feedback after each question.
+- **Test mode:** timer, no hints, one try, feedback at the end. Only these results open a trial, apart from apps that cannot be timed, such as a debate.
+
 ## A day, as an example
 
 Active skill: Python, main area Knowledge.
@@ -76,7 +93,7 @@ Total: 80 XP overall, 45 for Python. Python level 2 needs 100 XP, level 5 needs 
 | A | 30 | 43,500 | Trial A |
 | S | 40 | 78,000 | Trial S |
 
-**You cannot get there with riddles and games.** A trial opens only when three things are there: the level, enough **different** apps, and enough **good results on hard enough work**. For rank B that means level 20, 4 different apps and 5 good results at Hard. The three games count as one app, share a limit of 3 paid rounds a day, and never count as good results here.
+**You cannot get there with riddles and games.** A trial opens only when four things are there: the level, enough **different** apps, enough **good results on hard enough work**, and those results spread over enough **subskills**. For rank B that means level 20, 4 different apps, and 5 good results at Hard in 4 subskills. The three games count as one app, share a limit of 3 paid rounds a day, and never count as good results here.
 
 Who does what in a trial:
 

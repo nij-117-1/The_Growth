@@ -32,8 +32,16 @@ So a good result gives 25, 30, 45 or 60 XP. Failing at something hard still give
 
 Other rules, new in version 2:
 
+- **Help lowers the bonus, never the 20 for the work** (owner's ideas, 2027-01-01). Help means a hint or another try at the same task. Both count the same and are added together. Only Practice mode has them.
+  - One task, such as a riddle: no help, full bonus. One help, half the bonus. Two or more, no bonus, so 20.
+  - Answer shown after a real try: 20. Answer shown without a real try: 10.
+  - A set of questions: solved with no help counts 1, with one help counts half, with more help or after the answer was shown counts 0. The table then uses that score.
+  - Trying again never costs XP already earned: the best of the tries counts, each with its own help count.
+  - The cost is written on the button before it is pressed: "Hint (fewer XP)", "Try again (fewer XP)".
+  - After a wrong answer the right one stays hidden. The person chooses "Try again" or "Show the answer".
+  - Help outside the task, such as an explanation after answering, is free.
 - **Difficulty is fixed before the work starts.** It comes from the setting the person picked, or from the AI when it makes the task. It cannot change after the answer.
-- **Same task again:** the better result counts, once.
+- **Same task again after it is finished:** welcome as review, but it gives no new XP and moves no stage, because the answers are known. New questions on the same subskill are a new task with full XP.
 - **Repeat cap.** The same app and label gives full XP for its first 3 entries a day, then 0. Reason: Memory Quiz writes one `measured` entry per answer, so 20 answers give 600 XP today.
 - **Games share one cap.** Riddles, Puzzles and Guess Game together give full XP for 3 entries a day, then 0.
 - **Unscored entries.** An entry can carry `scored: false`. It shows in the log and gives 0 XP. Used for sleep, food, feelings, body check-ins and money.
@@ -41,6 +49,69 @@ Other rules, new in version 2:
 - **Start date.** Version 2 applies to days from `RULES_V2_FROM`. Older days keep the old rules, so nobody loses a level.
 
 The level curve stays: level `n` starts at `50 * n * (n - 1)` XP.
+
+## Subskills
+
+A skill has parts. In Python: functions, classes, decorators, testing. Someone can be strong in one and new in another, so each part keeps its own **stage**.
+
+**The list.** 6 to 20 subskills per skill. The AI suggests them, starting from the roadmap or skill tree when there is one. The person adds, renames, merges or removes. Each has a fixed id, so renaming loses nothing.
+
+**The stage** is the difficulty to try next: Easy, Normal, Hard or Expert. It is not an XP level. XP stays on the skill.
+
+How the stage moves, decided by code:
+
+- **Start:** the starting check, else Easy for a beginner and Normal for everyone else.
+- **Up one:** two good results in a row at this stage, at least one of them in Test mode.
+- **Stay:** a partly good result.
+- **Down one:** two results under 40% in a row. The best stage ever reached stays visible.
+- **Not tried for 30 days:** the stage stays, and the app suggests a quick check first.
+- A set of fewer than 3 questions does not move the stage. A result with hints or extra tries never moves it up.
+- An attempt at a harder stage counts for that stage. Two good ones there move the person up to it.
+- The app fills in the suggested difficulty. The person can always choose another.
+
+**What the person sees before starting:** "Decorators. Last time: Normal, 8 of 10, 12 December. Today: Hard." After finishing: last time against this time, and what comes next.
+
+**The Subskills page** (`/skills/<id>/subskills`, later a tab of the skill record). For each subskill: stage, best stage, last result, last day, weak point, and "Practise" and "Test" buttons. The person can:
+
+- add, rename, reorder, merge, archive and bring back;
+- ask the AI for missing ones, and pick from its list;
+- set the stage by hand when it is clearly wrong. This is marked "set by you" and gives no XP and no trial credit;
+- mark up to three as focus, so the daily plan prefers them.
+
+Deleting is only possible for a subskill without results. Otherwise it is archived.
+
+**Subskills in other apps.** In Skill mode every app with the switch also has a small choice next to it: **For Python: Decorators**. The options are one subskill, "Whole skill", or "Choose for me" (focus first, then the lowest stage). "Choose for me" is the start value.
+
+- The AI gets the skill and the subskill. A riddle or debate is then about decorators, not about Python in general.
+- The address carries `?skill=<id>&sub=<id>`. The server checks that the subskill belongs to that skill.
+- **Theme or proof.** Only an app that really tests the subskill moves its stage. MCQs about decorators do. A riddle or debate about decorators uses it as a theme: it is saved in the learning note as practice and moves no stage. For Public speaking it is the other way round: a debate does test "answering objections". `loop.ts` says which app tests which kind of skill.
+- General mode sends neither.
+
+**Matching a topic to a subskill:** the app offers the list first. Free text is matched to the closest subskill and shown, so the person can correct it. No match means "Other", which moves no stage. The app offers to add it after the third time.
+
+## Practice mode and Test mode
+
+| | Practice | Test |
+|---|---|---|
+| Timer | none | yes |
+| Hints | allowed, fewer XP | none |
+| Try again | allowed, fewer XP | none, one try |
+| Feedback | after each question | at the end |
+| XP | yes | yes, same table |
+| Moves the stage up | partly (one of the two results) | yes |
+| Counts as a good result for a trial | no | yes |
+
+- Hints and extra tries lower XP as described under XP. A result with either never counts for a trial.
+- **A test is one try.** Answers can be changed until the test is sent or time is up, then they are final. Leaving the page does not stop the clock or give a new try.
+- After a test, the missed questions can be practised as review, without XP.
+- A new test always has new questions. After a test under 70%, the next test on that subskill opens after one finished practice on it.
+- If the app or the AI fails, the try is not used up.
+- The server keeps the clock, as The Edge does. Reloading does not stop it.
+- When time is up, the answers so far are sent. Missing answers count as wrong.
+- First values for MCQs, per question: Easy 45 seconds, Normal 60, Hard 90, Expert 120. Theoretical, per question: 5, 8, 12 and 15 minutes.
+- Settings has extra time (1.5 or 2 times) for anyone who needs it. Those results count fully.
+- An app that cannot be timed sensibly, such as a debate or a drawing, has no switch. Its result counts for a trial when no hints and no extra tries were used.
+- This timer is part of the test. It has nothing to do with time tracking, which never scores.
 
 ## Skill mode and General mode
 
@@ -61,7 +132,7 @@ Rules:
 
 - The server checks that the skill belongs to the person. An unknown id means General mode, and the switch shows it.
 - The person always sees the mode. The skill is not repeated in the form, but it is never secret.
-- Practice apps send only name, goal and level. Limits such as an injury are sent only where physical practice is planned.
+- Practice apps send only the skill's name, goal and level, and the subskill's name and stage. Limits such as an injury are sent only where physical practice is planned.
 - The skill picks the topic. It does not change the difficulty or the judge's rules.
 - No switch where it makes no sense: Feel, health, money, tools, habits, and drills made by code, such as Maths and Memory drills.
 
@@ -129,18 +200,19 @@ A trial is proof. Four parts work together, so no single one can hand out a rank
 - **Judge:** grades each answer. It sees the task, the rules and the answer, never the person's history, so past results cannot sway it.
 - **Code:** opens the trial at the right level, counts the parts, and writes the rank.
 
-**What opens a trial.** XP alone is not enough. All three must be true, counted since the last rank:
+**What opens a trial.** XP alone is not enough. All four must be true, counted since the last rank:
 
-| Trial | Skill level | Different apps used | Good results at this difficulty or harder |
-|---|---|---|---|
-| D | 5 | 2 | 3 at Normal |
-| C | 10 | 3 | 5 at Normal |
-| B | 20 | 4 | 5 at Hard |
-| A | 30 | 5 | 8 at Hard |
-| S | 40 | 5 | 8 at Expert |
+| Trial | Skill level | Different apps used | Good results at this difficulty or harder | Spread over subskills |
+|---|---|---|---|---|
+| D | 5 | 2 | 3 at Normal | 2 |
+| C | 10 | 3 | 5 at Normal | 3 |
+| B | 20 | 4 | 5 at Hard | 4 |
+| A | 30 | 5 | 8 at Hard | 6 |
+| S | 40 | 5 | 8 at Expert | 8 |
 
 - Only work that counts for this skill is counted.
 - Riddles, Puzzles and Guess Game count as one app together, and their results do not count in the last column.
+- Being strong in one subskill is not enough. If the skill has fewer subskills, all of them are needed.
 - At least one of the apps must be from the Prove stage, such as Test or Mastery.
 - If fewer apps suit the skill, the number needed drops to what is available.
 - For physical and creative skills, recorded results, finished pieces and reached milestones count as good results, without a difficulty.
@@ -175,7 +247,7 @@ Passing writes one log entry: key `trial:<skillId>:<rank>`, proof `measured`. Th
 
 The activity log keeps only short neutral labels, so nobody can tell from it what someone found hard. Learning notes fill that gap.
 
-- One short note per finished practice: skill, day, app, topic, difficulty, result, and at most one weak point.
+- One short note per finished practice: skill, subskill, day, app, topic, mode, difficulty, result, and at most one weak point.
 - The weak point comes from the judge's tip or the wrong answers, never from the person's private text.
 - Kept in their own file, newest 500 per skill. The person can read and delete them on the skill record.
 - Not kept for Feel, health, food, money or people.
@@ -242,7 +314,7 @@ Rules:
 
 - **They are a plan for the active skill, chosen by the Coach.** Each names the app, the topic, the amount and one line why. Example for Public speaking: "One debate on remote work, Hard. You often skip the strongest objection."
 - **Code makes the list, the Coach chooses from it.** The code offers up to 10 suitable tasks from the active apps of the skill. The Coach picks and words them, using the learning notes. It cannot invent an app, change XP or add a fourth. If the AI is not available, the code picks.
-- **The order of choice:** what the next trial still needs, then a weak spot, then a stage of the loop not used for 7 days. Not the same app for Growth two days in a row, unless it is the only one that fits.
+- **The order of choice:** what the next trial still needs, then the subskill with the lowest stage or a weak spot, then a stage of the loop not used for 7 days. Not the same app for Growth two days in a row, unless it is the only one that fits.
 - **At most one game a day** as a quest, and only for a skill with main area Mind.
 - **Other skills:** each has its own plan, made when that skill is made active. Finishing one full plan is a complete day. Nobody is asked to do all skills daily.
 - The three are fixed when the day is first opened, so they do not move while you work.
@@ -279,7 +351,7 @@ Default next steps:
 - Conversations, then the same situation harder
 - Any training app with nothing better, then the next open quest
 
-The topic travels in the address as `?topic=`, at most 200 characters. Only the topic and the skill id (`?skill=`) travel. Never put answers, scores or personal text in an address.
+The topic travels in the address as `?topic=`, at most 200 characters. Only the topic, the skill id (`?skill=`) and the subskill id (`?sub=`) travel. Never put answers, scores or personal text in an address.
 
 ## Time (tracking only)
 

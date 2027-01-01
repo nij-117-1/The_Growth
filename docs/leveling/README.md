@@ -61,7 +61,7 @@ Chat and agents stay in the top bar as the helper you can call from anywhere.
 ## Decisions I made, change any of them
 
 - D1. **Time is tracking only (owner, 2026-12-31).** The app shows how much time you spent. Time never gives XP, levels or ranks.
-- D2. **Merge the doors, not the data.** Merged apps become tabs on one page. Stored files stay as they are and old addresses redirect.
+- D2. **Merge the doors, not the data.** Merged apps become tabs on one page, or a page where you choose first when the activities are different. Stored files stay as they are and old addresses redirect.
 - D3. **Merges are proposals (owner, 2026-12-31).** A group is merged only when its line in `MERGE_DECISIONS.md` says `yes`. If all are approved, 139 entries become 63.
 - D4. **No punishment.** No XP loss, no public leaderboard, no random rewards. A missed day costs nothing. This keeps the existing rule Q8.
 - D5. **The Quest system is on for new users.** People who chose Classic keep it. Today it is off for everyone.
@@ -75,6 +75,10 @@ Chat and agents stay in the top bar as the helper you can call from anywhere.
 - D14. **No farming, and a daily plan per skill (owner's idea, 2026-12-31).** A trial needs level, variety and good results. The Coach picks three quests a day for the active skill from a list the code makes.
 - D15. **A Skill Guide helps choose and set up a skill, and daily quests use only the active apps of that skill (owner's idea, 2026-12-31).** It builds on the starter packs and app manager that exist.
 - D16. **Skill mode and General mode in each training app (owner's idea, 2027-01-01).** Opened from a skill, the AI uses the skill for the topic. Opened directly, it does not. A switch shows and changes it.
+- D17. **Each subskill has its own stage, and tests have a timer while practice does not (owner's idea, 2027-01-01).** Code moves the stage from the last results. A trial needs good results across several subskills.
+- D18. **Hints give fewer XP, subskills have their own page, and Skill mode sends the subskill too (owner's ideas, 2027-01-01).** A theme is not proof: a riddle about decorators does not raise Decorators.
+- D19. **Small first try before the rest (owner agreed, 2027-01-01).** Phase 1 is Python with MCQs only. Each later phase starts when the owner says so.
+- D20. **Trying again costs XP like a hint, and a test is one try (owner's idea, 2027-01-01).** Two or more helps give 20, not 15, so solving late never pays less than giving up.
 - D11. **Backup first.** S00 comes before any change to how data is written.
 
 ## Still open

@@ -9,11 +9,18 @@ Marks: [ ] waiting, [~] running, [x] done and checked, [!] partial or blocked. O
 - Subagents: do not run the app, they have few tools (2026-12-31)
 - Merges: decided by a human in `MERGE_DECISIONS.md`, waiting
 - Levels must mean something, and the AI may decide XP in some apps (2026-12-31)
+- Order: a small first try before the rest, no building until the owner says so (2027-01-01)
 - What gives XP (D6 in `README.md`): assumed, not confirmed
 
-## Wave 0
+## Phase 1: first try (Python, MCQs)
 
 - [ ] S00 Backup and a way back
+- [ ] F1 XP for difficulty and hints
+- [ ] F2 Subskills page
+- [ ] F3 MCQs: right difficulty, hints and a timed test (owner tries it)
+
+## Phase 2: foundation
+
 - [ ] S01 Finished tasks and agent ticks reach the log
 - [ ] S01A Agent work reaches the log
 - [ ] S02 Rules version 2
@@ -22,9 +29,11 @@ Marks: [ ] waiting, [~] running, [x] done and checked, [!] partial or blocked. O
 - [ ] S04A The judge
 - [ ] S04B Learning notes
 - [ ] S04C Skill mode and General mode
+- [ ] S04D Subskills in every app
+- [ ] S04E Practice mode and Test mode for other apps
 - [ ] S05 Prove it: three apps in a row (owner tries it)
 
-## Wave 1
+## Phase 3: the game
 
 - [ ] S06 Quests
 - [ ] S06A Skill Guide and active apps
@@ -37,7 +46,7 @@ Marks: [ ] waiting, [~] running, [x] done and checked, [!] partial or blocked. O
 - [ ] S11 Expeditions
 - [ ] S11A Coach as the voice of the system
 
-## Wave 2
+## Phase 4: all apps
 
 - [ ] W01 Think A
 - [ ] W02 Think B
@@ -48,7 +57,7 @@ Marks: [ ] waiting, [~] running, [x] done and checked, [!] partial or blocked. O
 - [ ] W07 Plan and work
 - [ ] W08 Personal
 
-## Wave 3
+## Phase 5: join it together
 
 - [ ] S12 Integrator: one menu, old addresses
 - [ ] S12A Agent merges (approved only)

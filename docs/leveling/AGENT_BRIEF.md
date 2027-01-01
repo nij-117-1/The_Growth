@@ -20,7 +20,7 @@ Load a skill only when needed: `nextjs-development` for pages and actions, `scre
 ## Must hold
 
 - **Scope.** Edit only what your card owns, plus your app's routes and its spec in `test_setup/e2e/specs/`.
-- **Shared files.** In wave 2, do not edit `next.config.ts`, `features/navigation`, `config/`, tool registries, layouts, `globals.css`, `features/system`, `features/activity-log` or `features/common`. Write the exact change you need under "Shared requests".
+- **Shared files.** In phase 4, do not edit `next.config.ts`, `features/navigation`, `config/`, tool registries, layouts, `globals.css`, `features/system`, `features/activity-log` or `features/common`. Write the exact change you need under "Shared requests".
 - **Data.** Never change the format or place of saved data without a reader for the old one. Never open real user data or `.env` files. Use made-up data.
 - **Trust.** The user comes from `validateIdentity()`. The server decides that work is finished. Labels are fixed text, never what the person wrote.
 - **XP.** No app and no AI reply contains an XP number. Apps record difficulty and result. `lib/xp.ts` does the rest.
@@ -57,10 +57,10 @@ Do not edit `PROGRESS.md`. The main agent does that after checking your report. 
 
 ## For the main agent
 
-- Waves 0 and 1: one subagent at a time. Wave 2: up to 8 at once, one per card. W03 before W07 if both need `people/actions.ts`.
+- Phases 1, 2, 3 and 5: one subagent at a time. Phase 4: up to 8 at once, one per card. W03 before W07 if both need `people/actions.ts`.
 - After each report: read the diff, run the type check and the tests yourself, then tick `PROGRESS.md`. A claim without evidence is not a tick.
 - Apply shared requests yourself in one pass, or in S12.
-- Stop after S05 and after S09 so the owner can try the app.
+- Stop after F3, S05 and S09 so the owner can try the app.
 - Ask the owner before committing. One commit per step, so each step can be reversed alone.
 - No step runs on real data before the owner has made a backup (S00).
 
