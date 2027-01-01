@@ -49,7 +49,25 @@ export interface ActivityEntry {
   minutes?: number;
   correct?: number;
   total?: number;
+  /** Fixed before the work starts: 1 Easy, 2 Normal, 3 Hard, 4 Expert. Only practice with a score sets it. */
+  difficulty?: Difficulty;
+  /**
+   * Credited result in percent, 0 to 100. For one task: 100 when solved, else 0.
+   * For a set: already includes the help rules (see practice-xp.ts), so the help fields are not applied again.
+   */
+  result?: number;
+  /** Hints used on the counted attempt (one task only). */
+  hints?: number;
+  /** Extra tries on the counted attempt (one task only). */
+  retries?: number;
+  /** The answer was shown: "after-try" after a real attempt, "without-try" before one. */
+  shown?: ShownMode;
 }
+
+export const DIFFICULTIES = [1, 2, 3, 4] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+export const SHOWN_MODES = ["after-try", "without-try"] as const;
+export type ShownMode = (typeof SHOWN_MODES)[number];
 
 export const ACTIVITY_VIEWS = ["classic", "quest"] as const;
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];

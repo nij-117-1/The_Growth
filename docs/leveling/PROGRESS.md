@@ -15,7 +15,7 @@ Marks: [ ] waiting, [~] running, [x] done and checked, [!] partial or blocked. O
 ## Phase 1: first try (Python, MCQs)
 
 - [x] S00 Backup and a way back: built and tested with made-up data (8 tests). Real data is `/home/weare/test2/data`; first real backup made and verified (178 files) at `/home/weare/test2/growth-backups/growth-data-20270101-040530`. The app was not running during the backup.
-- [ ] F1 XP for difficulty and hints
+- [x] F1 XP for difficulty and hints: `activity-log/lib/practice-xp.ts` (rules and set scoring), log fields and same-key rule in `entries.ts`, tests in `practice-xp.test.ts` (16 pass). Old entries keep their XP; `tsc` passes. `store.test.ts` fails on `server-only` under the plain test runner, as before this step.
 - [ ] F2 Subskills page
 - [ ] F3 MCQs: right difficulty, hints and a timed test (owner tries it)
 

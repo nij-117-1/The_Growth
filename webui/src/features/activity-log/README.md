@@ -30,3 +30,13 @@ Rules:
 `/settings/quest` has two: **Quest system** (the Quest view here and the status panel on the Focus dashboard) and **Quest interface** (the look, only while the system is on). The look is the `data-quest-ui` block in `app/globals.css`.
 
 XP values and levels are in `lib/xp.ts`. Test: `lib/activity.test.ts`.
+
+## Practice XP with difficulty and help
+
+Rules are in `docs/leveling/GAME_RULES.md` ("XP"). The code is `lib/practice-xp.ts`, pure and tested in `lib/practice-xp.test.ts`.
+
+- Entries with no `difficulty` keep today's XP, so old totals do not move.
+- A `measured` entry with `difficulty` (1 Easy to 4 Expert) earns 20 for the work plus a bonus from `result` (0 to 100).
+- One task: `hints` and `retries` are added together. One halves the bonus, two or more remove it. `shown` is `after-try` (20) or `without-try` (10).
+- A set: `scoreSet()` turns the questions into one percent, which goes in `result`. Help is already counted there, so `total` marks the entry as a set and the help fields are not applied again.
+- Same `key` recorded twice: if either entry has a difficulty, the one with more XP is kept. Otherwise the newer one replaces the older, as before.

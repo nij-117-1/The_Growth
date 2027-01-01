@@ -1,6 +1,7 @@
 /** Pure rules for the activity log. No I/O and no clock reads. */
 import { addDays, dateKey, isDateKey, parseDateKey } from "../../tools/tasks/lib/dates";
-import { AREAS, PROOFS, SOURCE_LABELS, type ActivityEntry, type Area, type SourceId } from "../types";
+import { AREAS, PROOFS, SHOWN_MODES, SOURCE_LABELS, type ActivityEntry, type Area, type ShownMode, type SourceId } from "../types";
+import { entryXp, isDifficulty } from "./practice-xp";
 
 export const LOG_LIMIT = 50_000;
 const LABEL_MAX = 80;
@@ -28,11 +29,24 @@ export function toEntry(value: unknown): ActivityEntry | null {
   if (typeof raw.masterSubjectId === "string" && raw.masterSubjectId && raw.masterSubjectId.length <= 100) {
     entry.masterSubjectId = raw.masterSubjectId;
   }
-  for (const field of ["minutes", "correct", "total"] as const) {
+  for (const field of ["minutes", "correct", "total", "hints", "retries"] as const) {
     const number = amount(raw[field]);
     if (number !== undefined) entry[field] = number;
   }
+  if (isDifficulty(raw.difficulty)) entry.difficulty = raw.difficulty;
+  if (typeof raw.result === "number" && Number.isFinite(raw.result)) {
+    entry.result = Math.min(100, Math.max(0, Math.round(raw.result)));
+  }
+  if (typeof raw.shown === "string" && (SHOWN_MODES as readonly string[]).includes(raw.shown)) {
+    entry.shown = raw.shown as ShownMode;
+  }
   return entry;
+}
+
+/** Only when a difficulty is involved. Old entries keep the rule "the newer one wins". */
+function keepsBetter(previous: ActivityEntry, next: ActivityEntry): boolean {
+  if (previous.difficulty === undefined && next.difficulty === undefined) return false;
+  return entryXp(previous) > entryXp(next);
 }
 
 export function normalizeLog(value: unknown): ActivityEntry[] {
@@ -40,12 +54,17 @@ export function normalizeLog(value: unknown): ActivityEntry[] {
   return value.flatMap((item) => toEntry(item) ?? []);
 }
 
-/** Adds entries, replacing any with the same key, so recording twice counts once. */
+/**
+ * Adds entries, so recording twice counts once. Same key: the newer entry replaces the old one,
+ * except that practice with a difficulty keeps the one with more XP (the better try).
+ */
 export function addEntries(log: readonly ActivityEntry[], added: readonly ActivityEntry[]): ActivityEntry[] {
   const byKey = new Map(log.map((entry) => [entry.key, entry]));
   for (const item of added) {
     const entry = toEntry(item);
-    if (entry) byKey.set(entry.key, entry);
+    if (!entry) continue;
+    const previous = byKey.get(entry.key);
+    byKey.set(entry.key, previous && keepsBetter(previous, entry) ? previous : entry);
   }
   return [...byKey.values()].sort(oldestFirst).slice(-LOG_LIMIT);
 }
