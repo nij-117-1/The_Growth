@@ -60,7 +60,7 @@ Question: does it feel good when each part of a skill has its own difficulty, an
 
 ### F3 MCQs: right difficulty, hints and a timed test
 - Depends on: F2. Size: M.
-- Today: MCQs start at "intermediate" for every topic, have no timer and no hints, never reach the log, and finish only in the browser.
+- Today: the MCQ form starts at "advanced" for every topic (only the server schema says "intermediate"). They have no timer and no hints, never reach the log, and finish only in the browser.
 - Owns: `features/practice/testing-portal/` (MCQs only), new `features/system/test-mode/`, the extra time setting.
 - Build:
   - [ ] Choose a subskill of the active skill, or type a topic as today. Show the last result and fill in the suggested difficulty. The person can change it.

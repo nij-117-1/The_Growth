@@ -5,9 +5,10 @@ You own one card in `STEPS.md`. Build it, check it, report it.
 ## Read, in this order
 
 1. `docs/leveling/README.md`, `GAME_RULES.md`, and your card in `STEPS.md`. Then your groups in `MERGE_DECISIONS.md`: only a `yes` may be merged. Details are in `MERGE_MAP.md`.
-2. `webui/AGENTS.md`. It wins over this file on code style and data rules.
-3. `webui/src/features/activity-log/README.md`, before you record anything.
-4. The Next.js docs in `webui/node_modules/next/dist/docs/` before using an API you are unsure of. This version differs from what you remember.
+2. `changes/README.md`, then the guide in `changes/` for each page you touch. For anything visible, also `changes/DESIGN.md`. Rules and steps win over guides.
+3. `webui/AGENTS.md`. It wins over this file on code style and data rules.
+4. `webui/src/features/activity-log/README.md`, before you record anything.
+5. The Next.js docs in `webui/node_modules/next/dist/docs/` before using an API you are unsure of. This version differs from what you remember.
 
 Load a skill only when needed: `nextjs-development` for pages and actions, `screen-fix` for a merged page, `design-lab` for S08, S09 and S13.
 
