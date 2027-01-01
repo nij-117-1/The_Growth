@@ -1,0 +1,150 @@
+# v3.2 apps: what to combine
+
+A proposal. Nothing is merged yet. Page layout is in `design_standard.md`.
+
+**Today: 139 entries.** That is the 138 in the code's app list, plus The Edge, which is not in the menu yet.
+
+**After: 64 apps**, and 2 entries retired. No exercise is removed: each old app becomes a mode or tab of the new one.
+
+## When apps may be combined
+
+1. The person comes with the same goal.
+2. They share the same kind of input, or the same saved data.
+3. The new name makes sense without explaining it.
+4. Each mode is one click away and has its own address.
+5. At most 5 modes in the header. More than that needs a start page with cards.
+
+## Final list
+
+Names in brackets become modes. An app without brackets does not change.
+
+### Think: 18 to 8
+
+- [ ] **Think Drills** `/think` (Think Drills, Bias Trainer `/think/bias`)
+- [ ] **Logic Games** `/think/puzzle` (Puzzles, Riddles `/think/riddle`, Guess Game `/think/guess-game`)
+- [ ] **Maths** `/think/maths` (Maths track, Maths Coach `/think/coach`)
+- [ ] **Codes** `/think/codes` (Codebreaker, Signal Desk `/think/codes/signals`, Steganography Lab `/think/codes/stego`)
+- [ ] **Detective** `/think/deduction` (Case File, Cross-Examine `/think/cross-examine`)
+- [ ] **Scenarios** `/think/simulator` (Simulator, Foresight `/think/foresight-trainer`, Battleground `/think/battleground`)
+- [ ] **Observation** `/think/observation-trainer`
+- [ ] **Focus session** `/think/focus-session`
+
+### Communicate: 12 to 6
+
+- [ ] **Conversations** `/communicate/everyday-talk` (Everyday, Real situations `/communicate/real-situations`, Senior meeting `/communicate/executive-eq`, Compliments `/communicate/flattery-trainer`, Prepare a hard talk `/communicate/hard-talk`)
+- [ ] **Speaking** `/communicate/extempore` (Extempore, Say It Straight `/communicate/clarity-trainer`, Joke Coach `/communicate/joke-coach`)
+- [ ] **Debate** `/communicate/debate`
+- [ ] **Negotiation** `/communicate/negotiation`
+- [ ] **Confidence** `/communicate/confidence-builder`
+- [ ] **Chat rooms** `/communicate/chat-rooms`
+
+### Language: 14 to 7
+
+- [ ] **Daily Lesson** `/linguistic/today` (Lesson, Word of the Day `/linguistic/word-of-the-day`, Sentence of the Day `/linguistic/sentence-of-the-day`)
+- [ ] **Phrases** `/linguistic/everyday` (Everyday Phrases, Sentence Patterns `/linguistic/patterns`)
+- [ ] **Listening** `/linguistic/sounds` (Sounds and Script, Numbers by Ear `/linguistic/numbers`, Overheard `/linguistic/overheard`)
+- [ ] **Language Quiz** `/linguistic/language-tester` (Quiz, Fill in the Blank `/linguistic/language-tester/fib`, Translation `/linguistic/language-tester/challenge`)
+- [ ] **My Words** `/linguistic/words`
+- [ ] **Roleplay** `/linguistic/roleplay`
+- [ ] **Snap** `/linguistic/snap`
+
+### Create: 14 to 5
+
+- [ ] **Creative Exercises** `/create` (Exercises, Idea Gym `/create/idea-gym`, Idea Mixer `/create/mixer`)
+- [ ] **Craft Studios** `/create/studio` (start page with Figure timer `/create/studio/figure-timer`, Colour `/create/studio/colour-trainer`, Ear `/create/studio/ear-trainer`, Rhythm `/create/studio/rhythm-trainer`, Metronome `/create/studio/metronome`, Chord player `/create/studio/chord-player`, Recorder `/create/studio/recorder`)
+- [ ] **Story Sayer** `/create/story-sayer`
+- [ ] **Daily Task** `/create/daily-task`
+- [ ] **Visual Feedback** `/create/visual-feedback`
+
+### Learn: 15 to 7
+
+- [ ] **Study Plan** `/learn/roadmap` (Plan, Learning Tasks `/learn/tasks`, How to Be 1% `/learn/how-to-be-1-percent`)
+- [ ] **What to learn next** `/learn/topic-suggestions` (Next Topics, 80/20 Topics `/learn/pareto-topics`, Topic of the Day `/learn/topic-of-the-day`)
+- [ ] **Learn a topic** `/learn/adaptive-tutor` (Explain, Key Points `/learn/key-points`, Course `/learn/course-builder`)
+- [ ] **Sources** `/learn/resource-suggestor` (Resources, News `/learn/trends`, Papers `/learn/arxiv`)
+- [ ] **Reader** `/learn/reader`
+- [ ] **Maps and Skills** `/learn/knowledge-map`
+- [ ] **Milestones** `/learn/milestones`
+
+### Remember: 6 to 2
+
+- [ ] **Review** `/remember/memory-revision` (Due today, Quiz `/remember/memory-quiz`, Question Bank `/remember/memory-questions`, Mnemonics `/remember/memory-helper`)
+- [ ] **Memory Drills** `/remember/memory` (Drills, Memory palace `/remember/memory/palace`)
+
+### Test yourself: 9 to 6
+
+- [ ] **Test** `/test-yourself/mcq` (MCQs, Theoretical `/test-yourself/theoretical`, Grade my answer `/test-yourself/grader`)
+- [ ] **Answers** `/test-yourself/expert-answer` (Expert Answer, Solve an MCQ `/test-yourself/solve-mcq`)
+- [ ] **Mastery** `/test-yourself/mastery`
+- [ ] **Challenges** `/test-yourself/challenges`
+- [ ] **Scoreboard** `/test-yourself/scores`
+- [ ] **The Edge** `/gym/edge`
+
+### Wellbeing, Work and Organise: 9 to 5
+
+- [ ] **Boxing Coach** `/wellbeing/martial-arts`
+- [ ] **Career** `/work/career` (Job board, CV `/work/career/cv`, Choose a skill `/work/career/choose`)
+- [ ] **Projects** `/work/projects` (Projects, Get known `/path/known`)
+- [ ] **Interview** `/work/interview`
+- [ ] **Practice Log** `/organise/practice-log`
+
+### Personal: 33 to 12, plus Money Practice Month from Work
+
+- [ ] **Feel** `/personal/feel` (start page with Stressed now `/personal/feel/stress`, Pause `/personal/feel/pause`, Wait ten minutes `/personal/feel/wait`, Bounce back `/personal/feel/bounce-back`, Check-in `/personal/feel/check-in`, Patterns `/personal/feel/patterns`)
+- [ ] **Body** `/personal/body` (Basics, Sleep `/personal/body/sleep`, Timers `/personal/body/timer`, Recovery `/path/recovery`)
+- [ ] **Food** `/personal/food-diary` (Diary, Nutrition `/personal/nutrition`, Ingredients `/personal/ingredients`, Recipes `/personal/recipe-finder`)
+- [ ] **Money** `/personal/money-first-step` (Start, Practice month `/money/practice`, Calculators `/personal/calculators`, Budget `/personal/budget`)
+- [ ] **Tasks** `/tasks` (Tasks, Daily Schedule `/tasks/daily-schedule`, Reminders `/tasks/reminders`, Counters `/tasks/counters`)
+- [ ] **Promises** `/personal/promises` (To other people, To myself `/tasks/promise-land`)
+- [ ] **My Path** `/path/map` (Map, Coach circle `/path/coach`)
+- [ ] **My Activity** `/personal/log` (Activity log, Weekly Review `/personal/review`)
+- [ ] **Notes** `/personal/notes`
+- [ ] **Decision journal** `/personal/decisions`
+- [ ] **Brain Check-in** `/personal/brain-check-in`
+- [ ] **Trip checklist** `/personal/trip-checklist`
+
+### General: 9 to 6
+
+- [ ] **Diagrams and Charts** `/general/diagram` (Diagram, Charts `/general/charts`)
+- [ ] **Markdown** `/general/markdown-viewer` (Write and preview, From an image `/general/vision`)
+- [ ] **Speech** `/general/live-transcription` (Speech to text, Text to speech `/general/text-to-speech`)
+- [ ] **Web Search** `/general/web-search`
+- [ ] **AI Detector** `/general/ai-detector`
+- [ ] **RSS Reader** `/general/rss/viewer`
+
+### Retired
+
+- [ ] **Daily session** `/think/session`: only once Expedition is built, which replaces it in `GAME_RULES.md`.
+- [ ] **Motivation** `/personal/motivation`: already hidden while the Mindset Coach agent is on. Check its saved data first.
+
+## Looks similar, but keep apart
+
+- **Test and Answers.** Answers shows the solution, which must never be one click away during a test.
+- **Debate, Negotiation and Conversations.** A debate has rounds and a verdict. A negotiation has limits and an offer. Each needs its own screen.
+- **Milestones and Scoreboard.** One is "I can do this", the other is a number over time.
+- **Memory Drills and Review.** One trains memory itself, the other keeps what you learned.
+
+## Rules that must survive a merge
+
+- **Different apps for a trial.** `GAME_RULES.md` asks for up to 5 different apps. Merging makes that harder. My suggestion: each mode counts as its own kind of practice, except Logic Games, which counts once. Needs your decision.
+- **The daily XP limit** is per app and label. Keep the label of each mode, so a merge does not lower anyone's XP.
+- **"Stressed now" stays one click away.** Someone upset should not have to search for it.
+- **Most of these pages are adopted designs.** Keep each mode's working area. Change only the header, the switch between modes, and the scrolling.
+
+## How to merge safely
+
+- [ ] Keep each mode's feature folder, saved data and log keys. Only the page around it changes.
+- [ ] Keep old addresses working. If an address changes, add a redirect in `next.config.ts` and a line in `MOVED_ADDRESSES`.
+- [ ] Add each old address to `FOLDED_APPS` in `app-categories.ts`, so saved boards show the new app and search still finds the mode.
+- [ ] Update the starter packs and the category list.
+- [ ] Run the catalogue tests.
+
+## Order
+
+1. **Already close in the code:** Language Quiz, Test, Money, Codes, Craft Studios, Memory Drills.
+2. **Same goal, separate pages:** Logic Games, Learn a topic, What to learn next, Sources, Review, Food, Tasks.
+3. **Largest screens, one at a time:** Conversations, Scenarios, Speaking.
+
+Start with **Test** as the model app. It is central to the game rules, and it will show whether the layout works before the others follow.
+
+I compared apps by their description, page code and shared parts. I did not use every app in a browser, so open both screens before each merge.
