@@ -13,6 +13,7 @@ function item(text: string, correct: "A" | "B" | "C" | "D"): McqItem {
     options: { A: "a", B: "b", C: "c", D: "d" },
     correct_answer: correct,
     explanation: "Because.",
+    hint: "",
   };
 }
 

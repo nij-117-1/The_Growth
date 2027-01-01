@@ -39,8 +39,20 @@ export const McqFormSchema = z.object({
   context_setting: z.string().trim().min(1, "Context setting is required").max(200, tooLong(200)),
   custom_instructions: z.string().trim().max(1000, tooLong(1000)).default(""),
   past_questions: z.string().trim().max(5000, tooLong(5000)).default(""),
+  /** practice: hints and retries, no clock. test: one try, no hints, a clock. */
+  mode: z.enum(["practice", "test"]).default("practice"),
+  /** 1 Easy, 2 Normal, 3 Hard, 4 Expert. Fixed before the questions are written. */
+  difficulty: z.number().int().min(1).max(4).default(2),
+  /** Extra time for a test, in percent: 0, 25, 50 or 100. Ignored in practice. */
+  extra_time: z.union([z.literal(0), z.literal(25), z.literal(50), z.literal(100)]).default(0),
+  /** The skill and subskill this set is for. Empty when the topic is typed freely. */
+  skill_id: z.string().max(100).default(""),
+  subskill_id: z.string().max(100).default(""),
 });
 export type McqFormValues = z.infer<typeof McqFormSchema>;
+
+/** The AI difficulty wording that goes with each numeric difficulty. */
+export const DIFFICULTY_WORDS = ["beginner", "intermediate", "advanced", "expert"] as const;
 
 export const McqRequestSchema = z.object({
   topic: z.string().min(1),
@@ -67,12 +79,45 @@ export const McqItemSchema = z.object({
   correct_answer: z.string(),
   /** Why the correct option is right. Empty for sets saved before explanations existed. */
   explanation: z.string().default(""),
+  /** One short hint, written with the question. Empty for sets saved before hints existed. */
+  hint: z.string().default(""),
 });
 export type McqItem = z.infer<typeof McqItemSchema>;
+
+/** What the server returns once a set is finished. Shown on the set, and kept with it. */
+export const McqFinishedSchema = z.object({
+  percent: z.number(),
+  count: z.number(),
+  rightCount: z.number(),
+  helped: z.boolean(),
+  late: z.boolean(),
+  xpTotal: z.number(),
+  xpWork: z.number(),
+  xpBonus: z.number(),
+  band: z.enum(["tried", "partly", "good"]),
+  previous: z
+    .object({ percent: z.number(), day: z.string(), stage: z.string(), mode: z.string() })
+    .nullable(),
+  warnings: z.array(z.string()),
+});
+export type McqFinished = z.infer<typeof McqFinishedSchema>;
 
 export const McqResponseSchema = z.object({
   questions: z.array(McqItemSchema),
   status: z.string().default("success"),
+  /** The saved set on the server. Missing for sets made before sets were saved. */
+  setId: z.string().optional(),
+  mode: z.enum(["practice", "test"]).optional(),
+  difficulty: z.number().int().min(1).max(4).optional(),
+  /** Test only: when the clock started and when it ends (ISO). */
+  startedAt: z.string().nullable().optional(),
+  deadline: z.string().nullable().optional(),
+  timeLimitSeconds: z.number().nullable().optional(),
+  /** The server's time when it answered. */
+  serverNow: z.string().optional(),
+  skill: z.object({ id: z.string(), subId: z.string().nullable() }).nullable().optional(),
+  /** Filled in once the set is finished, so a reload shows the same result. */
+  finished: McqFinishedSchema.nullable().optional(),
 });
 export type McqResponse = z.infer<typeof McqResponseSchema>;
 

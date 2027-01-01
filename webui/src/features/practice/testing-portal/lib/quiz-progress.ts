@@ -18,6 +18,12 @@ export const CONFIDENCE_OPTIONS: readonly { value: Confidence; label: string }[]
 export interface AnswerRecord {
   selected?: string;
   confidence?: Confidence;
+  /** Practice: wrong picks that were tried again. Each one is a retry (fewer XP). */
+  wrongTries?: number;
+  /** Practice: the hint was opened (fewer XP). */
+  hintUsed?: boolean;
+  /** The answer was shown (counts 0 for the set). */
+  shown?: boolean;
 }
 
 export interface QuizProgress {

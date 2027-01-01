@@ -15,6 +15,7 @@ const question = (overrides: Record<string, unknown> = {}) => ({
   options: { A: "var", B: "let", C: "const", D: "static" },
   correct_answer: "C",
   explanation: "const creates a binding that cannot be reassigned, so it is the constant form.",
+  hint: "Think about which keyword makes a name that cannot be reassigned.",
   ...overrides,
 });
 

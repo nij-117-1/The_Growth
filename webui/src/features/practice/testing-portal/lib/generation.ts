@@ -44,6 +44,7 @@ export function mcqOutput(count: number) {
           options: z.object({ A: option, B: option, C: option, D: option }),
           correct_answer: z.enum(["A", "B", "C", "D"]),
           explanation: z.string().min(10).max(600),
+          hint: z.string().min(5).max(300),
         }),
       )
       .length(count),
@@ -88,6 +89,7 @@ export const MCQ_INSTRUCTIONS = `You write multiple choice exam questions for th
 - Write exactly the number of questions requested in "Number of questions".
 - Each question has four options labelled A, B, C, and D. Exactly one is correct. Make the wrong options plausible.
 - For each question write an "explanation": two or three sentences on why the correct option is right and why the most tempting wrong option is not. Do not refer to options by letter, because their order is changed afterwards. Do not use "all of the above" or "none of the above".
+- For each question write a "hint": one short sentence that points at the idea needed, without giving the answer and without naming a letter or an option.
 - Put code, commands and identifiers in \`backticks\`.
 - Set the difficulty to "Difficulty level" and the style to "Question type".
 - Write for the "Context setting" (for example, an interview or a course).
