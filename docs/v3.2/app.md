@@ -283,11 +283,12 @@ Each mode keeps its address. Each merged app has one title and one mode switch, 
 Still open:
 - **Tasks sidebar:** its Tools group still links to Daily Schedule, Reminders and Counters, which now repeat the mode switch. Decide whether to remove those links.
 - **Feel, Wait ten minutes and Bounce back:** the two modes not in the switch have a mode heading added on their pages.
-- **Projects:** the frame caps at a wider width than the Get known content, so its left edge sits a little further left.
+- **Projects:** done. Get known now uses the same width as the Projects frame and hub.
 - **Path and Tasks:** the Path sidebar and the Tasks sidebar switch when moving between Promises, Body's Recovery and Projects' Get known. This is expected, but it is a jump.
 - **Purpose lines** still in the open on adopted pages: Boxing Coach, Interview (two), Practice Log, Brain Check-in, Trip checklist (its status line carries a safety notice), Maps and Skills, Milestones, Creative Exercises' start screens, and others. Moving them needs your yes. Notes and Decision journal are done.
-- **Unwrapped routes:** `/path/map/new`, `/path/coach/view`, `/tasks/daily-schedule/[id]`, `/tasks/habits`, `/tasks/habits/[id]`. They are outside the frames.
-- **Dead code:** `CareerShell` is no longer used, and `MoneyShell` and `PracticeTabs` have no importers.
+- **Sub-routes:** done. `/path/map/new`, `/path/coach/view` and `/tasks/daily-schedule/[id]` are in their frames. `/tasks/habits` and `/tasks/habits/[id]` are redirects to the Daily Schedule, so they reach the frame through their targets.
+- **Dead code:** removed. `CareerShell`, `MoneyShell` and `PracticeTabs` are deleted, since nothing imported them.
+- **Sidebar names:** a name given in the catalogue now wins over the tool's own title, so merged apps show their own name.
 - Nothing is checked in a browser: layout at 1366 by 768 and 1920 by 1080, phone width, focus rings, light and dark mode.
 
 ## Rules that must survive a merge

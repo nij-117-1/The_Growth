@@ -113,7 +113,8 @@ function Body({ habit, store, today }: { habit: Habit; store: HabitStore; today:
       <header className="flex items-center gap-3">
         <span className={cn("size-4 shrink-0 rounded-full", colors.bar)} aria-hidden />
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{habit.name}</h1>
+          {/* h2: the Tasks frame above already has the page's one h1 (docs/v3.2 design_standard.md, section 6). */}
+          <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{habit.name}</h2>
           <p className="text-sm text-muted-foreground">
             {habit.time ? `${formatTime(habit.time)} · ` : ""}
             {describeFrequency(habit)}

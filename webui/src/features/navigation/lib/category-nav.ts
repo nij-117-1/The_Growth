@@ -142,8 +142,8 @@ function build(): Map<string, AreaDefinition> {
       const groups: NavGroup[] = APP_GROUPS.flatMap((label) => {
         const items = (apps[label] ?? []).flatMap((entry) => {
           const href = typeof entry === "string" ? entry : entry[0];
-          // An app with no tool entry (Logic Games) takes the name the catalogue gives it.
-          const name = titles.get(href) ?? (typeof entry === "string" ? undefined : entry[1]);
+          // A name the catalogue gives wins, so a merged app shows its own name, not its first mode's title.
+          const name = (typeof entry === "string" ? undefined : entry[1]) ?? titles.get(href);
           return name ? [item(href, name)] : [];
         });
         return items.length ? [{ label, items }] : [];

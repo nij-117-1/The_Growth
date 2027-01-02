@@ -39,7 +39,7 @@ export default async function GetKnownPage() {
     <>
       <SetPageTitle title="Projects" />
       <ProjectsFrame mode="known" description={DESCRIPTION}>
-        <div className="mx-auto w-full max-w-5xl space-y-4">
+        <div className="mx-auto w-full max-w-7xl space-y-4">
           <p className="text-sm text-muted-foreground">
             Write down your real work, pick a next step, and make a one-page profile. Nothing is published for you.
           </p>
