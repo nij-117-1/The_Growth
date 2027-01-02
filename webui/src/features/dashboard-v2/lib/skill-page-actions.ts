@@ -13,6 +13,7 @@ import { isItemKey } from "@/features/skill-workspace/lib/items";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { readSkill, updateAppData, updateSkill } from "@/features/user-data/lib/skill-store";
 import { clampPercent, normalizeBoard, NOTE_MAX, withGoal, withItems, type SkillBoardData } from "./skill-board-rules";
+import { ensureSkillProject } from "./skill-project";
 import { cleanSubskillName } from "./subskill-edit";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -43,6 +44,8 @@ export async function saveSkillDetails(skillId: string, name: string, kind: Mast
   if (!MASTER_SUBJECT_KINDS.includes(kind)) return { ok: false, error: "Choose what kind of skill this is." };
   try {
     await updateSkill(username, skillId, (skill) => ({ ...skill, name: clean, kind }));
+    // Keeps the project's name in step with the skill. The Tasks tab also fixes it on first use.
+    await ensureSkillProject(username, skillId, clean).catch((error) => console.error("[dashboard-v2] Could not rename the skill's project:", error));
     refresh(skillId);
     return { ok: true };
   } catch (error) {

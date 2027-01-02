@@ -11,6 +11,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { MASTER_SUBJECT_KINDS, type MasterSubjectKind } from "@/features/master-subject/types";
 import { SUBSKILL_LEVELS } from "@/features/user-data/lib/skill-index";
 import { createSkill, updateSkill } from "@/features/user-data/lib/skill-store";
+import { ensureSkillProject } from "./skill-project";
 import { cleanSubskillName, withArchived, withLevel, withNewSubskill, withRenamed, SUBSKILL_NAME_MAX } from "./subskill-edit";
 
 export type V2ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -32,6 +33,8 @@ export async function createSkillV2(input: { name: unknown; kind: unknown }): Pr
   if (!isKind(input.kind)) return fail("Choose what kind of skill this is.");
   try {
     const skill = await createSkill(username, { name, kind: input.kind });
+    // The skill's project in Tasks is made now. If this fails, the Tasks tab makes it on first use.
+    await ensureSkillProject(username, skill.id, skill.name).catch((error) => console.error("[dashboard-v2] Could not make the skill's project:", error));
     revalidatePath("/dashboard");
     return { ok: true, id: skill.id };
   } catch (error) {

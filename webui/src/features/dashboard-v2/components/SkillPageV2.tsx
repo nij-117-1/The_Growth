@@ -1,6 +1,6 @@
 /**
- * One skill on Dashboard v2: a header, the numbers that matter, and three tabs (Overview, Subskills,
- * Coach, Apps, Agents), each with its own address. Server component. The skill must belong to the signed-in person.
+ * One skill on Dashboard v2: a header, the numbers that matter, and tabs (Overview, Subskills,
+ * Coach, Apps, Agents, Tasks), each with its own address. Server component. The skill must belong to the signed-in person.
  */
 import { Suspense } from "react";
 import Link from "next/link";
@@ -32,12 +32,14 @@ import { SkillCoach } from "./SkillCoach";
 import { SkillGoal } from "./SkillGoal";
 import { SkillHeaderActions } from "./SkillHeaderActions";
 import { SkillNotes, SkillTasks } from "./SkillBoxes";
+import { SkillTasksTab } from "./SkillTasksTab";
 import { SubskillManager } from "./SubskillManager";
+import { countOpenSkillTasks } from "../lib/skill-project";
 import { CARD, LINK, PracticeLinks } from "./skill-ui";
 
-export const SKILL_TABS = ["overview", "subskills", "coach", "apps", "agents"] as const;
+export const SKILL_TABS = ["overview", "subskills", "coach", "apps", "agents", "tasks"] as const;
 export type SkillTab = (typeof SKILL_TABS)[number];
-const TAB_LABEL: Record<SkillTab, string> = { overview: "Overview", subskills: "Subskills", coach: "Coach", apps: "Apps", agents: "Agents" };
+const TAB_LABEL: Record<SkillTab, string> = { overview: "Overview", subskills: "Subskills", coach: "Coach", apps: "Apps", agents: "Agents", tasks: "Tasks" };
 
 const RECENT = 6;
 
@@ -67,6 +69,7 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
   ]);
   const board = stored === null ? null : normalizeBoard(stored);
   const coach = coachStored === null ? null : normalizeCoach(coachStored);
+  const openTasks = await countOpenSkillTasks(username, skill.id).catch(logError("the tasks"));
   // Null legacyId: older entries belong to the first skill of the old layout, not to this one.
   const mine = log ? await withSubskills(username, skill.id, skillEntries(log, skill.id, null)) : null;
   const today = dateKey(new Date());
@@ -152,6 +155,7 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
             {TAB_LABEL[item]}
             {item === "coach" && coach?.on && <span className="ml-1.5 text-xs text-primary">On</span>}
             {item === "subskills" && <span className="ml-1.5 text-muted-foreground tabular-nums">{active.length}</span>}
+            {item === "tasks" && openTasks !== null && <span className="ml-1.5 text-muted-foreground tabular-nums">{openTasks}</span>}
             {(item === "apps" || item === "agents") && board && (
               <span className="ml-1.5 text-muted-foreground tabular-nums">
                 {board.items.filter((key) => key.startsWith("agent:") === (item === "agents")).length}
@@ -183,6 +187,7 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
           />
         </section>
       )}
+      {tab === "tasks" && <SkillTasksTab skillId={skill.id} skillName={skill.name} />}
       {tab === "coach" &&
         (coach === null ? (
           <p role="alert" className="text-sm text-destructive">The coach could not be loaded. Nothing was changed.</p>
