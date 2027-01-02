@@ -21,7 +21,7 @@ export function ManageLists({ store, onBack }: { store: TaskStore; onBack: () =>
         Back to tasks
       </Button>
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Projects and labels</h1>
+        <h2 className="text-2xl font-bold tracking-tight">Projects and labels</h2>
         <p className="text-sm text-muted-foreground">
           A task has one project (where it belongs) and any number of labels (how you find it). In quick-add, type #name or @name, with “-” for spaces.
         </p>

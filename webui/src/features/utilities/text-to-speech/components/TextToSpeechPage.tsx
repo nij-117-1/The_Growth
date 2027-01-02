@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
-import { AudioLines, Pause, Play, Square, Trash2, Volume2 } from "lucide-react";
+import { Pause, Play, Square, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -198,14 +198,9 @@ export function TextToSpeechPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
-          <AudioLines className="size-5" aria-hidden /> Text to Speech
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Listen instead of reading: paste an article, note or draft and hear it in your device&apos;s voice.
-        </p>
-      </header>
+      <p className="text-sm text-muted-foreground">
+        Listen instead of reading: paste an article, note or draft and hear it in your device&apos;s voice.
+      </p>
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <Card>
         <CardContent className="space-y-4">

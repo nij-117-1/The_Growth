@@ -281,6 +281,7 @@ export function RecipeFinderPage() {
     <ExplainerPageShell
       title="What Can I Cook?"
       description="Decide what to eat with what is already at home, and see the little you would still need to buy."
+      hideHeading
       headerAction={
         <DraftStatus
           status={draft.status}

@@ -1,17 +1,22 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { TextToSpeechPage } from "@/features/utilities/text-to-speech/components/TextToSpeechPage";
+import { SpeechFrame } from "@/features/general/speech/components/SpeechFrame";
+
+const DESCRIPTION = "Type or paste text and hear it read aloud.";
 
 export const metadata: Metadata = {
-  title: "Text to Speech | Tools",
-  description: "Type or paste text and hear it read aloud.",
+  title: "Text to speech | Speech",
+  description: DESCRIPTION,
 };
 
 export default function TextToSpeechRoutePage() {
   return (
     <>
-      <SetPageTitle title="Text to Speech" />
-      <TextToSpeechPage />
+      <SetPageTitle title="Speech" />
+      <SpeechFrame mode="to-speech" description={DESCRIPTION}>
+        <TextToSpeechPage />
+      </SpeechFrame>
     </>
   );
 }

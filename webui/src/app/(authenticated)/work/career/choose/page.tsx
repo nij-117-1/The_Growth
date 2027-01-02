@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
-import { CareerShell } from "@/features/career/components/CareerShell";
+import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { Chooser } from "@/features/career/components/Chooser";
+import { CareerFrame } from "@/features/work/career/components/CareerFrame";
 
-export const metadata: Metadata = { title: "Choose a skill" };
+const description = "Not sure what to learn? Try one thing for a week before you commit. Nothing is saved.";
+export const metadata: Metadata = { title: "Choose a skill | Career", description };
 
 export default async function ChooseSkillPage() {
   await validateIdentity();
   return (
-    <CareerShell here="/work/career/choose" title="Choose a skill" intro="Not sure what to learn? Try one thing for a week before you commit. Nothing is saved.">
-      <Chooser />
-    </CareerShell>
+    <>
+      <SetPageTitle title="Career" />
+      <CareerFrame mode="choose" description={description}>
+        <Chooser />
+      </CareerFrame>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { PromiseLandPage } from "@/features/promise-land/components/PromiseLandPage";
 import { normalizePromises, PROMISE_NAMESPACE, sortPromises } from "@/features/promise-land/lib/promises";
+import { PromisesFrame } from "@/features/personal/promises/components/PromisesFrame";
 import { readUserData } from "@/features/user-data/lib/user-data-store";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Promise Land | Tasks",
+  title: "To myself | Promises",
   description: "Write your goals and promises to yourself, and draw one at random when you need focus.",
 };
 
@@ -28,9 +29,11 @@ export default async function PromiseLandRoute() {
   const path = await loadPathOffer(identity.username);
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
-      <SetPageTitle title="Promise Land" />
-      <PromiseLandPage initialItems={items} today={today} path={path} />
-    </div>
+    <>
+      <SetPageTitle title="Promises" />
+      <PromisesFrame mode="myself" description={metadata.description ?? ""}>
+        <PromiseLandPage initialItems={items} today={today} path={path} />
+      </PromisesFrame>
+    </>
   );
 }

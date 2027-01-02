@@ -4,7 +4,6 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Timer } from "lucide-react";
-import { PageHeader } from "@/features/common/components/page-header";
 import { LoadingState } from "@/features/common/components/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCountdownClock } from "../hooks/useCountdownClock";
@@ -32,11 +31,16 @@ export function CounterCountdownPage({ initialData }: CounterCountdownPageProps)
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
-      <PageHeader
-        icon={Timer}
-        title="Counter & Countdown"
-        description="Tap to count toward a target and keep a streak, or time a block of work with a countdown."
-      />
+      {/* Demoted from the shared PageHeader (an h1) so the frame's "Tasks" stays the only h1. */}
+      <header className="space-y-1 border-b border-border pb-4 sm:pb-5">
+        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+          <Timer className="size-5 text-primary" aria-hidden="true" />
+          Counter &amp; Countdown
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Tap to count toward a target and keep a streak, or time a block of work with a countdown.
+        </p>
+      </header>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as CounterTab)}>
         <TabsList className="h-11! w-full sm:w-fit md:h-8!">

@@ -92,7 +92,7 @@ export function CheckIn({ initial, asOf }: { initial: Entry[]; asOf: string }) {
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <BackToFeel />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">Emotion Check-in</h1>
+        <h2 className="text-xl font-bold tracking-tight">Emotion Check-in</h2>
         <p className="text-sm text-muted-foreground">Name what you feel. About 1 minute.</p>
       </header>
 

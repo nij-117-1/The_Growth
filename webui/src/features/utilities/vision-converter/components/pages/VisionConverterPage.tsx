@@ -125,6 +125,7 @@ export function VisionConverterPage({ initialMarkdown }: VisionConverterPageProp
     <ExplainerPageShell
       title="Vision Converter"
       description="Stop retyping what is in a picture: turn a screenshot, photo of a page, table or whiteboard into Markdown you can copy and edit."
+      hideHeading
       hasResult={markdown !== null}
       busy={tool.isPending}
       busyLabel="Preparing and converting your image…"

@@ -2,9 +2,8 @@
 // src/app/(authenticated)/personal/review/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/features/common/components/page-header";
+import { MyActivityFrame } from "@/features/personal/my-activity/components/MyActivityFrame";
 import { PastReviews } from "@/features/growth/components/PastReviews";
 import { WeeklyReviewForm } from "@/features/growth/components/WeeklyReviewForm";
 import { WeekRecapPanel } from "@/features/growth/components/WeekRecapPanel";
@@ -17,8 +16,10 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export const dynamic = "force-dynamic";
 
+const DESCRIPTION = "Look back at your week and pick one change for the next. Private to your account, shared across all your skills, and not sent to any AI model.";
+
 export const metadata: Metadata = {
-  title: "Weekly Review | My Growth",
+  title: "Weekly Review | My Activity",
   description: "Look back at your week and pick one change for the next.",
 };
 
@@ -39,18 +40,15 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps<"/per
   const reviewed = reviewedWeeksCount(reviews, now);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <SetPageTitle title="" />
-      <PageHeader
-        icon={CalendarCheck}
-        title="Weekly Review"
-        description={`Week of ${formatWeekDate(week, true)}. Private to your account, shared across all your skills, and not sent to any AI model.`}
-        actions={
-          <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link href="/growth">My Growth</Link>
-          </Button>
-        }
-      />
+    <MyActivityFrame mode="review" description={DESCRIPTION}>
+      <SetPageTitle title="My Activity" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Week of {formatWeekDate(week, true)}</p>
+        <Button asChild variant="outline" className="h-11 sm:h-9">
+          <Link href="/growth">My Growth</Link>
+        </Button>
+      </div>
+      <div className="mt-6 space-y-6">
       <nav aria-label="Week to review" className="flex flex-wrap gap-2">
         {[
           { label: "This week", date: weekStart(now), value: "this", current: !last },
@@ -80,6 +78,7 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps<"/per
           </section>
         </div>
       </div>
-    </div>
+      </div>
+    </MyActivityFrame>
   );
 }

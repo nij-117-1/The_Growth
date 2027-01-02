@@ -275,9 +275,6 @@ export function MarkdownViewerPage({ owner }: { owner: string }) {
     <div className="mx-auto w-full max-w-7xl space-y-4">
       <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-            Markdown Viewer
-          </h1>
           <p className="max-w-md text-sm text-muted-foreground xl:max-w-2xl">
             Read a Markdown file properly formatted, or write one and check how
             it looks. Your document stays in this browser.

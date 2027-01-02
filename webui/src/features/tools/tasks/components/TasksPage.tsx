@@ -224,7 +224,7 @@ export function TasksPage() {
     content = (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{scopeTitle(scope, store.projects, store.labels)}</h1>
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{scopeTitle(scope, store.projects, store.labels)}</h2>
           <p className="text-sm text-muted-foreground">
             {scope.projectId ? "Open tasks in this project." : scope.labelId ? "Open tasks with this label." : VIEW_PURPOSE[scope.view]}
           </p>

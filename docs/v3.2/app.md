@@ -84,35 +84,35 @@ Names in brackets become modes. An app without brackets does not change.
 
 ### Wellbeing, Work and Organise: 9 to 5
 
-- [ ] **Boxing Coach** `/wellbeing/martial-arts`
-- [ ] **Career** `/work/career` (Job board, CV `/work/career/cv`, Choose a skill `/work/career/choose`)
-- [ ] **Projects** `/work/projects` (Projects, Get known `/path/known`)
-- [ ] **Interview** `/work/interview`
-- [ ] **Practice Log** `/organise/practice-log`
+- [x] **Boxing Coach** `/wellbeing/martial-arts`
+- [x] **Career** `/work/career` (Job board, CV `/work/career/cv`, Choose a skill `/work/career/choose`)
+- [x] **Projects** `/work/projects` (Projects, Get known `/path/known`)
+- [x] **Interview** `/work/interview`
+- [x] **Practice Log** `/organise/practice-log`
 
 ### Personal: 33 to 12, plus Money Practice Month from Work
 
-- [ ] **Feel** `/personal/feel` (start page with Stressed now `/personal/feel/stress`, Pause `/personal/feel/pause`, Wait ten minutes `/personal/feel/wait`, Bounce back `/personal/feel/bounce-back`, Check-in `/personal/feel/check-in`, Patterns `/personal/feel/patterns`)
-- [ ] **Body** `/personal/body` (Basics, Sleep `/personal/body/sleep`, Timers `/personal/body/timer`, Recovery `/path/recovery`)
-- [ ] **Food** `/personal/food-diary` (Diary, Nutrition `/personal/nutrition`, Ingredients `/personal/ingredients`, Recipes `/personal/recipe-finder`)
-- [ ] **Money** `/personal/money-first-step` (Start, Practice month `/money/practice`, Calculators `/personal/calculators`, Budget `/personal/budget`)
-- [ ] **Tasks** `/tasks` (Tasks, Daily Schedule `/tasks/daily-schedule`, Reminders `/tasks/reminders`, Counters `/tasks/counters`)
-- [ ] **Promises** `/personal/promises` (To other people, To myself `/tasks/promise-land`)
-- [ ] **My Path** `/path/map` (Map, Coach circle `/path/coach`)
-- [ ] **My Activity** `/personal/log` (Activity log, Weekly Review `/personal/review`)
-- [ ] **Notes** `/personal/notes`
-- [ ] **Decision journal** `/personal/decisions`
-- [ ] **Brain Check-in** `/personal/brain-check-in`
-- [ ] **Trip checklist** `/personal/trip-checklist`
+- [x] **Feel** `/personal/feel` (start page with Stressed now `/personal/feel/stress`, Pause `/personal/feel/pause`, Wait ten minutes `/personal/feel/wait`, Bounce back `/personal/feel/bounce-back`, Check-in `/personal/feel/check-in`, Patterns `/personal/feel/patterns`)
+- [x] **Body** `/personal/body` (Basics, Sleep `/personal/body/sleep`, Timers `/personal/body/timer`, Recovery `/path/recovery`)
+- [x] **Food** `/personal/food-diary` (Diary, Nutrition `/personal/nutrition`, Ingredients `/personal/ingredients`, Recipes `/personal/recipe-finder`)
+- [x] **Money** `/personal/money-first-step` (Start, Practice month `/money/practice`, Calculators `/personal/calculators`, Budget `/personal/budget`)
+- [x] **Tasks** `/tasks` (Tasks, Daily Schedule `/tasks/daily-schedule`, Reminders `/tasks/reminders`, Counters `/tasks/counters`)
+- [x] **Promises** `/personal/promises` (To other people, To myself `/tasks/promise-land`)
+- [x] **My Path** `/path/map` (Map, Coach circle `/path/coach`)
+- [x] **My Activity** `/personal/log` (Activity log, Weekly Review `/personal/review`)
+- [x] **Notes** `/personal/notes`
+- [x] **Decision journal** `/personal/decisions`
+- [x] **Brain Check-in** `/personal/brain-check-in`
+- [x] **Trip checklist** `/personal/trip-checklist`
 
 ### General: 9 to 6
 
-- [ ] **Diagrams and Charts** `/general/diagram` (Diagram, Charts `/general/charts`)
-- [ ] **Markdown** `/general/markdown-viewer` (Write and preview, From an image `/general/vision`)
-- [ ] **Speech** `/general/live-transcription` (Speech to text, Text to speech `/general/text-to-speech`)
-- [ ] **Web Search** `/general/web-search`
-- [ ] **AI Detector** `/general/ai-detector`
-- [ ] **RSS Reader** `/general/rss/viewer`
+- [x] **Diagrams and Charts** `/general/diagram` (Diagram, Charts `/general/charts`). Built; see "General as built" below.
+- [x] **Markdown** `/general/markdown-viewer` (Write and preview, From an image `/general/vision`)
+- [x] **Speech** `/general/live-transcription` (Speech to text, Text to speech `/general/text-to-speech`)
+- [x] **Web Search** `/general/web-search`
+- [x] **AI Detector** `/general/ai-detector`
+- [x] **RSS Reader** `/general/rss/viewer`
 
 ### Retired
 
@@ -244,6 +244,51 @@ Still open:
 - **Skill architect** is still linked from the sessions hub and the agent coach, but is not in the Learn app list.
 - Skill and subskill are not sent to the model for the merged modes.
 - Nothing is checked in a browser: layout, phone width, focus rings, light and dark mode.
+
+## General as built
+
+Three merged apps and three single apps. Each mode keeps its address, and each merged app has one title and one mode switch.
+
+- **Diagrams and Charts** `/general/diagram`: Diagram and Charts (`/general/charts`, folded in).
+- **Markdown** `/general/markdown-viewer`: Write and preview, and From an image (`/general/vision`, folded in). The image page's own heading is hidden.
+- **Speech** `/general/live-transcription`: Speech to text, and Text to speech (`/general/text-to-speech`, folded in).
+- **Web Search**, **AI Detector** and **RSS Reader**: single apps, each with one title.
+- The General category has its own dashboard and is already kept off the skill board.
+- The shared explainer shell's workspace header can now hide its own title and info button (`hideHeading`). Diagram and Charts use this, so the frame is the only heading and info button.
+
+Still open:
+- **Markdown** and **Speech** were not browser-checked. Speech to text's width may have narrowed, because the frame caps content at the page width.
+- **Web Search, AI Detector and RSS Reader** purpose lines are in the open under the title. Moving them behind the info button needs the owner's yes, since the pages are adopted.
+- **The shared explainer shell** (used by AI Detector and others) still shows its purpose line in the open. Changing it affects other tools, so it needs the owner's decision.
+- **RSS Manager** `/general/rss/manager` is not adopted and its purpose line is in the open. It is the next candidate for the info-button move. It is not one of the three apps.
+- Nothing is checked in a browser: layout at 1366 by 768 and 1920 by 1080, phone width, focus rings, light and dark mode.
+
+## Wellbeing, Work, Organise and Personal as built
+
+Each mode keeps its address. Each merged app has one title and one mode switch, and its modes are folded into it.
+
+- **Career** `/work/career`: Job board, CV (`/work/career/cv`), Choose a skill (`/work/career/choose`).
+- **Projects** `/work/projects`: Projects, Get known (`/path/known`).
+- **Interview**, **Boxing Coach**, **Practice Log**: single apps.
+- **Feel** `/personal/feel`: a start page with cards. Its mode switch shows Stressed now, Pause, Check-in and Patterns. Wait ten minutes and Bounce back are on the start page only, to keep the switch within five modes.
+- **Body** `/personal/body`: Basics, Sleep, Timers, Recovery (`/path/recovery`).
+- **Food** `/personal/food-diary`: Diary, Nutrition, Ingredients, Recipes.
+- **Money** `/personal/money-first-step`: Start, Practice month (`/money/practice`, from Work), Calculators, Budget.
+- **Tasks** `/tasks`: Tasks, Daily Schedule, Reminders, Counters. The workspace and its sidebar stay.
+- **Promises** `/personal/promises`: To other people, To myself (`/tasks/promise-land`).
+- **My Path** `/path/map`: Map, Coach circle (`/path/coach`). Its sidebar stays.
+- **My Activity** `/personal/log`: Activity log, Weekly Review (`/personal/review`).
+- **Notes**, **Decision journal**, **Brain Check-in**, **Trip checklist**: single apps.
+
+Still open:
+- **Tasks sidebar:** its Tools group still links to Daily Schedule, Reminders and Counters, which now repeat the mode switch. Decide whether to remove those links.
+- **Feel, Wait ten minutes and Bounce back:** the two modes not in the switch have a mode heading added on their pages.
+- **Projects:** the frame caps at a wider width than the Get known content, so its left edge sits a little further left.
+- **Path and Tasks:** the Path sidebar and the Tasks sidebar switch when moving between Promises, Body's Recovery and Projects' Get known. This is expected, but it is a jump.
+- **Purpose lines** still in the open on adopted pages: Boxing Coach, Interview (two), Practice Log, Brain Check-in, Trip checklist (its status line carries a safety notice), Maps and Skills, Milestones, Creative Exercises' start screens, and others. Moving them needs your yes. Notes and Decision journal are done.
+- **Unwrapped routes:** `/path/map/new`, `/path/coach/view`, `/tasks/daily-schedule/[id]`, `/tasks/habits`, `/tasks/habits/[id]`. They are outside the frames.
+- **Dead code:** `CareerShell` is no longer used, and `MoneyShell` and `PracticeTabs` have no importers.
+- Nothing is checked in a browser: layout at 1366 by 768 and 1920 by 1080, phone width, focus rings, light and dark mode.
 
 ## Rules that must survive a merge
 

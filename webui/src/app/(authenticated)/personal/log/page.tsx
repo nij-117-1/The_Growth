@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MyActivityFrame } from "@/features/personal/my-activity/components/MyActivityFrame";
 import { ClassicSummary } from "@/features/activity-log/components/ClassicSummary";
 import { Calendar, Timeline, type Filter } from "@/features/activity-log/components/History";
 import { QuestSummary, type Quest } from "@/features/activity-log/components/QuestSummary";
@@ -10,7 +10,6 @@ import { calendar, newestFirst, previousWeek, summarize } from "@/features/activ
 import { readActivity, readQuestSettings } from "@/features/activity-log/lib/store";
 import { score } from "@/features/activity-log/lib/xp";
 import { AREAS, SOURCE_LABELS, type SourceId } from "@/features/activity-log/types";
-import { PageHeader } from "@/features/common/components/page-header";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { loadToday } from "@/features/today/lib/data";
@@ -21,8 +20,10 @@ import { dateKey } from "@/features/tools/tasks/lib/dates";
 // week before and a next action, the timeline is grouped by day newest first, and the empty state shows a labelled example.
 export const dynamic = "force-dynamic";
 
+const DESCRIPTION = "What you have completed, across all your skills, so you see the whole picture. Private to your account.";
+
 export const metadata: Metadata = {
-  title: "Activity log | My Growth",
+  title: "Activity log | My Activity",
   description: "What you have completed, as a plain overview or as quests.",
 };
 
@@ -56,14 +57,12 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <SetPageTitle title="" />
-      <PageHeader
-        icon={ScrollText}
-        title={view === "quest" ? "Quest log" : "Activity log"}
-        description="What you have completed, across all your skills, so you see the whole picture. Private to your account."
-        actions={<ViewSwitch current={view} />}
-      />
+    <MyActivityFrame mode="log" description={DESCRIPTION}>
+      <SetPageTitle title="My Activity" />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <ViewSwitch current={view} />
+      </div>
+      <div className="mt-6 space-y-6">
       {log === null ? (
         <p role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm text-destructive">
           Your activity log could not be loaded. Nothing was changed. Reload to try again.
@@ -106,6 +105,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
           )}
         </>
       )}
-    </div>
+      </div>
+    </MyActivityFrame>
   );
 }

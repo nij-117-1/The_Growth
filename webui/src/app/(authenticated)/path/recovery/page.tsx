@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BodyFrame } from "@/features/personal/body/components/BodyFrame";
 import { DeviceDaySync } from "@/features/device-day/DeviceDaySync";
 import { getDeviceDay } from "@/features/device-day/server";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
@@ -9,7 +10,9 @@ import { readableLogs } from "@/features/path/recovery/lib/recovery";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Body and recovery | My Path" };
+const DESCRIPTION = "Recovery: note how you slept and feel today, and see how hard to make the day's movement.";
+
+export const metadata: Metadata = { title: "Recovery | Body", description: DESCRIPTION };
 
 export default async function RecoveryPage() {
   const { username } = await validateIdentity();
@@ -18,9 +21,11 @@ export default async function RecoveryPage() {
   const today = await getDeviceDay();
   return (
     <>
-      <SetPageTitle title="" />
+      <SetPageTitle title="Body" />
       <DeviceDaySync day={today} />
-      <RecoveryApp key={today} today={today} initial={logs} />
+      <BodyFrame mode="recovery" description={DESCRIPTION}>
+        <RecoveryApp key={today} today={today} initial={logs} />
+      </BodyFrame>
     </>
   );
 }

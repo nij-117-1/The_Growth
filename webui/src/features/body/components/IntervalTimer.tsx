@@ -95,8 +95,7 @@ export function IntervalTimer({ initialId }: { initialId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Timers</h1>
+      <header className="flex flex-wrap items-center justify-end gap-2">
         <Button asChild variant="ghost" className="min-h-11"><Link href="/personal/body">Back to Body</Link></Button>
       </header>
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">

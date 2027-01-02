@@ -10,8 +10,12 @@ import { feelRecord } from "@/features/gym/feel/lib/record";
 import { readCheckIns } from "@/features/gym/feel/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { FeelFrame } from "@/features/personal/feel/components/FeelFrame";
 
-export const metadata: Metadata = { title: "Feeling Exercises | Wellbeing" };
+export const metadata: Metadata = {
+  title: "Feel | Personal",
+  description: "Steady yourself when stressed, pause, wait ten minutes, bounce back, check in and see your patterns.",
+};
 
 const extras: HubLink[] = [
   { title: "Stressed now", blurb: "Breathe, sort, pick one thing.", href: "/personal/feel/stress", group: "Steady yourself", minutes: 5 },
@@ -31,23 +35,28 @@ export default async function FeelPage() {
   const record = feelRecord(checkIns, inner);
   return (
     <>
-      <SetPageTitle title="" />
-      <AppHub app="feel" extras={extras}>
-        <HowNow />
-        <YourRecord record={record} />
-        <div className="space-y-2 text-sm">
-          <Link
-            href="/communicate/everyday-talk"
-            className="inline-flex min-h-11 items-center rounded font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Practise a conversation
-          </Link>
-          <p className="text-muted-foreground">
-            Check-ins, calm moments, notes and bounce-backs are saved to your account, not to a skill. You see the same history under every skill. None of these tools sends what you write to AI.
-          </p>
-          <PracticeLine />
-        </div>
-      </AppHub>
+      <SetPageTitle title="Feel" />
+      <FeelFrame
+        mode="start"
+        description="Tools for the moment a feeling is strong, and for seeing patterns over time. Check-ins, calm moments, notes and bounce-backs are saved to your account, not to a skill. None of these tools sends what you write to AI."
+      >
+        <AppHub app="feel" extras={extras} showTitle={false}>
+          <HowNow />
+          <YourRecord record={record} />
+          <div className="space-y-2 text-sm">
+            <Link
+              href="/communicate/everyday-talk"
+              className="inline-flex min-h-11 items-center rounded font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Practise a conversation
+            </Link>
+            <p className="text-muted-foreground">
+              Check-ins, calm moments, notes and bounce-backs are saved to your account, not to a skill. You see the same history under every skill. None of these tools sends what you write to AI.
+            </p>
+            <PracticeLine />
+          </div>
+        </AppHub>
+      </FeelFrame>
     </>
   );
 }

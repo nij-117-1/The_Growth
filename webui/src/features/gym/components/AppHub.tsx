@@ -35,7 +35,8 @@ function Card({ item }: { item: HubLink }) {
   );
 }
 
-export function AppHub({ app, extras = [], children }: { app: GymApp; extras?: HubLink[]; children?: React.ReactNode }) {
+/** showTitle: false when a frame above the hub already shows the title and info (docs/v3.2 design_standard.md, section 6). */
+export function AppHub({ app, extras = [], showTitle = true, children }: { app: GymApp; extras?: HubLink[]; showTitle?: boolean; children?: React.ReactNode }) {
   const info = APP_INFO[app];
   const items: HubLink[] = [
     ...exercisesFor(app).map((e) => ({ title: e.title, blurb: e.blurb, href: `/gym/x/${e.id}`, group: e.group, minutes: e.minutes })),
@@ -44,10 +45,12 @@ export function AppHub({ app, extras = [], children }: { app: GymApp; extras?: H
   const groups = [...new Set(items.map((item) => item.group ?? ""))];
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
-        <p className="text-sm text-muted-foreground">{info.tagline}</p>
-      </header>
+      {showTitle && (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
+          <p className="text-sm text-muted-foreground">{info.tagline}</p>
+        </header>
+      )}
       {children}
       {groups.map((group) => (
         <section key={group} className="space-y-3">

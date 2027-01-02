@@ -3,16 +3,17 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { listSavedProjectsAction } from "@/features/learning/projects/actions/saved";
-import { Hammer } from "lucide-react";
-import { PageHeader } from "@/features/common/components/page-header";
 import { ProjectsHubPage } from "@/features/learning/projects/components/pages/ProjectsHubPage";
+import { ProjectsFrame } from "@/features/work/projects/components/ProjectsFrame";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const DESCRIPTION = "Hands-on project ideas matched to your topic, scope, and difficulty level.";
+
 export const metadata: Metadata = {
-  title: "Project Recommender | Work",
-  description: "Hands-on project ideas matched to your topic, scope, and difficulty level.",
+  title: "Projects | Projects",
+  description: DESCRIPTION,
 };
 
 interface ProjectsRoutePageProps {
@@ -27,17 +28,12 @@ export default async function ProjectsRoutePage({ searchParams }: ProjectsRouteP
   const saved = await listSavedProjectsAction();
   return (
     <>
-      <SetPageTitle title="Project Recommender" />
-      <div className="mx-auto w-full max-w-7xl">
-        <PageHeader
-          icon={Hammer}
-          title="Project Recommender"
-          description="Hands-on project ideas matched to your topic, scope, and difficulty level."
-        />
-      </div>
-      <Suspense fallback={null}>
-        <ProjectsHubPage initialSaved={saved} />
-      </Suspense>
+      <SetPageTitle title="Projects" />
+      <ProjectsFrame mode="projects" description={DESCRIPTION}>
+        <Suspense fallback={null}>
+          <ProjectsHubPage initialSaved={saved} />
+        </Suspense>
+      </ProjectsFrame>
     </>
   );
 }

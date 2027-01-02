@@ -125,7 +125,6 @@ export function RemindersPage({ initialReminders, initialLog, owner }: Reminders
     <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reminders</h1>
           <p className="text-sm text-muted-foreground">
             Nudges for small habits, only in the hours and on the days you choose. For a one-off nudge about one task, use “Remind me at” on that task.
           </p>

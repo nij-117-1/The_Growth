@@ -90,7 +90,6 @@ export function RecoveryApp({ today, initial }: { today: string; initial: DayLog
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Body and recovery</h1>
         <p className="text-sm text-muted-foreground">Note how you slept and feel, and see how hard to make today.</p>
         <Link href="/personal/body" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Sleep times, timers and water are on the Body page</Link>
       </header>

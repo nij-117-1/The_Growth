@@ -157,6 +157,7 @@ export function NutritionPage() {
     <ExplainerPageShell
       title="Vitamin & Nutrition Checker"
       description="See what a meal or packaged food gives you and what it lacks: nutrients, vitamins, and gaps for your goal."
+      hideHeading
       headerAction={
         <DraftStatus status={draft.status} onReset={reset} onClear={reset} disabled={tool.isPending} confirmReset />
       }

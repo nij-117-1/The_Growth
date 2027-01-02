@@ -59,7 +59,6 @@ export function BodyHome({ initial, today, level }: { initial: BodyDoc; today: s
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Body</h1>
           <p className="text-sm text-muted-foreground">Sleep, movement and food, one small step at a time.</p>
         </div>
         <label className="space-y-1 text-sm font-medium">

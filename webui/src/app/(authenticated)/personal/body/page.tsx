@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BodyFrame } from "@/features/personal/body/components/BodyFrame";
 import { BodyHome } from "@/features/body/components/BodyHome";
 import { readBody } from "@/features/body/lib/store";
 import { DeviceDaySync } from "@/features/device-day/DeviceDaySync";
@@ -10,7 +11,9 @@ import { bodyToday } from "@/features/path/today/lib/plan";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Body" };
+const DESCRIPTION = "Basics: today's sleep, water, food and movement, logged one small step at a time.";
+
+export const metadata: Metadata = { title: "Basics | Body", description: DESCRIPTION };
 
 export default async function BodyPage() {
   const { username } = await validateIdentity();
@@ -19,9 +22,11 @@ export default async function BodyPage() {
   const [doc, logs] = await Promise.all([readBody(username), readDayLogs(username)]);
   return (
     <>
-      <SetPageTitle title="" />
+      <SetPageTitle title="Body" />
       <DeviceDaySync day={today} />
-      <BodyHome key={today} initial={doc} today={today} level={bodyToday(logs, today).level} />
+      <BodyFrame mode="basics" description={DESCRIPTION}>
+        <BodyHome key={today} initial={doc} today={today} level={bodyToday(logs, today).level} />
+      </BodyFrame>
     </>
   );
 }

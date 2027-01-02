@@ -138,7 +138,6 @@ export function FoodDiaryPage() {
     <div className="mx-auto grid w-full max-w-6xl gap-6 pb-28 lg:pb-10">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Food diary</h1>
           <p className="text-sm text-muted-foreground">Log what you eat, then see calories and vitamins for the day and the week.</p>
         </div>
         <Button className="hidden min-h-11 lg:inline-flex lg:min-h-9" onClick={() => openMeal(null)} disabled={pending}>

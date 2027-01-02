@@ -124,7 +124,6 @@ export function SleepCoach({ initial, today }: { initial: BodyDoc; today: string
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Sleep</h1>
           <p className="text-sm text-muted-foreground">
             {doc.settings.age === "teen" ? "Teenagers need about 8 to 10 hours a night (CDC)." : "Adults need 7 or more hours a night (CDC)."} Regular times help most.
           </p>

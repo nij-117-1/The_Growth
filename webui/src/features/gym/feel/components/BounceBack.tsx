@@ -95,7 +95,6 @@ export function BounceBack({ initial }: { initial: Bounce[] }) {
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <BackToFeel />
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Bounce back</h1>
         <p className="text-sm text-muted-foreground">When something went wrong. Four questions, about 5 minutes.</p>
         {total > 0 && <p className="text-sm text-muted-foreground">{tried} of {total} small steps tried.</p>}
       </header>

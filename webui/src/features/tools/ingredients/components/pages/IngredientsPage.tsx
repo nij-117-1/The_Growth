@@ -117,6 +117,7 @@ export function IngredientsPage() {
     <ExplainerPageShell
       title="Ingredients Checker"
       description="Know what is in a packaged food before you buy or eat it: a 1–5 score, the reasons, and allergens to watch."
+      hideHeading
       busy={tool.isPending}
       busyLabel="Reading the list, then scoring it…"
       onStop={tool.cancel}

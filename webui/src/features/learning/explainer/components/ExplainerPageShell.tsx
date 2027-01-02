@@ -387,20 +387,25 @@ export function ExplainerPageShell({
       className="-mx-4 shrink-0 border-b border-border bg-muted/30 px-4 py-2 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12"
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {/* Phones: the navbar already names the page, and the session name needs the room. */}
-        <h1 className="min-w-0 truncate text-lg font-bold tracking-tight max-sm:sr-only">{title}</h1>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-11 lg:size-9"
-          aria-label={`About ${title}`}
-          aria-expanded={infoOpen}
-          aria-controls={descriptionId}
-          onClick={() => setInfoOpen((open) => !open)}
-        >
-          <Info className="size-4" aria-hidden />
-        </Button>
+        {/* hideHeading: a frame above the page already has the title and the info button. */}
+        {!hideHeading && (
+          <>
+            {/* Phones: the navbar already names the page, and the session name needs the room. */}
+            <h1 className="min-w-0 truncate text-lg font-bold tracking-tight max-sm:sr-only">{title}</h1>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-11 lg:size-9"
+              aria-label={`About ${title}`}
+              aria-expanded={infoOpen}
+              aria-controls={descriptionId}
+              onClick={() => setInfoOpen((open) => !open)}
+            >
+              <Info className="size-4" aria-hidden />
+            </Button>
+          </>
+        )}
         <div className="flex min-w-0 flex-1 basis-32 items-center justify-end gap-2">
           <DraftPlacement value={{ inline: true, focused }}>{headerAction}</DraftPlacement>
           <SessionBar inline />

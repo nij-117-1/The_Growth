@@ -170,7 +170,6 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
   return (
     <div className="@container space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Promise Land</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           The bigger things your tasks are for. Write them down, then turn one into a step you can do today.
         </p>

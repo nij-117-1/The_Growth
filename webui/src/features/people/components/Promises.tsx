@@ -7,7 +7,6 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/features/common/components/states";
-import { PageHeader } from "@/features/common/components/page-header";
 import type { ActionResult } from "@/features/gym/types";
 import { addPromiseAction, checkPromiseAction, deletePromiseAction } from "../actions";
 import type { Promised } from "../lib/model";
@@ -95,7 +94,7 @@ export function Promises({ initial, today }: { initial: Promised[]; today: strin
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
-      <PageHeader icon={Handshake} title="Promises I made" description="Trust grows when people do what they said. Write only what you want to. Look back once a week." />
+      <p className="text-sm text-muted-foreground">Trust grows when people do what they said. Write only what you want to. Look back once a week.</p>
 
       <form
         className="flex flex-col gap-2 sm:flex-row sm:items-end"

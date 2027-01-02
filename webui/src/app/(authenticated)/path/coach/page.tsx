@@ -14,11 +14,18 @@ import { isConfirmed, isExpired, measuresFor } from "@/features/path/coach/lib/r
 import { coachService, readCoachDoc } from "@/features/path/coach/lib/store";
 import { activePath } from "@/features/path/lib/paths";
 import { readPaths, readScores } from "@/features/path/lib/store";
+import { MyPathFrame } from "@/features/path/my-path/components/MyPathFrame";
 import { formatDate } from "@/features/path/scores/lib/values";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Coach circle | My Path" };
+const DESCRIPTION =
+  "Coach circle lets someone you trust follow one of your paths. They can look, comment and confirm, never change it. Map shows your stages and what you have ticked.";
+
+export const metadata: Metadata = {
+  title: "Coach circle | My Path",
+  description: "Invite someone you trust to follow one of your paths. They can look, comment and confirm, never change it.",
+};
 
 export default async function CoachCirclePage() {
   const { username } = await validateIdentity();
@@ -66,10 +73,10 @@ export default async function CoachCirclePage() {
 
   return (
     <>
-      <SetPageTitle title="" />
-      <div className="mx-auto w-full max-w-6xl space-y-4">
+      <SetPageTitle title="My Path" />
+      <MyPathFrame mode="coach" description={DESCRIPTION}>
+      <div className="w-full space-y-4">
         <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Coach circle</h1>
           <p className="text-sm text-muted-foreground">
             Let someone you trust follow one of your paths. They can look, comment and confirm, never change it.
           </p>
@@ -117,6 +124,7 @@ export default async function CoachCirclePage() {
           </div>
         )}
       </div>
+      </MyPathFrame>
     </>
   );
 }

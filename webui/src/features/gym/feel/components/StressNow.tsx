@@ -49,7 +49,6 @@ export function StressNow() {
     <div className="mx-auto w-full max-w-5xl space-y-5">
       <BackToFeel />
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Stressed now</h1>
         <p className="text-sm text-muted-foreground">Breathe, sort, pick one thing. About 5 minutes. Nothing you type here is saved.</p>
       </header>
       <ol aria-label="Progress" className="grid grid-cols-3 gap-2">

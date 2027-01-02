@@ -105,7 +105,7 @@ export function Breathing() {
       </nav>
 
       <header className="space-y-1 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Pause and Reframe</h1>
+        <h2 className="text-xl font-bold tracking-tight">Pause and Reframe</h2>
         <p className="text-sm text-muted-foreground">Breathe first. Then look at the moment again.</p>
       </header>
 
