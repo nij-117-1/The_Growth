@@ -24,7 +24,7 @@ Names in brackets become modes. An app without brackets does not change.
 - [x] **Logic Games** `/think/logic` start page with cards (Puzzles `/think/puzzle`, Riddles `/think/riddle`, Guess Game `/think/guess-game`). Built; see "Logic Games as built" below.
 - [ ] **Maths** `/think/maths` (Maths track, Maths Coach `/think/coach`)
 - [ ] **Codes** `/think/codes` (Codebreaker, Signal Desk `/think/codes/signals`, Steganography Lab `/think/codes/stego`)
-- [ ] **Detective** `/think/deduction` (Case File, Cross-Examine `/think/cross-examine`)
+- [x] **Detective** `/think/detective` start page with cards (Case File `/think/deduction`, Cross-Examine `/think/cross-examine`). Built; see "Detective as built" below.
 - [ ] **Scenarios** `/think/simulator` (Simulator, Foresight `/think/foresight-trainer`, Battleground `/think/battleground`)
 - [ ] **Observation** `/think/observation-trainer`
 - [ ] **Focus session** `/think/focus-session`
@@ -141,6 +141,20 @@ Still open:
 - Riddle and guess rounds saved before the round id existed cannot be logged.
 - The follow-up calls (riddle checking and hints, the guess game's questions, hints and coaching) do not send the skill names yet.
 - Layout is not checked in a browser at 1366×768 or 1920×1080.
+
+## Detective as built
+
+Same pattern as Logic Games: one app, with modes that keep their addresses.
+
+- **Start page** `/think/detective` with two cards. Case File `/think/deduction` and Cross-Examine `/think/cross-examine` keep their addresses. Both old addresses are folded into the start page (`FOLDED_APPS`).
+- **Category:** its own "Detective" category in `pages.ts`, also in `GENERAL_CATEGORIES`, so the skill board does not offer it. Not a tile on Think Drills. Stays in the Think sidebar and search.
+- **Header:** one title, an info button, a mode switch (Case File | Cross-Examine), and the session bar. No breadcrumb trail. The modes' own titles were removed, so the title appears once.
+- **Working area:** unchanged. These are adopted designs, so only the header, the switch and the page route changed. Cross-Examine keeps its own Find the liar | Be the liar switch.
+
+Still open:
+- Skill and subskill are not sent to the model. Case File and Cross-Examine take a theme and level only. Logic Games' place handling (`resolveLogicContext`) is not wired into their actions yet.
+- The routes no longer use picker mode, so the session list is no longer the page's first view. Check that sessions still open from the session bar.
+- Layout is not checked in a browser.
 
 ## Rules that must survive a merge
 

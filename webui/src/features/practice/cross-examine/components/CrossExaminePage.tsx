@@ -16,7 +16,6 @@ export function CrossExaminePage() {
   });
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Cross-Examine</h1>
       <Choice label="Mode" options={MODES} value={mode} onChange={setMode} />
       <div hidden={mode !== "Find the liar"}>
         <FindLiar />

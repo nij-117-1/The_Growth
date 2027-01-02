@@ -28,7 +28,7 @@ export const APP_CATEGORIES: readonly Category[] = [
       Practise: [
         "/think/session", "/think/codes", "/think/codes/signals", "/think/codes/stego", "/think/observation-trainer",
         "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/focus-session",
-        "/think/deduction", "/think/cross-examine",
+        ["/think/detective", "Detective"],
       ],
     },
   },
@@ -291,7 +291,7 @@ export const OTHER_CATEGORY = "Other";
  * these apps are not tied to one skill. Logic Games is its own app: it picks its skill or subskill in its
  * own session bar, not from a skill board. They stay in the catalogue, search and the Dashboard.
  */
-export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General", "Logic Games"]);
+export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General", "Logic Games", "Detective"]);
 
 /**
  * Tabs and set-up screens of another app. The catalogue offers only the parent; search still
@@ -302,6 +302,9 @@ export const FOLDED_APPS: Record<string, string> = {
   "/think/puzzle": "/think/logic",
   "/think/riddle": "/think/logic",
   "/think/guess-game": "/think/logic",
+  // Detective: Case File and Cross-Examine keep their addresses under one start page.
+  "/think/deduction": "/think/detective",
+  "/think/cross-examine": "/think/detective",
   "/learn/knowledge-map?tool=skills": "/learn/knowledge-map",
   "/learn/tasks?tool=guide": "/learn/tasks",
   "/learn/roadmap?tool=daily-plan": "/learn/roadmap",

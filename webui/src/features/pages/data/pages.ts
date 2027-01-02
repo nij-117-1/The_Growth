@@ -296,11 +296,19 @@ export const pages: Page[] = [
     tags: ["practice", "foresight", "decision", "strategy", "education"]
   },
   {
+    id: "detective",
+    title: "Detective",
+    description: "Read cluttered evidence and question witnesses: Case File and Cross-Examine, each with its own sessions.",
+    href: "/think/detective",
+    category: "Detective",
+    tags: ["practice", "detective", "deduction", "evidence", "liar", "reasoning", "education"]
+  },
+  {
     id: "cross-examine",
     title: "Cross-Examine",
     description: "Question three witnesses, find the liar, and tell a lie from an honest mistake.",
     href: "/think/cross-examine",
-    category: "Practice",
+    category: "Detective",
     tags: ["practice", "liar", "lie", "interrogation", "witness", "spy"]
   },
   {
@@ -308,7 +316,7 @@ export const pages: Page[] = [
     title: "Case File",
     description: "Train deduction: judge what cluttered evidence really shows, and pin your proof.",
     href: "/think/deduction",
-    category: "Practice",
+    category: "Detective",
     tags: ["practice", "deduction", "reasoning", "evidence", "logic", "detective"]
   },
   {

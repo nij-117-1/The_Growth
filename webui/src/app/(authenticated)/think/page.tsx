@@ -16,8 +16,6 @@ const EXTRAS: ToolLink[] = [
   { title: "Decision journal", blurb: "Write what you expect, then check what happened.", href: "/personal/decisions", group: "Learn and apply" },
   { title: "My progress", blurb: "This month beside last month.", href: "/gym/progress", group: "Learn and apply" },
   { title: "Bias Trainer", blurb: "Spot the mental shortcut hiding in a scenario.", href: "/think/bias", group: "Reason it out" },
-  { title: "Case File", blurb: "Work out what cluttered evidence really shows.", href: "/think/deduction", group: "Reason it out" },
-  { title: "Cross-Examine", blurb: "One witness is lying. Question them and prove it.", href: "/think/cross-examine", group: "Reason it out" },
   { title: "Codebreaker", blurb: "Spot concealed messages, name the method and decode them.", href: "/think/codes", group: "Reason it out" },
   { title: "Observation", blurb: "Practise noticing details in pictures.", href: "/think/observation-trainer", group: MORE },
   { title: "Foresight", blurb: "Think ahead about what a choice leads to.", href: "/think/foresight-trainer", group: MORE },

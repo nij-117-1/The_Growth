@@ -206,12 +206,9 @@ export function CaseFilePage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Case File</h1>
-        <p className="text-sm text-muted-foreground">
-          Read the clutter, decide how sure the scraps let you be, and pin the ones that prove it.
-        </p>
-      </header>
+      <p className="text-sm text-muted-foreground">
+        Read the clutter, decide how sure the scraps let you be, and pin the ones that prove it.
+      </p>
 
       <div className="space-y-2 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
