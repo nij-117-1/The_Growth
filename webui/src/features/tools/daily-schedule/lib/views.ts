@@ -2,10 +2,11 @@
 /** The Daily Schedule views as addresses (?view=), so the Tasks sidebar can link to each one. Client-safe. */
 import type { HabitView } from "../types";
 
-export const HABIT_VIEWS: HabitView[] = ["today", "insights", "manage"];
+export const HABIT_VIEWS: HabitView[] = ["today", "week", "insights", "manage"];
 
 export const HABIT_VIEW_LABELS: Record<HabitView, string> = {
   today: "Today",
+  week: "Week",
   insights: "Dashboard",
   manage: "Manage",
 };

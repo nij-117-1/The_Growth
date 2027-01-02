@@ -12,6 +12,7 @@ import { InsightsView } from "./InsightsView";
 import { ManageView } from "./ManageView";
 import { SaveError } from "./SaveError";
 import { TodayView } from "./TodayView";
+import { WeekView } from "./WeekView";
 
 interface HabitTrackerPageProps {
   initialData: HabitData;
@@ -46,6 +47,10 @@ export function HabitTrackerPage({ initialData }: HabitTrackerPageProps) {
 
       {view === "today" ? (
         now ? <TodayView store={store} today={now.today} time={now.time} onAdd={openForm} /> : <p className="text-sm text-muted-foreground">Loading your schedule…</p>
+      ) : null}
+
+      {view === "week" ? (
+        today ? <WeekView data={store.data} today={today} /> : <p className="text-sm text-muted-foreground">Loading your week…</p>
       ) : null}
 
       {view === "insights" ? (

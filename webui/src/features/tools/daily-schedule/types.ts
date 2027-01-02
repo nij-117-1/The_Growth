@@ -53,6 +53,6 @@ export interface HabitData {
   sections: Section[];
 }
 
-export type HabitView = "today" | "insights" | "manage";
+export type HabitView = "today" | "week" | "insights" | "manage";
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
