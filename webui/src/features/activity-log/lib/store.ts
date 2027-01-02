@@ -38,7 +38,8 @@ export async function recordActivity(username: string, entries: ActivityEntry[])
   if (entries.length === 0) return true;
   const active = await readMasterSubjectFile(username).then((file) => file.activeId).catch(() => null);
   return change(username, (log) =>
-    addEntries(log, entries.map((entry) => ({ ...entry, masterSubjectId: entry.masterSubjectId ?? active }))),
+    // An explicit null means "no skill" (General mode), so only a missing value uses the active skill.
+    addEntries(log, entries.map((entry) => ({ ...entry, masterSubjectId: entry.masterSubjectId !== undefined ? entry.masterSubjectId : active }))),
   );
 }
 

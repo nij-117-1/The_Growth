@@ -14,6 +14,7 @@
  * Every read-modify-write runs under a per-file lock so two hooks saving at
  * the same moment cannot overwrite each other.
  */
+import type { SessionPlace } from "./session-place";
 import "server-only";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { inMasterSubjectScope, type MasterSubjectScope } from "@/features/master-subject/lib/scope";
@@ -27,6 +28,8 @@ export interface SessionMeta {
   updatedAt: string;
   /** Set on learning-tool sessions. Untagged sessions belong to the oldest subject. */
   masterSubjectId?: string;
+  /** The skill and subskill this session is for. Absent or null means General. */
+  place?: SessionPlace | null;
 }
 
 interface SessionFile {
@@ -255,13 +258,13 @@ export async function saveKeys(
   });
 }
 
-export async function createSession(username: string, toolId: string, name: string): Promise<SessionMeta> {
+export async function createSession(username: string, toolId: string, name: string, place?: SessionPlace | null): Promise<SessionMeta> {
   const scope = await scopeFor(username, toolId);
   return mutate(username, toolId, (file) => {
     if (visible(file.sessions, scope).length >= MAX_SESSIONS_PER_TOOL) {
       throw new SessionError("Session limit reached. Delete an old session first.");
     }
-    const meta = tagged(freshMeta(name || DEFAULT_SESSION_NAME), scope);
+    const meta = { ...tagged(freshMeta(name || DEFAULT_SESSION_NAME), scope), ...(place ? { place } : {}) };
     return {
       file: { sessions: [meta, ...file.sessions], data: { ...file.data, [meta.id]: {} } },
       result: meta,
@@ -283,10 +286,11 @@ export async function duplicateSession(
       throw new SessionError("Session limit reached. Delete an old session first.");
     }
     const sourceName = named(source, file.data[sourceId]).name;
-    const meta = tagged(
-      freshMeta(isDefaultSessionName(sourceName) ? DEFAULT_SESSION_NAME : `${sourceName} (copy)`.slice(0, 60)),
-      scope,
-    );
+    // A copy keeps the place, so it keeps working on the same skill.
+    const meta: SessionMeta = {
+      ...tagged(freshMeta(isDefaultSessionName(sourceName) ? DEFAULT_SESSION_NAME : `${sourceName} (copy)`.slice(0, 60)), scope),
+      ...(source.place ? { place: source.place } : {}),
+    };
     const data = { ...(file.data[sourceId] ?? {}) };
     return {
       file: { sessions: [meta, ...file.sessions], data: { ...file.data, [meta.id]: data } },
@@ -330,3 +334,27 @@ export async function removeSession(
     return { file: { sessions, data }, result: listed({ sessions, data }, scope) };
   });
 }
+
+/** Changes which skill and subskill a session is for. The place must already be checked by the caller. */
+export async function setSessionPlace(
+  username: string,
+  toolId: string,
+  sessionId: string,
+  place: SessionPlace | null
+): Promise<SessionMeta> {
+  assertSessionId(sessionId);
+  const scope = await scopeFor(username, toolId);
+  return mutate(username, toolId, (file) => {
+    const meta = visible(file.sessions, scope).find((item) => item.id === sessionId);
+    if (!meta) throw new SessionError("Session not found.", true);
+    // The update time stays, so moving a session does not move it to the top of the list.
+    const next: SessionMeta = { ...meta };
+    if (place) next.place = place;
+    else delete next.place;
+    return {
+      file: { ...file, sessions: file.sessions.map((item) => (item.id === sessionId ? next : item)) },
+      result: next,
+    };
+  });
+}
+

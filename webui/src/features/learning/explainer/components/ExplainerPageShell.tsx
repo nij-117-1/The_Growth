@@ -67,6 +67,11 @@ interface ExplainerPageShellProps {
   showResultKey?: number;
   /** "workspace": slim title bar with sessions, and a form that is shown only at the start. */
   layout?: "classic" | "workspace";
+  /**
+   * Slim title bar under the navbar (title, info toggle, header controls, session selector), with the
+   * classic two columns below: the form on the left, the result on the right.
+   */
+  titleBar?: boolean;
 }
 
 type Phase = "form" | "result";
@@ -95,9 +100,12 @@ export function ExplainerPageShell({
   onStop,
   showResultKey = 0,
   layout = "classic",
+  titleBar = false,
 }: ExplainerPageShellProps) {
   const sessions = useSessions();
   const workspace = layout === "workspace";
+  // The title bar is used with the classic columns, so only the header changes.
+  const showBar = workspace || titleBar;
   const descriptionId = useId();
   const [infoOpen, setInfoOpen] = useState(false);
   // Without sessions there is no "New" to bring the form back, so it then stays beside the result.
@@ -422,13 +430,14 @@ export function ExplainerPageShell({
       style={{ height: screenHeight }}
       className={cn(
         "w-full",
+        titleBar && !workspace && "-mt-6 sm:-mt-8",
         workspace
           ? // Takes back the page padding; the CSS height is used until the space has been measured.
             "-mt-6 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex h-[calc(100dvh-var(--navbar-height,4rem)-1px)] flex-col sm:-mt-8 sm:-mb-8"
           : "space-y-4 lg:space-y-6"
       )}
     >
-      {workspace && workspaceHeader}
+      {showBar && workspaceHeader}
       <div
         className={cn(
           workspace ? "-mx-4 min-h-0 flex-1 sm:-mx-6 md:-mx-8 lg:-mx-12" : "mx-auto w-full max-w-7xl space-y-4 lg:space-y-6",
@@ -436,7 +445,7 @@ export function ExplainerPageShell({
           workspace && !focused && "space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 md:px-8 lg:px-12 [@media(max-height:760px)]:py-2"
         )}
       >
-        {!workspace && classicHeader}
+        {!showBar && classicHeader}
 
         {/* Always mounted (not inside a phone-hidden column) so the announcement is heard. */}
         <p role="status" className="sr-only">

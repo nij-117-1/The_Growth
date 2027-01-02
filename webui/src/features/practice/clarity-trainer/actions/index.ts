@@ -88,7 +88,7 @@ export async function evaluateResponseAction(input: EvaluateRequest): Promise<Ac
     const request = parse(EvaluateRequestSchema, input, "Invalid evaluation request");
     const data = await evaluateCommunicationResponse(request);
     const result = parse(EvaluateResponseSchema, data, "Invalid clarity evaluation");
-    await logDone(username, `practice:clarity:${shortHash(JSON.stringify(request))}`, { source: "practice", area: "craft", proof: "measured", label: "Clarity practice" });
+    await logDone(username, `practice:clarity:${shortHash(JSON.stringify(request))}`, { source: "practice", area: "people", proof: "measured", label: "Clarity practice" });
     return result;
   });
 }

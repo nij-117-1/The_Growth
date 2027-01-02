@@ -7,9 +7,12 @@
 
 import { z } from "zod";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { checkPlace } from "../lib/place-check";
+import type { SessionPlace } from "../lib/session-place";
 import {
   createSession,
   duplicateSession,
+  setSessionPlace,
   listToolSessions,
   openSession,
   openTool,
@@ -66,9 +69,27 @@ export async function saveSessionKeysAction(
   return attempt(() => saveKeys(username, ToolId.parse(toolId), SessionId.parse(sessionId), Patch.parse(patch)));
 }
 
-export async function createSessionAction(toolId: string, name: string): Promise<SessionResult<SessionMeta>> {
+const PlaceSchema = z
+  .object({ skillId: SessionId, subskillId: SessionId.nullable() })
+  .nullable();
+
+export async function createSessionAction(toolId: string, name: string, place?: SessionPlace | null): Promise<SessionResult<SessionMeta>> {
   const username = await owner();
-  return attempt(() => createSession(username, ToolId.parse(toolId), name ? Name.parse(name) : ""));
+  const checkedPlace = place === undefined ? null : PlaceSchema.parse(place);
+  return attempt(async () => {
+    const checked = await checkPlace(username, checkedPlace);
+    return createSession(username, ToolId.parse(toolId), name ? Name.parse(name) : "", checked);
+  });
+}
+
+/** Moves a session to another skill, subskill or General. Its saved work stays where it was made. */
+export async function setSessionPlaceAction(toolId: string, sessionId: string, place: SessionPlace | null): Promise<SessionResult<SessionMeta>> {
+  const username = await owner();
+  const parsed = PlaceSchema.parse(place);
+  return attempt(async () => {
+    const checked = await checkPlace(username, parsed);
+    return setSessionPlace(username, ToolId.parse(toolId), SessionId.parse(sessionId), checked);
+  });
 }
 
 export async function duplicateSessionAction(toolId: string, sessionId: string) {

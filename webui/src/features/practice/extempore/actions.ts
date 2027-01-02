@@ -14,7 +14,7 @@ import { TOPIC_INSTRUCTIONS, TOPIC_TOOL_DESCRIPTION, TOPIC_TOOL_NAME, topicSchem
 export async function logExtemporeAction(takeId: string): Promise<void> {
   const { username } = await validateIdentity();
   const id = z.uuid().parse(takeId);
-  await logDone(username, `practice:extempore:${id}`, { source: "practice", area: "craft", proof: "session", label: "Extempore take" });
+  await logDone(username, `practice:extempore:${id}`, { source: "practice", area: "people", proof: "session", label: "Extempore take" });
 }
 
 const topicRequest = z.object({ avoid: z.array(z.string().trim().max(200)).max(10) });

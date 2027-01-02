@@ -1,6 +1,6 @@
 /** Pure rules for the activity log. No I/O and no clock reads. */
 import { addDays, dateKey, isDateKey, parseDateKey } from "../../tools/tasks/lib/dates";
-import { AREAS, PROOFS, SOURCE_LABELS, type ActivityEntry, type Area, type SourceId } from "../types";
+import { AREAS, DIFFICULTIES, PROOFS, SOURCE_LABELS, type ActivityEntry, type Area, type Difficulty, type SourceId } from "../types";
 
 export const LOG_LIMIT = 50_000;
 const LABEL_MAX = 80;
@@ -28,10 +28,12 @@ export function toEntry(value: unknown): ActivityEntry | null {
   if (typeof raw.masterSubjectId === "string" && raw.masterSubjectId && raw.masterSubjectId.length <= 100) {
     entry.masterSubjectId = raw.masterSubjectId;
   }
-  for (const field of ["minutes", "correct", "total"] as const) {
+  for (const field of ["minutes", "correct", "total", "help"] as const) {
     const number = amount(raw[field]);
     if (number !== undefined) entry[field] = number;
   }
+  if (DIFFICULTIES.includes(raw.difficulty as Difficulty)) entry.difficulty = raw.difficulty as Difficulty;
+  if (raw.scored === false) entry.scored = false;
   return entry;
 }
 

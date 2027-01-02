@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { InNavbar } from "@/features/navigation/components/NavbarSlot";
 import { useSessions } from "./tool-sessions";
+import { PLACE_FILTER_ALL, parsePlaceValue, placeLabel, placeMatchesFilter, placeValue } from "../lib/session-place";
 
 /** Lists longer than this get a search box. */
 const SEARCH_FROM = 6;
@@ -70,15 +71,19 @@ export function SessionBar({ className, inline = false }: { className?: string; 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
+  // Shows only the sessions of one skill, one subskill, or General.
+  const [placeFilter, setPlaceFilter] = useState(PLACE_FILTER_ALL);
   // Rename starts from a menu, which would otherwise take the focus back from the name field.
   const renaming = useRef(false);
 
   // Picker pages show the session list on the main page instead of the navbar.
   if (!sessions || sessions.picker) return null;
   const { active, label } = sessions;
+  // Only tools that are per skill have places, so only they show one.
+  const placeText = sessions.places.length > 0 ? placeLabel(active.place, sessions.places) : "";
   const needle = query.trim().toLowerCase();
   const shown = sessions.sessions
-    .filter((item) => item.name.toLowerCase().includes(needle))
+    .filter((item) => item.name.toLowerCase().includes(needle) && placeMatchesFilter(item.place, placeFilter))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const groups = ["Today", "This week", "Earlier"]
     .map((title) => ({ title, items: shown.filter((item) => groupOf(item.updatedAt) === title) }))
@@ -113,6 +118,7 @@ export function SessionBar({ className, inline = false }: { className?: string; 
           <FolderClock className="h-4 w-4 shrink-0 text-muted-foreground" />
           {inline && <span className="hidden shrink-0 text-muted-foreground sm:inline">Session</span>}
           <span className={cn("min-w-0 truncate text-left", inline ? "font-semibold" : "hidden 2xl:inline")}>{active.name}</span>
+          {inline && placeText && <span className="hidden min-w-0 truncate text-xs text-muted-foreground md:inline">{placeText}</span>}
           <span
             className={cn(
               inline
@@ -140,13 +146,74 @@ export function SessionBar({ className, inline = false }: { className?: string; 
             disabled={sessions.busy}
             className="h-11 w-full gap-2 sm:h-11 md:h-9"
             onClick={() => {
-              sessions.create();
+              // A new session starts where this one is: the same skill and subskill.
+              sessions.create(undefined, active.place ?? null);
               setOpen(false);
             }}
           >
             <Plus className="h-4 w-4" aria-hidden />
             New {label}
           </Button>
+          {sessions.places.length > 0 && (
+            <div className="space-y-1">
+              <label htmlFor="session-place" className="text-sm font-medium">
+                This {label} is for
+              </label>
+              <select
+                id="session-place"
+                value={placeValue(active.place)}
+                disabled={sessions.busy}
+                onChange={(event) => {
+                  const next = parsePlaceValue(event.target.value);
+                  if (next !== undefined) sessions.setPlace(active.id, next);
+                }}
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm md:h-9"
+              >
+                <option value="general">General (no skill)</option>
+                {sessions.places.map((skill) => (
+                  <Fragment key={skill.skillId}>
+                    <option value={placeValue({ skillId: skill.skillId, subskillId: null })}>{skill.name}</option>
+                    {skill.subskills
+                      .filter((item) => !item.archived)
+                      .map((item) => (
+                        <option key={item.id} value={placeValue({ skillId: skill.skillId, subskillId: item.id })}>
+                          {`${skill.name} · ${item.name}`}
+                        </option>
+                      ))}
+                  </Fragment>
+                ))}
+              </select>
+              {placeText && <p className="text-xs text-muted-foreground">Saved work stays with the skill it was made for.</p>}
+            </div>
+          )}
+          {sessions.places.length > 0 && (
+            <div className="space-y-1">
+              <label htmlFor="session-filter" className="text-sm font-medium">
+                Show {label}s for
+              </label>
+              <select
+                id="session-filter"
+                value={placeFilter}
+                onChange={(event) => setPlaceFilter(event.target.value)}
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm md:h-9"
+              >
+                <option value={PLACE_FILTER_ALL}>All {label}s</option>
+                <option value="general">General (no skill)</option>
+                {sessions.places.map((skill) => (
+                  <Fragment key={skill.skillId}>
+                    <option value={`skill:${skill.skillId}`}>{`${skill.name} (all subtopics)`}</option>
+                    {skill.subskills
+                      .filter((item) => !item.archived)
+                      .map((item) => (
+                        <option key={item.id} value={`sub:${skill.skillId}:${item.id}`}>
+                          {`${skill.name} · ${item.name}`}
+                        </option>
+                      ))}
+                  </Fragment>
+                ))}
+              </select>
+            </div>
+          )}
           {sessions.sessions.length > SEARCH_FROM && (
             <Input
               type="search"
@@ -238,6 +305,7 @@ export function SessionBar({ className, inline = false }: { className?: string; 
                           >
                             <span className={cn("w-full truncate text-sm", isActive ? "font-semibold" : "font-medium")}>{session.name}</span>
                             <span className="text-xs text-muted-foreground">
+                              {sessions.places.length > 0 && `${placeLabel(session.place, sessions.places)} · `}
                               {isActive ? "Open now" : `Used ${relativeTime(session.updatedAt)}`}
                             </span>
                           </button>

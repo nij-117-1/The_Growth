@@ -49,7 +49,16 @@ export interface ActivityEntry {
   minutes?: number;
   correct?: number;
   total?: number;
+  /** v2: how hard the work was, fixed before it started. 1 Easy, 2 Normal, 3 Hard, 4 Expert. Missing counts as 2. */
+  difficulty?: Difficulty;
+  /** v2: how many hints or extra tries were used. Missing counts as 0. */
+  help?: number;
+  /** v2: false for work that is logged but earns no XP, such as sleep or a feeling. Missing counts as true. */
+  scored?: boolean;
 }
+
+export const DIFFICULTIES = [1, 2, 3, 4] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
 
 export const ACTIVITY_VIEWS = ["classic", "quest"] as const;
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];

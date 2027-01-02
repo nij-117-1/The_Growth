@@ -1,23 +1,26 @@
 // src/features/practice/testing-portal/components/results/McqResult.tsx
 /**
- * Header + interactive quiz for generated MCQs. The "Generate more" button
- * refills the form's past-questions field with the current questions and
- * generates a fresh batch.
+ * The generated MCQ set. Its toolbar (in McqQuiz) holds the view, the count and the actions, so the
+ * page uses one row above the questions. "Generate more" adds questions in practice.
  */
 "use client";
 
-import { ListChecks, Loader2, PlusCircle } from "lucide-react";
+import { Loader2, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import type { McqResponse } from "../../types";
 import { McqQuiz } from "../quiz/McqQuiz";
+import type { McqSetApi } from "../../hooks/useMcqSet";
+import type { McqMode } from "../../lib/mcq-rules";
 import { AiNotice } from "../AiNotice";
 
 interface McqResultProps {
   result: McqResponse;
   contextSetting?: string;
-  /** Base storage key for saved answers. */
-  storageKey: string;
+  /** Practice or test. A test cannot be extended with more questions. */
+  mode: McqMode;
+  /** The server-held set: answers, reveals and finishing. */
+  saved: McqSetApi;
   onGenerateMore: () => void;
   isGeneratingMore: boolean;
   /** Why the last "Generate more" failed. The current set is kept. */
@@ -29,65 +32,47 @@ interface McqResultProps {
 export function McqResult({
   result,
   contextSetting,
-  storageKey,
+  mode,
+  saved,
   onGenerateMore,
   isGeneratingMore,
   generateMoreError,
   onNewSet,
 }: McqResultProps) {
-  return (
-    <div className="flex flex-col gap-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:[&>*]:col-span-2">
-      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:contents">
-        <div className="flex items-center gap-2 max-sm:col-start-1 max-sm:row-start-1">
-          <ListChecks className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold">
-            {result.questions.length} question{result.questions.length === 1 ? "" : "s"}
-          </h2>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-11 lg:h-7 gap-2 max-sm:order-last max-sm:col-span-2"
-          disabled={isGeneratingMore}
-          onClick={onGenerateMore}
-        >
-          {isGeneratingMore ? (
-            <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
-          ) : (
-            <PlusCircle className="h-4 w-4" />
-          )}
+  const actions = (
+    <>
+      {mode === "practice" && (
+        <Button type="button" size="sm" variant="outline" className="h-11 gap-2 lg:h-8" disabled={isGeneratingMore} onClick={onGenerateMore}>
+          {isGeneratingMore ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <PlusCircle className="h-4 w-4" aria-hidden />}
           {isGeneratingMore ? "Generating more…" : "Generate more"}
         </Button>
-      </div>
+      )}
+      <ResultActions
+        filename="mcq-set"
+        getText={() =>
+          result.questions
+            .map(
+              (q, i) =>
+                `${i + 1}. ${q.question_text}\n\n` +
+                (["A", "B", "C", "D"] as const).map((k) => `   - ${k}. ${q.options[k]}`).join("\n") +
+                `\n\n   **Answer:** ${q.correct_answer}` +
+                (q.explanation ? `\n\n   **Why:** ${q.explanation}` : "")
+            )
+            .join("\n\n")
+        }
+      />
+      <AiNotice />
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
       {generateMoreError && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive max-sm:order-last max-sm:col-span-2">
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           Couldn&apos;t add more questions. {generateMoreError} Your current set is unchanged.
         </p>
       )}
-      <div className="max-sm:!col-start-2 max-sm:!col-end-3 max-sm:row-start-1">
-        <ResultActions
-          filename="mcq-set"
-          getText={() =>
-            result.questions
-              .map(
-                (q, i) =>
-                  `${i + 1}. ${q.question_text}\n\n` +
-                  (["A", "B", "C", "D"] as const).map((k) => `   - ${k}. ${q.options[k]}`).join("\n") +
-                  `\n\n   **Answer:** ${q.correct_answer}` +
-                  (q.explanation ? `\n\n   **Why:** ${q.explanation}` : "")
-              )
-              .join("\n\n")
-          }
-        />
-      </div>
-      <AiNotice />
-      <McqQuiz
-        questions={result.questions}
-        contextSetting={contextSetting}
-        storageKey={storageKey}
-        onNewSet={onNewSet}
-      />
+      <McqQuiz questions={result.questions} contextSetting={contextSetting} mode={mode} saved={saved} onNewSet={onNewSet} actions={actions} />
     </div>
   );
 }

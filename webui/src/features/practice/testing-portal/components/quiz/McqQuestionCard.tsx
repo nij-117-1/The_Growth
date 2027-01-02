@@ -10,7 +10,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, CheckCircle2, ChevronRight, Loader2, RefreshCcw, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, MinusCircle, RefreshCcw, ShieldCheck, XCircle } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
@@ -32,9 +32,15 @@ interface McqQuestionCardProps {
   onConfidence: (level: Confidence) => void;
   /** Clears this question's answer so it can be tried again. */
   onClear: () => void;
-  /** Moves to the next question. Passed only in one-by-one mode, after the card is answered. */
-  onNext?: () => void;
+  /** Back and Next, shown at the foot of the card in one-by-one mode. */
+  navigation?: { isFirst: boolean; isLast: boolean; onPrevious: () => void; onNext: () => void };
   contextSetting?: string;
+  /** Whether the right answer and the reason may be shown now. */
+  reveal?: boolean;
+  /** Whether an option may be picked now. */
+  changeable?: boolean;
+  /** Whether practice-only actions (try again, confidence, AI recheck) are offered. */
+  practiceActions?: boolean;
 }
 
 export function McqQuestionCard({
@@ -45,15 +51,25 @@ export function McqQuestionCard({
   confidence,
   onConfidence,
   onClear,
-  onNext,
+  navigation,
   contextSetting,
+  reveal = true,
+  changeable = true,
+  practiceActions = true,
 }: McqQuestionCardProps) {
   const solver = useToolRequest<SolverFormValues, McqSolverResponse>({
     run: async (values: SolverFormValues) => unwrapAction(await solveMcqAction(values)),
   });
 
-  const revealed = selected !== undefined;
-  const isCorrect = revealed && selected === question.correct_answer;
+  // reveal: the result may be shown (practice after an answer, or any mode once the set is sent in).
+  // changeable: the person may pick an option now (a test can change answers until it is sent in).
+  // practiceActions: "Try again", the confidence check and the AI recheck exist only in practice, while it is open.
+  // showAnswer: the right answer and reason may be shown, even for a question left unanswered (after a test).
+  // judged: the person's own answer may be marked right or wrong.
+  // Waits until the server has sent the right answer, so a reveal never shows an empty answer.
+  const showAnswer = reveal && question.correct_answer !== "";
+  const judged = showAnswer && selected !== undefined;
+  const isCorrect = judged && selected === question.correct_answer;
   const disagrees = solver.data !== null && solver.data !== undefined && solver.data.correct_option !== question.correct_answer;
 
   const recheckWithAI = () => {
@@ -88,12 +104,17 @@ export function McqQuestionCard({
               role="status"
               className={cn(
                 "flex items-center gap-1.5 text-sm font-medium",
-                !revealed && "sr-only",
-                revealed && (isCorrect ? "text-success" : "text-destructive")
+                !showAnswer && "sr-only",
+                judged ? (isCorrect ? "text-success" : "text-destructive") : "text-muted-foreground"
               )}
             >
-              {revealed &&
-                (isCorrect ? (
+              {showAnswer &&
+                (!judged ? (
+                  <>
+                    <MinusCircle className="h-4 w-4" aria-hidden />
+                    No answer. Correct answer: {question.correct_answer}
+                  </>
+                ) : isCorrect ? (
                   <>
                     <CheckCircle2 className="h-4 w-4" aria-hidden />
                     Correct — {question.correct_answer}
@@ -111,22 +132,25 @@ export function McqQuestionCard({
         <div className="grid grid-cols-1 gap-2">
           {OPTION_KEYS.map((key) => {
             const isSelected = selected === key;
-            const isCorrectOption = revealed && key === question.correct_answer;
-            const isWrongPick = revealed && isSelected && key !== question.correct_answer;
+            const isCorrectOption = showAnswer && key === question.correct_answer;
+            const isWrongPick = judged && isSelected && key !== question.correct_answer;
+            // Until the answer is shown (a test, while it is open), the chosen option is marked so the click is visible.
+            const isChosen = isSelected && !showAnswer;
             return (
               <button
                 key={key}
                 type="button"
                 aria-pressed={isSelected}
-                aria-disabled={revealed || undefined}
+                aria-disabled={!changeable || undefined}
                 onClick={() => {
-                  // Once answered, the options stay focusable (so focus is not lost) but ignore clicks.
-                  if (!revealed) onSelect(key);
+                  // Once answered (in practice, or once sent in), the options stay focusable but ignore clicks.
+                  if (changeable) onSelect(key);
                 }}
                 className={cn(
                   "scroll-mb-40 flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-base outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
                   "hover:border-primary/50",
-                  revealed && "cursor-default",
+                  showAnswer && "cursor-default",
+                  isChosen && "border-primary bg-primary/10 ring-1 ring-primary/40",
                   isCorrectOption && "border-success/60 bg-success/10",
                   isWrongPick && "border-destructive/60 bg-destructive/10"
                 )}
@@ -134,7 +158,9 @@ export function McqQuestionCard({
                 <span
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                    isCorrectOption
+                    isChosen
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : isCorrectOption
                       ? "border-success/60 text-success"
                       : isWrongPick
                         ? "border-destructive/60 text-destructive"
@@ -153,14 +179,14 @@ export function McqQuestionCard({
           })}
         </div>
 
-        {revealed && question.explanation && (
+        {showAnswer && question.explanation && (
           <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Why</p>
             <MarkdownContent content={question.explanation} listen={false} className="text-sm leading-relaxed" />
           </div>
         )}
 
-        {revealed && (
+        {judged && practiceActions && (
           <div className="space-y-2 border-t border-border pt-3">
             <div role="group" aria-label="How sure were you?" className="flex flex-wrap items-center gap-2">
               <span className="w-full text-sm text-muted-foreground sm:w-auto">How sure were you?</span>
@@ -202,17 +228,6 @@ export function McqQuestionCard({
                 )}
                 {solver.isPending ? "Checking…" : "Doubt the answer? Ask AI again"}
               </Button>
-              {onNext && (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-11 gap-2 sm:ml-auto lg:h-8"
-                  onClick={onNext}
-                >
-                  Next question
-                  <ChevronRight className="h-4 w-4" aria-hidden />
-                </Button>
-              )}
             </div>
           {/* The wrapper stays mounted so the notice is announced when it appears. */}
           <div role="status">
@@ -233,6 +248,18 @@ export function McqQuestionCard({
             </p>
           )}
             {solver.data && <SolverResult result={solver.data} options={question.options} />}
+          </div>
+        )}
+        {navigation && (
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+            <Button type="button" variant="outline" className="h-11 gap-2 lg:h-8" disabled={navigation.isFirst} onClick={navigation.onPrevious}>
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+              Back
+            </Button>
+            <Button type="button" className="h-11 gap-2 lg:h-8" disabled={navigation.isLast} onClick={navigation.onNext}>
+              Next
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </Button>
           </div>
         )}
       </CardContent>

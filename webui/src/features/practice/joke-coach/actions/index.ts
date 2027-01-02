@@ -205,7 +205,7 @@ export async function evaluatePracticeAttemptAction(
       temperature: 0.3,
       orderRule: PRACTICE_FEEDBACK_ORDER_RULE,
     });
-    await logDone(username, `practice:joke:${shortHash(JSON.stringify(input))}`, { source: "practice", area: "craft", proof: "session", label: "Joke delivery practice" });
+    await logDone(username, `practice:joke:${shortHash(JSON.stringify(input))}`, { source: "practice", area: "people", proof: "session", label: "Joke delivery practice" });
     return data;
   });
 }

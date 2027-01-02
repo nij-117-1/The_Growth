@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useRef } from "react";
+import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,7 @@ import { InputField, SliderField, TextareaField } from "@/features/learning/expl
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
-import { generateMcqAction } from "../../actions/generateMcq";
-import { McqFormSchema, type McqFormValues, type McqItem, type McqResponse } from "../../types";
+import { McqFormSchema, type McqFormValues } from "../../types";
 import { mcqDifficultyLevelOptions, mcqQuestionTypeOptions } from "../../lib/options";
 import { splitPastQuestions } from "../../lib/pastQuestions";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
@@ -28,6 +27,14 @@ import { McqResult } from "../results/McqResult";
 import { PastQuestionsField } from "./PastQuestionsField";
 import { AiDataNote } from "../AiNotice";
 import { MoreOptions } from "./MoreOptions";
+import { createMcqSet } from "../../actions/mcqSet";
+import { useMcqSet } from "../../hooks/useMcqSet";
+import type { McqMode, McqSetView } from "../../lib/mcq-rules";
+import type { Where } from "../../lib/mcq-store";
+import { useSessions } from "@/features/sessions/components/tool-sessions";
+import { placeKey, placeLabel, placeSubskillName, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
+import { ModeChoice } from "./ModeChoice";
+
 
 const STORAGE_KEY = "practice.testing-portal.mcq.v1";
 
@@ -44,29 +51,44 @@ const DEFAULTS: McqFormValues = {
 };
 
 // Adopted design (design-lab, 2026-12-30). Differs on purpose: the result opens one question at a time, A to D and the arrow keys answer and move, and after each answer the reader can say how sure they were, so wrong answers given with "Sure" are called out at the end.
-export function McqForm() {
-  const persisted = usePersistedForm<McqFormValues, McqResponse>({
+
+/** Starts the form with the person's last settings for this place. Sets are made and graded on the server. */
+export function McqForm({
+  places = [],
+  settingsByPlace = {},
+}: {
+  places?: PlaceOption[];
+  /** The person's last settings for each place, by placeKey. */
+  settingsByPlace?: Record<string, Partial<McqFormValues> | null>;
+} = {}) {
+  const [mode, setMode] = useState<McqMode>("practice");
+  // The session says which skill and subskill this is for. A new session starts with the subskill as its topic.
+  const session = useSessions();
+  const place: SessionPlace | null = session?.active.place ?? null;
+  const placeName = placeLabel(place, places);
+  // In a subskill session the topic is always that subskill, never the skill above it, even if an older draft
+  // kept another topic. The skill name never goes to the model as the topic.
+  const lockedTopic = place?.subskillId ? placeSubskillName(place, places) : "";
+  const topicFor = (values: McqFormValues): McqFormValues => (lockedTopic ? { ...values, topic: lockedTopic } : values);
+  const where: Where = { skillId: place?.skillId ?? null, subskillId: place?.subskillId ?? null };
+  const persisted = usePersistedForm<McqFormValues, McqSetView>({
     schema: McqFormSchema,
     storageKey: STORAGE_KEY,
-    defaults: DEFAULTS,
+    defaults: { ...DEFAULTS, ...settingsByPlace[placeKey(place)], topic: placeSubskillName(place, places) },
   });
-  const tool = useToolRequest<McqFormValues, McqResponse>({
-    run: async (values) => unwrapAction(await generateMcqAction(values)),
-    onSuccess: persisted.setResult,
-  });
+  // A set saved before the server held sets has no id. It is dropped, so no answer key stays in the browser.
+  const view = persisted.result?.setId ? persisted.result : null;
 
-  const pendingAppend = useRef<McqItem[] | null>(null);
-  const appendTool = useToolRequest<McqFormValues, McqResponse>({
-    run: async (values) => {
-      const previous = pendingAppend.current;
-      pendingAppend.current = null;
-      const next = unwrapAction(await generateMcqAction(values));
-      return previous && previous.length > 0
-        ? { ...next, questions: [...previous, ...next.questions] }
-        : next;
-    },
+  const tool = useToolRequest<McqFormValues, McqSetView>({
+    run: async (values) => unwrapAction(await createMcqSet({ values: topicFor(values), where, mode })),
     onSuccess: persisted.setResult,
   });
+  const appendTool = useToolRequest<McqFormValues, McqSetView>({
+    run: async (values) => unwrapAction(await createMcqSet({ values: topicFor(values), where: view?.where ?? where, mode: "practice", extendFrom: view?.setId ?? null })),
+    onSuccess: persisted.setResult,
+  });
+  // An open set stays with the place it was made in, even if the session has moved since.
+  const saved = useMcqSet({ where: view?.where ?? where, view });
 
   const [questionType, difficulty, contextSetting] = useWatch({
     control: persisted.form.control,
@@ -75,16 +97,12 @@ export function McqForm() {
 
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
-  // The persisted result holds the latest successful run (both tools save through setResult), so a
-  // new run or a reset replaces the old set. Reading tool.data here kept showing the previous set.
-  const result = persisted.result;
+  const result = view;
 
   const handleGenerateMore = () => {
-    const current = persisted.result;
-    if (!current || current.questions.length === 0) return;
+    if (!view || view.questions.length === 0) return;
     const existing = splitPastQuestions(persisted.form.getValues("past_questions"));
-    const questions = current.questions.map((item) => item.question_text);
-    pendingAppend.current = current.questions;
+    const questions = view.questions.map((item) => item.question_text);
     persisted.form.setValue("past_questions", Array.from(new Set([...existing, ...questions])).join("\n"));
     appendTool.execute(persisted.form.getValues());
   };
@@ -104,22 +122,29 @@ export function McqForm() {
         tool.cancel();
         appendTool.cancel();
       }}
+      titleBar
       headerAction={
-        <DraftStatus
-          status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
-          disabled={busy}
-          confirmReset
-        />
+        <>
+          <ModeChoice value={mode} onChange={setMode} disabled={busy} />
+          <DraftStatus status={persisted.status} onReset={persisted.resetDraft} onClear={persisted.clearDraft} disabled={busy} confirmReset />
+        </>
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            // The session's subskill is written into the topic before the check, so the form sends what is shown.
+            if (lockedTopic) persisted.form.setValue("topic", lockedTopic, { shouldDirty: true });
+            void persisted.form.handleSubmit(tool.execute)(event);
+          }}
+          className="space-y-4"
+        >
           <InputField
             label="Topic"
             htmlFor="mcq_topic"
             placeholder="e.g. Python Concurrency"
             disabled={busy}
+            readOnly={Boolean(lockedTopic)}
+            hint={lockedTopic ? `This session is for ${placeName}, so ${lockedTopic} is the topic. Use another session for a different topic.` : undefined}
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
@@ -203,15 +228,25 @@ export function McqForm() {
       }
       result={
         result ? (
-          <McqResult
-            result={result}
-            contextSetting={persisted.form.getValues("context_setting")}
-            storageKey={STORAGE_KEY}
-            onGenerateMore={handleGenerateMore}
-            isGeneratingMore={appendTool.isPending}
-            generateMoreError={appendTool.error}
-            onNewSet={() => persisted.setResult(null)}
-          />
+          <>
+            <p className="text-sm text-muted-foreground">
+              {place
+                ? `Counts toward ${placeName}.`
+                : "General: counts toward your overall level, not a skill."}{" "}
+              {result.mode === "test" ? "A test has one try, and its clock runs on the server." : "Practice checks each answer as you go."}
+            </p>
+            {saved.error && <p role="alert" className="text-sm text-destructive">{saved.error}</p>}
+            <McqResult
+              result={{ questions: result.questions, status: "success" }}
+              contextSetting={persisted.form.getValues("context_setting")}
+              mode={result.mode}
+              saved={saved}
+              onGenerateMore={handleGenerateMore}
+              isGeneratingMore={appendTool.isPending}
+              generateMoreError={appendTool.error}
+              onNewSet={() => persisted.setResult(null)}
+            />
+          </>
         ) : (
           <div className="space-y-3">
             <EmptyResult

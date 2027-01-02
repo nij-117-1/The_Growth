@@ -31,6 +31,7 @@ import { SessionList } from "./session-list";
 import { InNavbar } from "@/features/navigation/components/NavbarSlot";
 import { useSubjectStorageKey } from "@/features/master-subject/components/subject-scope-provider";
 import { DEFAULT_SESSION_NAME } from "../lib/session-name";
+import type { PlaceOption, SessionPlace } from "../lib/session-place";
 import {
   createSessionAction,
   duplicateSessionAction,
@@ -38,6 +39,7 @@ import {
   openToolSessionsAction,
   removeSessionAction,
   renameSessionAction,
+  setSessionPlaceAction,
 } from "../actions/sessions";
 import {
   deviceStorage,
@@ -53,6 +55,8 @@ export interface SessionMeta {
   name: string;
   createdAt: string;
   updatedAt: string;
+  /** The skill and subskill this session is for. Absent or null means General. */
+  place?: SessionPlace | null;
 }
 
 export interface SessionsContextValue {
@@ -70,7 +74,11 @@ export interface SessionsContextValue {
   /** True when the server was unreachable and data is kept on this device only. */
   offline: boolean;
   busy: boolean;
-  create: (name?: string) => void;
+  /** The skills and subskills this person can tag a session with. */
+  places: PlaceOption[];
+  /** Tags a session with a skill and subskill, or with none (General). */
+  setPlace: (id: string, place: SessionPlace | null) => void;
+  create: (name?: string, place?: SessionPlace | null) => void;
   duplicate: (id: string) => void;
   rename: (id: string, name: string) => void;
   remove: (id: string) => void;
@@ -135,6 +143,8 @@ interface ToolSessionsProps {
   initialSessionId?: string;
   /** Picker mode: with only one session there is nothing to pick, so open it. "All sessions" still shows the list. */
   openOnlySession?: boolean;
+  /** Skills and subskills a session can be tagged with. Empty for tools that are not per skill. */
+  places?: PlaceOption[];
   children: ReactNode;
 }
 
@@ -193,7 +203,7 @@ function toMeta(id: string): SessionMeta {
   return { id, name: DEFAULT_SESSION_NAME, createdAt: now, updatedAt: now };
 }
 
-export function ToolSessions({ toolId, label = "session", picker = false, title, description, initialSessionId, openOnlySession = false, children }: ToolSessionsProps) {
+export function ToolSessions({ toolId, label = "session", picker = false, title, description, initialSessionId, openOnlySession = false, places = [], children }: ToolSessionsProps) {
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeId, setActiveId] = useState("main");
   const [view, setView] = useState<"list" | "work">(picker && !initialSessionId ? "list" : "work");
@@ -360,10 +370,10 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
   );
 
   const create = useCallback(
-    (name?: string) => {
+    (name?: string, place?: SessionPlace | null) => {
       if (blockedWhileWorking(toolId, setNotice)) return;
       void run(async () => {
-        const created = await createSessionAction(toolId, name?.trim() ?? "");
+        const created = await createSessionAction(toolId, name?.trim() ?? "", place ?? null);
         if (!created.ok) {
           setNotice(created.error);
           return;
@@ -402,6 +412,22 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
     // Through `run`, so the last keystrokes reach storage before the page unmounts.
     void run(async () => setView("list"));
   }, [toolId, run]);
+
+  const setPlace = useCallback(
+    (id: string, place: SessionPlace | null) => {
+      if (blockedWhileWorking(toolId, setNotice)) return;
+      void run(async () => {
+        const result = await setSessionPlaceAction(toolId, id, place);
+        if (!result.ok) {
+          setNotice(result.error);
+          return;
+        }
+        // The saved place is what the server holds, so the page shows that.
+        setSessions((current) => current.map((item) => (item.id === id ? { ...item, place: result.data.place ?? null } : item)));
+      });
+    },
+    [toolId, run]
+  );
 
   const rename = useCallback(
     (id: string, name: string) => {
@@ -447,13 +473,15 @@ export function ToolSessions({ toolId, label = "session", picker = false, title,
       showSessionList,
       offline: status === "offline",
       busy,
+      places,
+      setPlace,
       create,
       duplicate,
       rename,
       remove,
       switchTo,
     }),
-    [toolId, label, sessions, active, saveState, saveError, picker, showSessionList, status, busy, create, duplicate, rename, remove, switchTo]
+    [toolId, label, sessions, active, saveState, saveError, picker, showSessionList, status, busy, places, setPlace, create, duplicate, rename, remove, switchTo]
   );
 
   if (status === "loading") {
