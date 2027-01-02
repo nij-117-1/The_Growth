@@ -31,54 +31,56 @@ Names in brackets become modes. An app without brackets does not change.
 
 ### Communicate: 12 to 6
 
-- [ ] **Conversations** `/communicate/everyday-talk` (Everyday, Real situations `/communicate/real-situations`, Senior meeting `/communicate/executive-eq`, Compliments `/communicate/flattery-trainer`, Prepare a hard talk `/communicate/hard-talk`)
-- [ ] **Speaking** `/communicate/extempore` (Extempore, Say It Straight `/communicate/clarity-trainer`, Joke Coach `/communicate/joke-coach`)
-- [ ] **Debate** `/communicate/debate`
-- [ ] **Negotiation** `/communicate/negotiation`
-- [ ] **Confidence** `/communicate/confidence-builder`
-- [ ] **Chat rooms** `/communicate/chat-rooms`
+- [x] **Conversations** `/communicate/everyday-talk` (Everyday, Real situations `/communicate/real-situations`, Senior meeting `/communicate/executive-eq`, Compliments `/communicate/flattery-trainer`, Prepare a hard talk `/communicate/hard-talk`)
+- [x] **Speaking** `/communicate/extempore` (Extempore, Say It Straight `/communicate/clarity-trainer`, Joke Coach `/communicate/joke-coach`)
+- [x] **Debate** `/communicate/debate`. Built; see "Communicate as built" below.
+- [x] **Negotiation** `/communicate/negotiation`. Built; see below.
+- [x] **Confidence** `/communicate/confidence-builder`. Built; see below.
+- [x] **Chat rooms** `/communicate/chat-rooms`. Built; see below.
 
 ### Language: 14 to 7
 
-- [ ] **Daily Lesson** `/linguistic/today` (Lesson, Word of the Day `/linguistic/word-of-the-day`, Sentence of the Day `/linguistic/sentence-of-the-day`)
-- [ ] **Phrases** `/linguistic/everyday` (Everyday Phrases, Sentence Patterns `/linguistic/patterns`)
-- [ ] **Listening** `/linguistic/sounds` (Sounds and Script, Numbers by Ear `/linguistic/numbers`, Overheard `/linguistic/overheard`)
-- [ ] **Language Quiz** `/linguistic/language-tester` (Quiz, Fill in the Blank `/linguistic/language-tester/fib`, Translation `/linguistic/language-tester/challenge`)
-- [ ] **My Words** `/linguistic/words`
-- [ ] **Roleplay** `/linguistic/roleplay`
-- [ ] **Snap** `/linguistic/snap`
+- [x] **Daily Lesson** `/linguistic/today` (Lesson, Word of the Day `/linguistic/word-of-the-day`, Sentence of the Day `/linguistic/sentence-of-the-day`)
+- [x] **Phrases** `/linguistic/everyday` (Everyday Phrases, Sentence Patterns `/linguistic/patterns`)
+- [x] **Listening** `/linguistic/sounds` (Sounds and Script, Numbers by Ear `/linguistic/numbers`, Overheard `/linguistic/overheard`)
+- [x] **Language Quiz** `/linguistic/language-tester` (Quiz, Fill in the Blank `/linguistic/language-tester/fib`, Translation `/linguistic/language-tester/challenge`)
+- [x] **My Words** `/linguistic/words`
+- [x] **Roleplay** `/linguistic/roleplay`
+- [x] **Snap** `/linguistic/snap`
 
 ### Create: 14 to 5
 
-- [ ] **Creative Exercises** `/create` (Exercises, Idea Gym `/create/idea-gym`, Idea Mixer `/create/mixer`)
-- [ ] **Craft Studios** `/create/studio` (start page with Figure timer `/create/studio/figure-timer`, Colour `/create/studio/colour-trainer`, Ear `/create/studio/ear-trainer`, Rhythm `/create/studio/rhythm-trainer`, Metronome `/create/studio/metronome`, Chord player `/create/studio/chord-player`, Recorder `/create/studio/recorder`)
-- [ ] **Story Sayer** `/create/story-sayer`
-- [ ] **Daily Task** `/create/daily-task`
-- [ ] **Visual Feedback** `/create/visual-feedback`
+- [x] **Creative Exercises** `/create` (Exercises, Idea Gym `/create/idea-gym`, Idea Mixer `/create/mixer`)
+- [x] **Craft Studios** `/create/studio` (start page with Figure timer `/create/studio/figure-timer`, Colour `/create/studio/colour-trainer`, Ear `/create/studio/ear-trainer`, Rhythm `/create/studio/rhythm-trainer`, Metronome `/create/studio/metronome`, Chord player `/create/studio/chord-player`, Recorder `/create/studio/recorder`)
+- [x] **Story Sayer** `/create/story-sayer`
+- [x] **Daily Task** `/create/daily-task`
+- [x] **Visual Feedback** `/create/visual-feedback`
 
 ### Learn: 15 to 7
 
-- [ ] **Study Plan** `/learn/roadmap` (Plan, Learning Tasks `/learn/tasks`, How to Be 1% `/learn/how-to-be-1-percent`)
-- [ ] **What to learn next** `/learn/topic-suggestions` (Next Topics, 80/20 Topics `/learn/pareto-topics`, Topic of the Day `/learn/topic-of-the-day`)
-- [ ] **Learn a topic** `/learn/adaptive-tutor` (Explain, Key Points `/learn/key-points`, Course `/learn/course-builder`)
-- [ ] **Sources** `/learn/resource-suggestor` (Resources, News `/learn/trends`, Papers `/learn/arxiv`)
-- [ ] **Reader** `/learn/reader`
-- [ ] **Maps and Skills** `/learn/knowledge-map`
-- [ ] **Milestones** `/learn/milestones`
+- [x] **Study Plan** `/learn/roadmap` (Plan, Learning Tasks `/learn/tasks`, How to Be 1% `/learn/how-to-be-1-percent`)
+- [x] **What to learn next** `/learn/topic-suggestions` (Next Topics, 80/20 Topics `/learn/pareto-topics`, Topic of the Day `/learn/topic-of-the-day`)
+- [x] **Learn a topic** `/learn/adaptive-tutor` (Explain, Key Points `/learn/key-points`, Course `/learn/course-builder`)
+- [x] **Sources** `/learn/resource-suggestor` (Resources, News `/learn/trends`, Papers `/learn/arxiv`)
+- [x] **Reader** `/learn/reader`
+- [x] **Maps and Skills** `/learn/knowledge-map`
+- [x] **Milestones** `/learn/milestones`
 
 ### Remember: 6 to 2
 
-- [ ] **Review** `/remember/memory-revision` (Due today, Quiz `/remember/memory-quiz`, Question Bank `/remember/memory-questions`, Mnemonics `/remember/memory-helper`)
-- [ ] **Memory Drills** `/remember/memory` (Drills, Memory palace `/remember/memory/palace`)
+- [x] **Review** `/remember/memory-revision` (Due today, Quiz `/remember/memory-quiz`, Question Bank `/remember/memory-questions`, Mnemonics `/remember/memory-helper`)
+- [x] **Memory Drills** `/remember/memory` (Drills, Memory palace `/remember/memory/palace`)
 
-### Test yourself: 9 to 6
+### Test yourself: 9 to 8
 
-- [ ] **Test** `/test-yourself/mcq` (MCQs, Theoretical `/test-yourself/theoretical`, Grade my answer `/test-yourself/grader`)
-- [ ] **Answers** `/test-yourself/expert-answer` (Expert Answer, Solve an MCQ `/test-yourself/solve-mcq`)
-- [ ] **Mastery** `/test-yourself/mastery`
-- [ ] **Challenges** `/test-yourself/challenges`
-- [ ] **Scoreboard** `/test-yourself/scores`
-- [ ] **The Edge** `/gym/edge`
+- [x] **Test** `/test-yourself/mcq` (MCQs). Kept as its own app.
+- [x] **Theoretical** `/test-yourself/theoretical`. Kept as its own app.
+- [x] **Grade my answer** `/test-yourself/grader`. Kept as its own app.
+- [x] **Answers** `/test-yourself/expert-answer` (Expert Answer, Solve an MCQ `/test-yourself/solve-mcq`). Built; see "Create, Learn, Remember and Test yourself as built" below.
+- [x] **Mastery** `/test-yourself/mastery`
+- [x] **Challenges** `/test-yourself/challenges`
+- [x] **Scoreboard** `/test-yourself/scores`
+- [x] **The Edge** `/gym/edge`
 
 ### Wellbeing, Work and Organise: 9 to 5
 
@@ -184,6 +186,64 @@ These three are single apps, so nothing is merged. They are done in the code. Wh
   - The page is long (week summary, timer and recent list). It is not yet checked for scrolling at 1366 by 768.
 
 Not checked in a browser for any of the three: layout at 1366 by 768 and 1920 by 1080, light and dark mode, keyboard pass, 200% zoom, and the phone layout.
+
+## Communicate as built
+
+Two merged apps, and four single apps. Each mode keeps its address, and each app has one title and one mode switch.
+
+- **Conversations** `/communicate/everyday-talk`: modes Everyday, Real situations, Senior meeting (`/communicate/executive-eq`), Compliments (`/communicate/flattery-trainer`) and Prepare a hard talk (`/communicate/hard-talk`). Real situations, Senior meeting, Compliments and Hard talk are folded into it (`FOLDED_APPS`). Senior meeting and Compliments keep their session bar, and their picker list is dropped.
+- **Speaking** `/communicate/extempore`: modes Extempore, Say It Straight (`/communicate/clarity-trainer`) and Joke Coach (`/communicate/joke-coach`). Say It Straight and Joke Coach are folded into it, and they keep their session bar, with the picker list dropped.
+- **Debate, Negotiation, Confidence, Chat rooms**: single apps. Each has one title. Debate's purpose line is behind its info button. The others are not merged.
+- **Breadcrumb** is hidden on the merged modes. Speaking and Conversations are in the Communicate sidebar, and the skill board does not change for them.
+
+Still open:
+- **Joke Coach** has its own title "Joke Coach" inside an adopted design. Modes should not add a second title. Demoting it to a second-level heading needs the owner's yes.
+- **Negotiation** shows its purpose line in the open in its work view. Moving it behind an info button changes an adopted page or the shared `ExplainerPageShell`, so it needs the owner's decision.
+- **Confidence Builder** shows its purpose line in the open. Moving it needs the owner's yes.
+- **Chat rooms** gets its purpose line from the shared `PageHeader`, which other pages use. Changing it affects those pages, so it needs the owner's decision.
+- Skill and subskill are not sent to the model for the merged modes.
+- Nothing is checked in a browser: layout at 1366 by 768 and 1920 by 1080, phone width, focus rings, light and dark mode.
+
+## Language as built
+
+Four merged apps and three single apps. Each mode keeps its address, and each merged app has one title and one mode switch. The Lesson route `/linguistic/lesson` is a separate redirect to the tutor chat, so it is not a mode.
+
+- **Daily Lesson** `/linguistic/today`: Lesson, Word of the Day, Sentence of the Day. Word and Sentence are folded in.
+- **Phrases** `/linguistic/everyday`: Everyday Phrases, Sentence Patterns (`/linguistic/patterns`, folded in).
+- **Listening** `/linguistic/sounds`: Sounds and Script, Numbers by Ear, Overheard. Numbers and Overheard are folded in.
+- **Language Quiz** `/linguistic/language-tester`: Quiz, Fill in the Blank, Translation. The two sub-modes are folded in. Its tester shell hides its own heading, so only the frame's title shows.
+- **My Words**, **Roleplay** and **Snap**: single apps, each with one title.
+- The breadcrumb is hidden on all the merged modes. The sidebar shows the merged app names.
+
+Still open:
+- **Listening:** two headings inside adopted pages, "Sounds and Script" and "Numbers and Time", repeat the mode names. Demoting them needs the owner's yes.
+- **Phrases:** the "Everyday Life" heading is removed, and the "Pattern Drill" heading in the Sentence Patterns shell is hidden. Say if "Pattern Drill" should come back.
+- **Daily Lesson:** no headings were removed.
+- **My Words, Roleplay, Snap:** their purpose lines are in the open. Moving them behind an info button means editing adopted pages, or changing the shared `ExplainerPageShell` (Snap). Needs the owner's decision.
+- **Roleplay picker:** it shows its default heading "Your roleplay sessions". Setting the app name as its title changes an adopted list header.
+- **`/linguistic/roleplay/roles`:** a separate route with its own heading, not reviewed.
+- Skill and subskill are not sent to the model for the merged modes.
+- Nothing is checked in a browser: layout at 1366 by 768 and 1920 by 1080, phone width, focus rings, light and dark mode.
+
+## Create, Learn, Remember and Test yourself as built
+
+Same pattern as before: one title, one mode switch, and each mode keeps its address.
+
+- **Create:** Creative Exercises `/create` (Exercises, Idea Gym `/create/idea-gym`, Idea Mixer `/create/mixer`). Craft Studios `/create/studio` is a start page, and its seven studios fold into it. Story Sayer, Daily Task and Visual Feedback are single apps.
+- **Learn:** Study Plan `/learn/roadmap` (Learning Tasks `/learn/tasks`, How to Be 1% `/learn/how-to-be-1-percent`). What to learn next `/learn/topic-suggestions` (80/20 Topics `/learn/pareto-topics`, Topic of the Day `/learn/topic-of-the-day`). Learn a topic `/learn/adaptive-tutor` (Key Points `/learn/key-points`, Course `/learn/course-builder`). Sources `/learn/resource-suggestor` (News `/learn/trends`, Papers `/learn/arxiv`). Reader, Maps and Skills and Milestones are single apps.
+- **Remember:** Review `/remember/memory-revision` (Quiz, Question Bank, Mnemonics). Memory Drills `/remember/memory` (Memory palace `/remember/memory/palace`).
+- **Test yourself:** MCQ, Theoretical and Grader stay as separate apps, as decided. Answers `/test-yourself/expert-answer` (Solve an MCQ `/test-yourself/solve-mcq`). Mastery, Challenges, Scoreboard and The Edge stay single. This section is 9 to 8, not 6, because the three test apps stay separate.
+
+Still open:
+- **Study Plan:** the Plan page has a second tab row (Roadmaps, Daily Plan, What To Do Now) under the mode switch. Learning Tasks and How to Be 1% each still show a heading that repeats the mode name. The `/learn/tasks/new` and `/learn/roadmap/[id]` routes sit outside the switch.
+- **Remember:** the four Review routes still render the Memory tab bar from their shared layout, so two bars show. "Saved sets" is not one of the four Review modes. Decide whether the layout's bar goes or the frame takes it over.
+- **Answers:** the picker list shows its own heading "Your answer sessions", so the list view has two headings. Fixing it means changing the sessions folder.
+- **Purpose lines in adopted pages** (Creative Exercises' start screens, Craft Studios, Story Sayer, Daily Task, Visual Feedback, Mastery, Challenges, Maps and Skills, Milestones, Skill Trees): they sit in the open, and moving them behind the info button needs the owner's yes.
+- **Learn a topic, Explain:** two navigation rows (the mode switch and the tab row), and its session list moved into the session bar. Check in a browser.
+- **Sources, What to learn next, Creative Exercises:** headings removed or demoted to keep one h1. Check the pages in a browser.
+- **Skill architect** is still linked from the sessions hub and the agent coach, but is not in the Learn app list.
+- Skill and subskill are not sent to the model for the merged modes.
+- Nothing is checked in a browser: layout, phone width, focus rings, light and dark mode.
 
 ## Rules that must survive a merge
 

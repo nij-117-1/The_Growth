@@ -3,13 +3,17 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { loadTopicLibraryForCurrentUser } from "@/features/learning/topic-of-the-day/lib/store";
 import { TopicOfTheDayList } from "@/features/learning/topic-of-the-day/components/TopicOfTheDayList";
 import { dailyDate } from "@/features/learning/topic-of-the-day/lib/daily";
+import { WhatToLearnNextFrame } from "@/features/learn/what-to-learn-next/components/WhatToLearnNextFrame";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const DESCRIPTION =
+  "Keep a list of broader topics and get a focused daily topic inside each one, with a small task for today.";
+
 export const metadata: Metadata = {
-  title: "Topic of the Day",
-  description: "Keep a list of broader topics and get a focused daily topic inside each one, with a small task for today.",
+  title: "Topic of the Day | What to learn next",
+  description: DESCRIPTION,
 };
 
 export default async function TopicOfTheDayPage({
@@ -22,13 +26,11 @@ export default async function TopicOfTheDayPage({
   const today = dailyDate(new Date());
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <SetPageTitle title="Topic of the Day" />
-      <div className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Topic of the Day</h1>
-        <p className="text-sm text-muted-foreground">A daily habit: one focused topic name to research today.</p>
-      </div>
-      <TopicOfTheDayList initialLibrary={library} today={today} initialName={typeof add === "string" ? add : ""} />
-    </div>
+    <>
+      <SetPageTitle title="What to learn next" />
+      <WhatToLearnNextFrame mode="day" description={DESCRIPTION}>
+        <TopicOfTheDayList initialLibrary={library} today={today} initialName={typeof add === "string" ? add : ""} />
+      </WhatToLearnNextFrame>
+    </>
   );
 }

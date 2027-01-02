@@ -15,7 +15,6 @@ export function MemoryHub({ standing }: { standing: Record<Activity, Standing> }
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Memory Drills</h1>
         <p className="text-sm text-muted-foreground">
           Learn one technique, study, hide, then recall by typing. New here? Start with Words.
         </p>

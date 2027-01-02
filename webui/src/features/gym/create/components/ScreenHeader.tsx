@@ -4,7 +4,8 @@ export function ScreenHeader({ title, blurb }: { title: string; blurb: string })
   return (
     <>
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        {/* h2: the Creative Exercises frame already has the page's one h1 (docs/v3.2 design_standard.md, section 6). */}
+        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
         <p className="text-sm text-muted-foreground">{blurb}</p>
       </header>
       <nav aria-label="Back" className="text-sm">

@@ -11,6 +11,7 @@ import { Presentation } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
+import { SessionBar } from "@/features/sessions/components/session-bar";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { ExplainerPageShell } from "@/features/learning/explainer/components/ExplainerPageShell";
@@ -192,6 +193,7 @@ export function TutorPage() {
   return (
     <ExplainerPageShell
       title="Adaptive Tutor"
+      hideHeading
       description="Stuck on something? Get it explained at your level, then answer one question to check you understood."
       busy={tool.isPending}
       busyLabel="Preparing your lesson…"
@@ -200,12 +202,16 @@ export function TutorPage() {
       // On phones this button goes back to the question box, so it names the next step.
       backLabel="Ask a new question"
       headerAction={
-        <DraftStatus
-          status={persisted.status}
-          onReset={persisted.resetDraft}
-          onClear={persisted.clearDraft}
-          disabled={tool.isPending}
-        />
+        <>
+          <DraftStatus
+            status={persisted.status}
+            onReset={persisted.resetDraft}
+            onClear={persisted.clearDraft}
+            disabled={tool.isPending}
+          />
+          {/* Learn a topic frame: its session bar only shows on Key Points and Course, so Explain shows it here. */}
+          <SessionBar inline />
+        </>
       }
       form={
         <form

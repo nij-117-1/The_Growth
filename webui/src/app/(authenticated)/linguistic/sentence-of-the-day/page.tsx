@@ -1,11 +1,14 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { DailyLessonFrame } from "@/features/linguistic/daily-lesson/components/DailyLessonFrame";
 import { SentenceOfTheDayPage } from "@/features/linguistic/sentence-of-the-day/components/pages/SentenceOfTheDayPage";
 import { getSentenceHistoryForCurrentUser } from "@/features/linguistic/sentence-of-the-day/lib/history";
 
+const DESCRIPTION = "One sentence a day: hear it, understand it, and say it from memory.";
+
 export const metadata: Metadata = {
-  title: "Sentence of the Day | Linguistic",
-  description: "One sentence a day: hear it, understand it, and say it from memory.",
+  title: "Sentence of the Day | Daily Lesson",
+  description: DESCRIPTION,
 };
 
 export default async function SentenceOfTheDayRoutePage() {
@@ -16,8 +19,10 @@ export default async function SentenceOfTheDayRoutePage() {
   });
   return (
     <>
-      <SetPageTitle title="Sentence of the Day" />
-      <SentenceOfTheDayPage history={history} />
+      <SetPageTitle title="Daily Lesson" />
+      <DailyLessonFrame mode="sentence" description={DESCRIPTION}>
+        <SentenceOfTheDayPage history={history} />
+      </DailyLessonFrame>
     </>
   );
 }

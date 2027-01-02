@@ -12,7 +12,7 @@ import { TutorPage } from "./TutorPage";
 import { PromptManagerPage } from "./PromptManagerPage";
 
 export function AdaptiveTutorPage() {
-  // A ?topic= link skips the session list, so the filled form is what opens.
+  // A ?topic= link passes no saved session id, so the newest session opens and the topic fills its form.
   const linked = useSearchParams().get("topic") ? "main" : undefined;
 
   return (
@@ -23,7 +23,7 @@ export function AdaptiveTutorPage() {
           value: "adaptive",
           label: "Adaptive Tutor",
           content: (
-            <ToolSessions toolId="learning.tutor.adaptive" label="lesson" picker initialSessionId={linked}>
+            <ToolSessions toolId="learning.tutor.adaptive" label="lesson" initialSessionId={linked}>
               <TutorPage />
             </ToolSessions>
           ),

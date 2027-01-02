@@ -1,7 +1,6 @@
 import { Metadata } from "next";
-import { CalendarCheck } from "lucide-react";
-import { PageHeader } from "@/features/common/components/page-header";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { DailyLessonFrame } from "@/features/linguistic/daily-lesson/components/DailyLessonFrame";
 import { getLanguageProfilesForCurrentUser } from "@/features/linguistic/language-profiles/lib/profiles-store";
 import { getActiveProfile } from "@/features/linguistic/language-profiles/lib/profiles";
 import { ToolLanguagePair } from "@/features/linguistic/language-profiles/components/ToolLanguagePair";
@@ -15,7 +14,7 @@ import { dueWords } from "@/features/linguistic/words/lib/words";
 const DESCRIPTION = "Review, learn one new thing and use it, in about ten minutes.";
 
 export const metadata: Metadata = {
-  title: "Today's Session | Linguistic",
+  title: "Lesson | Daily Lesson",
   description: DESCRIPTION,
 };
 
@@ -27,12 +26,15 @@ export default async function TodayPage() {
   const now = new Date();
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <SetPageTitle title="Today's Session" />
-      <PageHeader icon={CalendarCheck} title="Today's Session" description={DESCRIPTION} />
-      <ToolLanguagePair />
-      {languages.chosen && <Session profileId={profile.id} language={profile.targetLanguage} now={now} />}
-    </div>
+    <>
+      <SetPageTitle title="Daily Lesson" />
+      <DailyLessonFrame mode="lesson" description={DESCRIPTION}>
+        <div className="mx-auto w-full max-w-3xl space-y-4">
+          <ToolLanguagePair />
+          {languages.chosen && <Session profileId={profile.id} language={profile.targetLanguage} now={now} />}
+        </div>
+      </DailyLessonFrame>
+    </>
   );
 }
 

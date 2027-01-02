@@ -24,12 +24,9 @@ export function EverydayPage({ placeId, practised }: { placeId?: string; practis
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Everyday Life</h1>
-        <p className={cn("max-w-2xl text-sm text-muted-foreground", place && "max-lg:hidden")}>
-          Pick a place. Learn what to say, what you will hear and what to say back, then check yourself.
-        </p>
-      </header>
+      <p className={cn("max-w-2xl text-sm text-muted-foreground", place && "max-lg:hidden")}>
+        Pick a place. Learn what to say, what you will hear and what to say back, then check yourself.
+      </p>
       <ToolLanguagePair />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">

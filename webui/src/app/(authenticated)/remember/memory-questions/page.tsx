@@ -2,12 +2,13 @@ import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { loadQuestionBankAction } from "@/features/learning/memory-questions/actions/crud";
 import { QuestionBankPage } from "@/features/learning/memory-questions/components/QuestionBankPage";
+import { ReviewFrame } from "@/features/remember/review/components/ReviewFrame";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Question Bank | Learning",
+  title: "Question Bank | Review",
   description: "Generate memory recall questions from your content and review them in your bank.",
 };
 
@@ -22,8 +23,10 @@ export default async function MemoryQuestionsRoutePage({
 
   return (
     <>
-      <SetPageTitle title="Memory" />
-      <QuestionBankPage key={initialTopic} initialQuestions={questions} asOf={asOf} initialTopic={initialTopic} />
+      <SetPageTitle title="Review" />
+      <ReviewFrame mode="questions" description={metadata.description ?? ""}>
+        <QuestionBankPage key={initialTopic} initialQuestions={questions} asOf={asOf} initialTopic={initialTopic} />
+      </ReviewFrame>
     </>
   );
 }

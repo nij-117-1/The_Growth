@@ -1,9 +1,8 @@
 // Adopted design (design-lab, 2026-12-30). Differs on purpose: the exercises sit beside the "Try it this week" list on wide screens (one column below xl and on phones, exercises first); the try list puts ideas still waiting for a result first and shows a banner that jumps to it; the empty try list offers example ideas to tap; "My progress" is in the page header, not a loose link at the bottom.
 /** The Create page. Same cards as AppHub, but two sub-apps open their own screen. */
 import Link from "next/link";
-import { ArrowRight, Clock, Palette } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { PageHeader } from "@/features/common/components/page-header";
 import { cn } from "@/lib/utils";
 import { APP_INFO, exercisesFor } from "../../catalog";
 import { splitTries, type Try } from "../lib/tries";
@@ -19,16 +18,13 @@ export function CreateHub({ tries }: { tries: Try[] }) {
   const waiting = splitTries(tries).waiting.length;
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader
-        icon={Palette}
-        title="Creative Exercises"
-        description={`${info.tagline} Pick one below. Rough ideas are welcome.`}
-        actions={
-          <Link href="/gym/progress" className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full sm:h-9 sm:w-auto")}>
-            My progress
-          </Link>
-        }
-      />
+      {/* The frame owns the page title, so this header is the intro line and the progress link only. */}
+      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:pb-5">
+        <p className="max-w-2xl text-sm text-muted-foreground">{`${info.tagline} Pick one below. Rough ideas are welcome.`}</p>
+        <Link href="/gym/progress" className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full sm:h-9 sm:w-auto sm:shrink-0")}>
+          My progress
+        </Link>
+      </header>
 
       {waiting > 0 && (
         <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">

@@ -56,7 +56,6 @@ export function SetupForm({ form, isPending, error, hasSimulation, onStart, onSt
       )}
 
       <header className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Executive EQ Simulator</h1>
         <p className="text-sm text-muted-foreground">
           Practise holding your position in senior meetings without burning the relationship: say what you mean
           through subtext, then see how it landed.

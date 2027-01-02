@@ -151,6 +151,7 @@ export function ResourceSuggestorPage() {
   return (
     <ExplainerPageShell
       title="Resource Suggestor"
+      hideHeading
       description="Skip the hunt for good material: say what you know and what you want to learn, and get a short ordered list of where to start."
       hasResult={Boolean(result)}
       busy={tool.isPending}

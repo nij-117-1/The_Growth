@@ -188,6 +188,7 @@ export function CourseBuilderPage() {
   return (
     <ExplainerPageShell
       title="Course Builder"
+      hideHeading
       description="Learn a topic properly, one short chapter at a time. Shape the outline, then say what you want each chapter to cover."
       headerAction={
         <DraftStatus

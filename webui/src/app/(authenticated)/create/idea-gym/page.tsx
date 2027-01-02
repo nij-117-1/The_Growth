@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { CreativeExercisesFrame } from "@/features/create/creative-exercises/components/CreativeExercisesFrame";
 import { IdeaGym } from "@/features/gym/create/components/IdeaGym";
 import { summarizeRounds } from "@/features/gym/create/lib/history";
 import { readAttempts } from "@/features/gym/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
-export const metadata: Metadata = { title: "Idea Gym | Mind Gym" };
-
 const ID = "create-idea-gym";
+const DESCRIPTION = "List lots of ideas first, judge them later. Set a countdown, list ideas, then pick one and make it better.";
+
+export const metadata: Metadata = {
+  title: "Idea Gym | Creative Exercises",
+  description: DESCRIPTION,
+};
 
 export default async function IdeaGymPage() {
   const { username } = await validateIdentity();
@@ -18,8 +23,10 @@ export default async function IdeaGymPage() {
   );
   return (
     <>
-      <SetPageTitle title="" />
-      <IdeaGym rounds={summarizeRounds(attempts.list, ID)} historyFailed={attempts.failed} />
+      <SetPageTitle title="Creative Exercises" />
+      <CreativeExercisesFrame mode="idea-gym" description={DESCRIPTION}>
+        <IdeaGym rounds={summarizeRounds(attempts.list, ID)} historyFailed={attempts.failed} />
+      </CreativeExercisesFrame>
     </>
   );
 }

@@ -104,6 +104,7 @@ export function TrendsPage() {
   return (
     <ExplainerPageShell
       title="Trends & Latest News"
+      hideHeading
       description="Catch up on what changed in your field in a couple of minutes: a short brief, with a link to every story behind it."
       hasResult={Boolean(result)}
       busy={tool.isPending}

@@ -69,6 +69,8 @@ export function TesterLayout<TForm extends FieldValues>({
     <ExplainerPageShell
       title={title}
       description={description}
+      // The Language Quiz frame shows the title and description, so only the draft controls stay here.
+      hideHeading
       hasResult={hasResult}
       busy={isPending}
       busyLabel={pendingLabel}

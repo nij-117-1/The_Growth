@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Info } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
@@ -25,9 +26,20 @@ export default async function ScoresPage() {
       <div className="mx-auto w-full max-w-6xl space-y-4">
         <header className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Scoreboard</h1>
-          <p className="text-sm break-words text-muted-foreground">
-            {path ? `The numbers that matter for: ${path.goal}` : "Track the numbers that matter for your goal."}
-          </p>
+          {path ? (
+            // The purpose line sits behind the info button once a path is chosen. The start screen shows it in full.
+            <details className="group">
+              <summary
+                aria-label="About Scoreboard"
+                className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:size-9 [&::-webkit-details-marker]:hidden"
+              >
+                <Info className="size-4" aria-hidden />
+              </summary>
+              <p className="max-w-3xl text-sm break-words text-muted-foreground">The numbers that matter for: {path.goal}</p>
+            </details>
+          ) : (
+            <p className="text-sm break-words text-muted-foreground">Track the numbers that matter for your goal.</p>
+          )}
         </header>
         {path && scoped ? (
           <>

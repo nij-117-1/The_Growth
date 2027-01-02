@@ -1,11 +1,14 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { DailyLessonFrame } from "@/features/linguistic/daily-lesson/components/DailyLessonFrame";
 import { WordOfTheDayPage } from "@/features/linguistic/word-of-the-day/components/pages/WordOfTheDayPage";
 import { getPastWordsForCurrentUser } from "@/features/linguistic/word-of-the-day/lib/daily-store";
 
+const DESCRIPTION = "Learn one word a day: hear it, understand it, use it, and recall it later.";
+
 export const metadata: Metadata = {
-  title: "Word of the Day | Linguistic",
-  description: "Learn one word a day: hear it, understand it, use it, and recall it later.",
+  title: "Word of the Day | Daily Lesson",
+  description: DESCRIPTION,
 };
 
 export default async function WordOfTheDayRoutePage() {
@@ -16,8 +19,10 @@ export default async function WordOfTheDayRoutePage() {
   });
   return (
     <>
-      <SetPageTitle title="Word of the Day" />
-      <WordOfTheDayPage pastWords={pastWords} />
+      <SetPageTitle title="Daily Lesson" />
+      <DailyLessonFrame mode="word" description={DESCRIPTION}>
+        <WordOfTheDayPage pastWords={pastWords} />
+      </DailyLessonFrame>
     </>
   );
 }

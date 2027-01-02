@@ -148,6 +148,7 @@ export function KeyPointsPage() {
   return (
     <ExplainerPageShell
       title="Key Points"
+      hideHeading
       description="Grasp the core of a topic fast. Read the main points, explain only the ones you need, and tick off what you know."
       headerAction={
         <DraftStatus

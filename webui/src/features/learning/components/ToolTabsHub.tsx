@@ -33,9 +33,12 @@ interface ToolTabsHubProps {
   tabs: HubTab[];
   /** Turns on the page header style. */
   title?: string;
+  /** Heading level of the title. Use h2 under a page that already has its own h1. Default h1. */
+  titleLevel?: "h1" | "h2";
 }
 
-export function ToolTabsHub({ basePath, tabs, title }: ToolTabsHubProps) {
+export function ToolTabsHub({ basePath, tabs, title, titleLevel = "h1" }: ToolTabsHubProps) {
+  const TitleTag = titleLevel;
   const router = useRouter();
   const requested = useSearchParams().get("tool");
   const active = tabs.some((tab) => tab.value === requested) ? requested! : tabs[0].value;
@@ -102,7 +105,7 @@ export function ToolTabsHub({ basePath, tabs, title }: ToolTabsHubProps) {
           <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             {/* Phones: the navbar already names the page. */}
             <div className="min-w-0 space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight max-sm:sr-only">{title}</h1>
+              <TitleTag className="text-2xl font-bold tracking-tight max-sm:sr-only">{title}</TitleTag>
               <p className="text-sm text-muted-foreground">{tabs.find((tab) => tab.value === active)?.description}</p>
             </div>
             <TabsList className="grid h-13! w-full shrink-0 auto-cols-fr grid-flow-col gap-1 rounded-xl border border-border bg-muted/50 p-1 max-sm:order-first sm:h-11! sm:w-auto">

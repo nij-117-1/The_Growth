@@ -120,6 +120,7 @@ export function ArxivSuggestPage() {
   return (
     <ExplainerPageShell
       title="arXiv Papers"
+      hideHeading
       description="Go from a topic to the research papers worth your time, then read one and ask it questions."
       hasResult={Boolean(result)}
       busy={tool.isPending}

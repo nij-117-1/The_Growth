@@ -35,11 +35,9 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Communicate",
     about: "Speak, persuade and handle hard talks",
     apps: {
-      "Start here": ["/communicate/clarity-trainer", "/communicate/extempore", "/communicate/hard-talk"],
+      "Start here": [["/communicate/extempore", "Speaking"], ["/communicate/everyday-talk", "Conversations"]],
       Practise: [
-        "/communicate/confidence-builder", "/communicate/debate", "/communicate/negotiation", "/communicate/executive-eq", "/communicate/joke-coach",
-        "/communicate/flattery-trainer",
-        "/communicate/everyday-talk", "/communicate/real-situations", "/communicate/chat-rooms",
+        "/communicate/confidence-builder", "/communicate/debate", "/communicate/negotiation", "/communicate/chat-rooms",
       ],
     },
   },
@@ -47,52 +45,38 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Language",
     about: "Learn a language by using it",
     apps: {
-      "Start here": [["/linguistic/today", "Daily Language Lesson"], "/linguistic/words", ["/linguistic/everyday", "Everyday Phrases"]],
-      Learn: [
-        "/linguistic/sounds", ["/linguistic/patterns", "Sentence Patterns"], "/linguistic/word-of-the-day",
-        "/linguistic/sentence-of-the-day", "/linguistic/snap",
-      ],
-      Practise: [["/linguistic/numbers", "Numbers by Ear"], "/linguistic/overheard", ["/linguistic/roleplay", "Language Roleplay"]],
-      Check: [
-        ["/linguistic/language-tester", "Language Quiz"], "/linguistic/language-tester/fib",
-        ["/linguistic/language-tester/challenge", "Translation Challenge"],
-      ],
+      "Start here": [["/linguistic/today", "Daily Lesson"], "/linguistic/words", ["/linguistic/everyday", "Phrases"]],
+      Learn: ["/linguistic/sounds", "/linguistic/snap"],
+      Practise: ["/linguistic/roleplay"],
+      Check: [["/linguistic/language-tester", "Language Quiz"]],
     },
   },
   {
     title: "Create",
     about: "Ideas, stories, art and music",
     apps: {
-      "Start here": [["/create", "Creative Exercises"], "/create/idea-gym", ["/create/studio", "Craft Studios"]],
-      Practise: [
-        "/create/mixer", "/create/story-sayer", "/create/daily-task", "/create/studio/figure-timer",
-        "/create/studio/colour-trainer", "/create/studio/ear-trainer", "/create/studio/rhythm-trainer",
-      ],
+      "Start here": [["/create", "Creative Exercises"], ["/create/studio", "Craft Studios"]],
+      Practise: ["/create/story-sayer", "/create/daily-task"],
       Check: ["/create/visual-feedback"],
-      Tools: ["/create/studio/metronome", "/create/studio/chord-player", "/create/studio/recorder"],
     },
   },
   {
     title: "Learn",
     about: "Plan and understand a subject",
     apps: {
-      "Start here": [["/learn/roadmap", "Study Plan"], "/learn/adaptive-tutor", "/learn/key-points"],
+      "Start here": [["/learn/roadmap", "Study Plan"], ["/learn/adaptive-tutor", "Learn a topic"]],
       Learn: [
-        "/learn/course-builder", "/learn/knowledge-map", "/learn/how-to-be-1-percent", "/learn/topic-of-the-day",
-        "/learn/resource-suggestor", "/learn/trends", "/learn/arxiv", ["/learn/reader", "Margin Reader"],
+        ["/learn/topic-suggestions", "What to learn next"], ["/learn/resource-suggestor", "Sources"],
+        ["/learn/knowledge-map", "Maps and Skills"], ["/learn/reader", "Margin Reader"],
       ],
-      Tools: [
-        "/learn/topic-suggestions", "/learn/pareto-topics", ["/learn/tasks", "Learning Tasks"], "/learn/milestones",
-      ],
+      Tools: ["/learn/milestones"],
     },
   },
   {
     title: "Remember",
     about: "Make what you learn stay",
     apps: {
-      "Start here": [["/remember/memory-revision", "Spaced Revision"], ["/remember/memory", "Memory Drills"], "/remember/memory/palace"],
-      Practise: ["/remember/memory-helper", "/remember/memory-questions"],
-      Check: ["/remember/memory-quiz"],
+      "Start here": [["/remember/memory-revision", "Review"], ["/remember/memory", "Memory Drills"]],
     },
   },
   {
@@ -102,7 +86,7 @@ export const APP_CATEGORIES: readonly Category[] = [
       "Start here": ["/test-yourself/mcq", "/test-yourself/grader", "/test-yourself/mastery"],
       Practise: ["/test-yourself/theoretical", "/test-yourself/challenges"],
       Check: ["/test-yourself/scores"],
-      Tools: ["/test-yourself/expert-answer", "/test-yourself/solve-mcq"],
+      Tools: [["/test-yourself/expert-answer", "Answers"]],
     },
   },
   {
@@ -304,6 +288,47 @@ export const FOLDED_APPS: Record<string, string> = {
   // Detective: Case File and Cross-Examine keep their addresses under one start page.
   "/think/deduction": "/think/detective",
   "/think/cross-examine": "/think/detective",
+  // Communicate: Conversations and Speaking keep each mode's address under one app.
+  "/communicate/real-situations": "/communicate/everyday-talk",
+  "/communicate/executive-eq": "/communicate/everyday-talk",
+  "/communicate/flattery-trainer": "/communicate/everyday-talk",
+  "/communicate/hard-talk": "/communicate/everyday-talk",
+  "/communicate/clarity-trainer": "/communicate/extempore",
+  "/communicate/joke-coach": "/communicate/extempore",
+  // Create: Craft Studios' studios, and Idea Gym and Idea Mixer, keep their addresses under one app each.
+  "/create/idea-gym": "/create",
+  "/create/mixer": "/create",
+  "/create/studio/figure-timer": "/create/studio",
+  "/create/studio/colour-trainer": "/create/studio",
+  "/create/studio/ear-trainer": "/create/studio",
+  "/create/studio/rhythm-trainer": "/create/studio",
+  "/create/studio/metronome": "/create/studio",
+  "/create/studio/chord-player": "/create/studio",
+  "/create/studio/recorder": "/create/studio",
+  // Learn
+  "/learn/key-points": "/learn/adaptive-tutor",
+  "/learn/course-builder": "/learn/adaptive-tutor",
+  "/learn/how-to-be-1-percent": "/learn/roadmap",
+  "/learn/tasks": "/learn/roadmap",
+  "/learn/pareto-topics": "/learn/topic-suggestions",
+  "/learn/topic-of-the-day": "/learn/topic-suggestions",
+  "/learn/trends": "/learn/resource-suggestor",
+  "/learn/arxiv": "/learn/resource-suggestor",
+  // Remember
+  "/remember/memory/palace": "/remember/memory",
+  "/remember/memory-quiz": "/remember/memory-revision",
+  "/remember/memory-questions": "/remember/memory-revision",
+  "/remember/memory-helper": "/remember/memory-revision",
+  // Test yourself: Answers
+  "/test-yourself/solve-mcq": "/test-yourself/expert-answer",
+  // Language: Daily Lesson, Phrases, Listening and Language Quiz keep each mode's address under one app.
+  "/linguistic/word-of-the-day": "/linguistic/today",
+  "/linguistic/sentence-of-the-day": "/linguistic/today",
+  "/linguistic/patterns": "/linguistic/everyday",
+  "/linguistic/numbers": "/linguistic/sounds",
+  "/linguistic/overheard": "/linguistic/sounds",
+  "/linguistic/language-tester/fib": "/linguistic/language-tester",
+  "/linguistic/language-tester/challenge": "/linguistic/language-tester",
   // Maths Coach, and the other Codes and Scenarios modes, keep their addresses under the app.
   "/think/coach": "/think/maths",
   "/think/codes/signals": "/think/codes",

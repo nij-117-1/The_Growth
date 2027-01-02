@@ -107,7 +107,6 @@ export function FlatteryTrainerPage() {
 
   const header = (
     <header className="space-y-1">
-      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Flattery Trainer</h1>
       <p className="max-w-2xl text-sm text-muted-foreground">
         Give praise that is believed: name something real, keep it in proportion, and ask for nothing.
       </p>

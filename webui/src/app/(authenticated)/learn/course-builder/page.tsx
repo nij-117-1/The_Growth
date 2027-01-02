@@ -1,11 +1,12 @@
 import { Metadata } from "next";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { ToolSessions } from "@/features/sessions/components/tool-sessions";
+import { LearnATopicFrame } from "@/features/learn/learn-a-topic/components/LearnATopicFrame";
 import { CourseBuilderPage } from "@/features/learning/course-builder/components/CourseBuilderPage";
 import { COURSE_BUILDER_TOOL_ID } from "@/features/learning/course-builder/lib/tool-id";
 
 export const metadata: Metadata = {
-  title: "Course Builder | Learning",
+  title: "Course | Learn a topic",
   description: "Build a topic one chapter at a time. Ask for the next chapter, and say what you expect in it.",
 };
 
@@ -21,9 +22,11 @@ export default async function CourseBuilderRoute({ searchParams }: CourseBuilder
   const initialSessionId = session && SESSION_ID.test(session) ? session : undefined;
   return (
     <>
-      <SetPageTitle title="Course Builder" />
-      <ToolSessions toolId={COURSE_BUILDER_TOOL_ID} label="course" picker initialSessionId={initialSessionId}>
-        <CourseBuilderPage />
+      <SetPageTitle title="Learn a topic" />
+      <ToolSessions toolId={COURSE_BUILDER_TOOL_ID} label="course" initialSessionId={initialSessionId}>
+        <LearnATopicFrame mode="course" description={metadata.description ?? ""}>
+          <CourseBuilderPage />
+        </LearnATopicFrame>
       </ToolSessions>
     </>
   );

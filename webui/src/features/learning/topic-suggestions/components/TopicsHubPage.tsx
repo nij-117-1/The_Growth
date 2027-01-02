@@ -23,6 +23,7 @@ export function TopicsHubPage({ topics, learned }: TopicsHubPageProps) {
     <ToolTabsHub
       basePath="/learn/topic-suggestions"
       title="Next Topics"
+      titleLevel="h2"
       tabs={[
         {
           value: "suggestions",

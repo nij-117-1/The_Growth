@@ -63,6 +63,7 @@ export function PatternPage() {
     <ExplainerPageShell
       title="Pattern Drill"
       description="Take one sentence pattern and swap words until it comes easily."
+      hideHeading
       busy={tool.isPending}
       busyLabel={`Preparing a pattern in ${pair.targetLanguage}…`}
       onStop={tool.cancel}
