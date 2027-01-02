@@ -163,7 +163,6 @@ export function Codebreaker({ username, initial }: { username: string; initial: 
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Codebreaker</h1>
           <p className="text-sm text-muted-foreground">Spot a concealed message, name the method and decode it.</p>
         </div>
         <nav aria-label="Related code practice" className="flex flex-wrap gap-2">

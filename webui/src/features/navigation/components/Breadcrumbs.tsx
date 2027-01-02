@@ -22,7 +22,7 @@ const LAST_SEGMENT_LABELS: Record<string, string> = {
 const LINK = "inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 /** Logic Games has its own title and mode switch at the top, so the trail is not shown there. */
-const OWN_HEADER_PATHS = ["/think/logic", "/think/puzzle", "/think/riddle", "/think/guess-game", "/think/detective", "/think/deduction", "/think/cross-examine"];
+const OWN_HEADER_PATHS = ["/think/logic", "/think/puzzle", "/think/riddle", "/think/guess-game", "/think/detective", "/think/deduction", "/think/cross-examine", "/think/maths", "/think/coach", "/think/codes", "/think/simulator", "/think/foresight-trainer", "/think/battleground"];
 
 export function Breadcrumbs() {
   const pathname = usePathname();

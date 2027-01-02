@@ -96,7 +96,6 @@ export function MathsTrack({ initial, due, owner }: { initial: MathsProgress; du
             ← Think
           </Link>
         </nav>
-        <h1 className="text-2xl font-bold tracking-tight">Maths</h1>
         {!round && !summary && <p className="text-sm text-muted-foreground">One topic at a time. Type your answer. Paper is allowed, and there is no timer.</p>}
       </header>
 

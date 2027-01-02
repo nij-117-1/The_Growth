@@ -109,7 +109,6 @@ export function SignalDesk({ username, level: start, initial }: { username: stri
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Signal Desk</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">Some of these messages hide a code. Flag those and pass the rest. Odd-looking does not mean coded.</p>
         </div>
         <Link href="/think/codes" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Back to Codebreaker</Link>

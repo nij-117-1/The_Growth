@@ -70,7 +70,6 @@ export function BattlegroundLobby({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Battleground Simulator</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Practise deciding under pressure. You write a move, an AI judge scores it, and an opponent adapts to how you
             think.

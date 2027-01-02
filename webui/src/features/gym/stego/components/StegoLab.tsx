@@ -38,7 +38,6 @@ export function StegoLab({ initialDrill, initialSets }: { initialDrill: DrillAns
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h1 className="text-2xl font-bold tracking-tight">Steganography Lab</h1>
           <Link href="/think/codes" className={linkButton}>Back to Codebreaker</Link>
         </div>
         <p className="max-w-2xl text-sm text-muted-foreground">

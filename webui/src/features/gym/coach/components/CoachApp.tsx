@@ -97,7 +97,6 @@ export function CoachApp({ initial }: { initial: Initial }) {
               ← Think
             </a>
           </p>
-          <h1 className="text-2xl font-bold tracking-tight">Maths Coach</h1>
         </header>
         {notice && (
           <p role="status" className="rounded-md border border-border bg-card p-3 text-sm">

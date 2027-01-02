@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Info } from "lucide-react";
 import { deleteFocusAction } from "@/features/gym/focus/actions";
 import { FocusTimer } from "@/features/gym/focus/components/FocusTimer";
 import { FocusWeek } from "@/features/gym/focus/components/FocusWeek";
@@ -31,9 +32,20 @@ export default async function FocusPage() {
             ← Think
           </Link>
         </nav>
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight">Focus session</h1>
-          <p className="text-sm text-muted-foreground">One task, one stretch of time.</p>
+        {/* One title; the purpose line sits behind the info button (docs/v3.2 design_standard.md, section 6). */}
+        <header className="space-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-2xl font-bold tracking-tight">Focus session</h1>
+            <details className="group">
+              <summary
+                aria-label="About Focus session"
+                className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:size-9 [&::-webkit-details-marker]:hidden"
+              >
+                <Info className="size-4" aria-hidden />
+              </summary>
+              <p className="max-w-3xl pt-1 text-sm text-muted-foreground">One task, one stretch of time.</p>
+            </details>
+          </div>
         </header>
         <p className="text-xs text-muted-foreground">Shared across all your skills on purpose. Focus time is not tied to one subject.</p>
         <FocusWeek week={week} />

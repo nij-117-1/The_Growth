@@ -280,11 +280,19 @@ export const pages: Page[] = [
     tags: ["practice", "communication", "compliment", "praise", "education"]
   },
   {
+    id: "scenarios",
+    title: "Scenarios",
+    description: "Run a simulator, think ahead about what a choice leads to, or decide under pressure against an adaptive opponent.",
+    href: "/think/simulator",
+    category: "Scenarios",
+    tags: ["practice", "simulator", "foresight", "strategy", "decision", "education"]
+  },
+  {
     id: "battleground",
     title: "Battleground Simulator",
     description: "Practise deciding under pressure against an opponent that adapts, with every move scored and coached.",
     href: "/think/battleground",
-    category: "Practice",
+    category: "Scenarios",
     tags: ["practice", "strategy", "simulation", "game", "education"]
   },
   {
@@ -292,7 +300,7 @@ export const pages: Page[] = [
     title: "Foresight Trainer",
     description: "Practise seeing consequences before they happen: decide, explain why, and learn what you missed.",
     href: "/think/foresight-trainer",
-    category: "Practice",
+    category: "Scenarios",
     tags: ["practice", "foresight", "decision", "strategy", "education"]
   },
   {

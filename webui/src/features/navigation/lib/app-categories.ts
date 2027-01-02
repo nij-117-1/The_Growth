@@ -24,11 +24,10 @@ export const APP_CATEGORIES: readonly Category[] = [
     about: "Logic, patterns, focus and judgement",
     apps: {
       "Start here": [["/think", "Think Drills"], ["/think/logic", "Logic Games"], "/think/bias"],
-      Learn: ["/think/maths", ["/think/coach", "Maths Coach"]],
+      Learn: [["/think/maths", "Maths"]],
       Practise: [
-        "/think/session", "/think/codes", "/think/codes/signals", "/think/codes/stego", "/think/observation-trainer",
-        "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/focus-session",
-        ["/think/detective", "Detective"],
+        "/think/session", ["/think/codes", "Codes"], "/think/observation-trainer",
+        ["/think/simulator", "Scenarios"], "/think/focus-session", ["/think/detective", "Detective"],
       ],
     },
   },
@@ -291,7 +290,7 @@ export const OTHER_CATEGORY = "Other";
  * these apps are not tied to one skill. Logic Games is its own app: it picks its skill or subskill in its
  * own session bar, not from a skill board. They stay in the catalogue, search and the Dashboard.
  */
-export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General", "Logic Games", "Detective"]);
+export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General", "Logic Games", "Detective", "Scenarios"]);
 
 /**
  * Tabs and set-up screens of another app. The catalogue offers only the parent; search still
@@ -305,6 +304,12 @@ export const FOLDED_APPS: Record<string, string> = {
   // Detective: Case File and Cross-Examine keep their addresses under one start page.
   "/think/deduction": "/think/detective",
   "/think/cross-examine": "/think/detective",
+  // Maths Coach, and the other Codes and Scenarios modes, keep their addresses under the app.
+  "/think/coach": "/think/maths",
+  "/think/codes/signals": "/think/codes",
+  "/think/codes/stego": "/think/codes",
+  "/think/foresight-trainer": "/think/simulator",
+  "/think/battleground": "/think/simulator",
   "/learn/knowledge-map?tool=skills": "/learn/knowledge-map",
   "/learn/tasks?tool=guide": "/learn/tasks",
   "/learn/roadmap?tool=daily-plan": "/learn/roadmap",

@@ -359,7 +359,6 @@ export function ForesightTrainerPage() {
     <div className={cn("mx-auto w-full space-y-4", current || progress.value.length > 0 ? "max-w-6xl" : "max-w-2xl")}>
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-64 space-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Foresight Trainer</h1>
           <p className="text-sm text-muted-foreground">
             {current ? (
               <span>

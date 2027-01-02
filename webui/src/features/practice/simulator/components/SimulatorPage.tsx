@@ -9,7 +9,7 @@
  * in one simulator; its inputs and replies are saved per user.
  */
 import { useState } from "react";
-import { ArrowLeft, Plus, Terminal } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
@@ -215,9 +215,6 @@ export function SimulatorPage({ initialSimulators, initialRuns, initialError, ne
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              <Terminal className="size-6" aria-hidden="true" /> Virtual Simulator
-            </h1>
             <p className="max-w-2xl text-sm text-muted-foreground">
               Practise the real job where mistakes cost nothing: get a task, act on it, see what happens, and get judged on what
               you actually did.

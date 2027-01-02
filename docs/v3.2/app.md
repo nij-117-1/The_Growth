@@ -20,14 +20,14 @@ Names in brackets become modes. An app without brackets does not change.
 
 ### Think: 18 to 8
 
-- [ ] **Think Drills** `/think` (Think Drills, Bias Trainer `/think/bias`)
+- [x] **Think Drills** `/think` (Think Drills, Bias Trainer `/think/bias`). Built; see "Think Drills, Observation and Focus session" below.
 - [x] **Logic Games** `/think/logic` start page with cards (Puzzles `/think/puzzle`, Riddles `/think/riddle`, Guess Game `/think/guess-game`). Built; see "Logic Games as built" below.
-- [ ] **Maths** `/think/maths` (Maths track, Maths Coach `/think/coach`)
-- [ ] **Codes** `/think/codes` (Codebreaker, Signal Desk `/think/codes/signals`, Steganography Lab `/think/codes/stego`)
+- [x] **Maths** `/think/maths` (Maths track, Maths Coach `/think/coach`). Built; see "Maths, Codes and Scenarios as built" below.
+- [x] **Codes** `/think/codes` (Codebreaker, Signal Desk `/think/codes/signals`, Steganography Lab `/think/codes/stego`). Built; see below.
 - [x] **Detective** `/think/detective` start page with cards (Case File `/think/deduction`, Cross-Examine `/think/cross-examine`). Built; see "Detective as built" below.
-- [ ] **Scenarios** `/think/simulator` (Simulator, Foresight `/think/foresight-trainer`, Battleground `/think/battleground`)
-- [ ] **Observation** `/think/observation-trainer`
-- [ ] **Focus session** `/think/focus-session`
+- [x] **Scenarios** `/think/simulator` (Simulator, Foresight `/think/foresight-trainer`, Battleground `/think/battleground`). Built; see below.
+- [x] **Observation** `/think/observation-trainer`. Built; see below.
+- [x] **Focus session** `/think/focus-session`. Built; see below.
 
 ### Communicate: 12 to 6
 
@@ -155,6 +155,35 @@ Still open:
 - Skill and subskill are not sent to the model. Case File and Cross-Examine take a theme and level only. Logic Games' place handling (`resolveLogicContext`) is not wired into their actions yet.
 - The routes no longer use picker mode, so the session list is no longer the page's first view. Check that sessions still open from the session bar.
 - Layout is not checked in a browser.
+
+## Maths, Codes and Scenarios as built
+
+Same pattern as Logic Games and Detective: one sidebar item per app, a shared header with a mode switch, and each mode keeps its address. No breadcrumb trail on these pages.
+
+- **Maths** `/think/maths`: modes Track and Coach (`/think/coach`). Coach is folded into the app.
+- **Codes** `/think/codes`: modes Codebreaker, Signal Desk (`/think/codes/signals`) and Steganography Lab (`/think/codes/stego`). Codebreaker keeps the root address, so no redirect was needed.
+- **Scenarios** `/think/simulator`: modes Simulator, Foresight (`/think/foresight-trainer`) and Battleground (`/think/battleground`). It has its own "Scenarios" category in `pages.ts`, and that category is in `GENERAL_CATEGORIES`, so the skill board leaves it out. The same goes for Maths and Codes, which are not in `pages.ts`, so the skill board never listed them.
+- Think Drills no longer has tiles for Maths, Codebreaker or Foresight.
+- Observation and Focus session are single apps and do not change.
+
+Still open:
+- Skill and subskill are not sent to the model for these modes, as with Detective.
+- Picker mode is dropped on the Foresight and Battleground routes, so the session list is no longer the first view.
+- Layout is not checked in a browser.
+
+## Think Drills, Observation and Focus session
+
+These three are single apps, so nothing is merged. They are done in the code. What is left is owner decisions and browser checks.
+
+- **Think Drills** `/think`: one title, and Logic Games, Detective, Maths, Codes and Scenarios have left its tiles. Still open:
+  - The purpose line is shown under the title. The standard asks for it behind the info button. The hub is an adopted design, so this needs the owner's yes.
+  - The Bias Trainer tile stays here, as planned.
+- **Observation** `/think/observation-trainer`: one title, and the page keeps its picker list. Still open:
+  - It is an adopted design. Its purpose line is shown in the open, so the info button needs the owner's yes.
+- **Focus session** `/think/focus-session`: one title, and the purpose line is behind an info button, as the standard asks. It is not an adopted design, so this change was made. Still open:
+  - The page is long (week summary, timer and recent list). It is not yet checked for scrolling at 1366 by 768.
+
+Not checked in a browser for any of the three: layout at 1366 by 768 and 1920 by 1080, light and dark mode, keyboard pass, 200% zoom, and the phone layout.
 
 ## Rules that must survive a merge
 

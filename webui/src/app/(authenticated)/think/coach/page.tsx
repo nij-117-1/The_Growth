@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { MathsFrame } from "@/features/gym/maths/components/MathsFrame";
 import { CoachApp } from "@/features/gym/coach/components/CoachApp";
 import { readCoach } from "@/features/gym/coach/lib/store";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Maths Coach | Mind Gym" };
+export const metadata: Metadata = {
+  title: "Maths Coach | Mind Gym",
+  description: "Learn a maths concept from a short lesson, then train it with hints or test yourself without them.",
+};
 
 export default async function CoachPage() {
   const { username } = await validateIdentity();
@@ -13,7 +17,9 @@ export default async function CoachPage() {
   return (
     <>
       <SetPageTitle title="" />
-      <CoachApp initial={data} />
+      <MathsFrame mode="coach" description={metadata.description ?? ""}>
+        <CoachApp initial={data} />
+      </MathsFrame>
     </>
   );
 }
