@@ -18,26 +18,36 @@ import { cn } from "@/lib/utils";
 import { TodayPromises } from "@/features/promise-land/components/TodayPromises";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { useTaskStore } from "../context/tasks-store-context";
+import { useFocusTimer } from "../hooks/useFocusTimer";
 import { toastCompleted, UNDO_TOAST_MS } from "../lib/completion-toast";
 import { addDays, dateKey } from "../lib/dates";
 import { finishedToday, openDueOn } from "../lib/list-view";
 import { scopeFromParams, scopeHref, scopeQuery, scopeTitle } from "../lib/scope";
-import { filterTasks, toggleTaskCompletion, VIEW_LABELS, type TaskSort } from "../lib/tasks";
+import { filterTasks, sortOpenTasks, TASK_VIEWS, toggleTaskCompletion, VIEW_LABELS, type TaskSort } from "../lib/tasks";
 import type { Task, TaskView } from "../types";
+import { BoardView } from "./BoardView";
 import { BulkBar } from "./BulkBar";
+import { CalendarView } from "./CalendarView";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { FocusView } from "./FocusView";
 import { ManageLists } from "./ManageLists";
 import { QUICK_ADD_ID, TaskComposer } from "./TaskComposer";
 import { TaskEditor } from "./TaskEditor";
 import { SAMPLE_TASK, SEARCH_ID, TasksList } from "./TasksList";
 
-const VIEWS: TaskView[] = ["inbox", "today", "upcoming", "completed"];
+const VIEWS = TASK_VIEWS;
+
+/** The views drawn as something other than a list. */
+const SHAPED_VIEWS: TaskView[] = ["board", "calendar", "focus"];
 
 /** One line under the title that says what each list is for. */
 const VIEW_PURPOSE: Record<TaskView, string> = {
   inbox: "Get it out of your head. Every open task lands here; sort it later.",
   today: "Your plan for the day. Finish these and you are done.",
   upcoming: "What is coming, day by day, so nothing surprises you.",
+  board: "Your open tasks by when they are due. Tick one to finish it.",
+  calendar: "Open tasks on the days they are due. Pick a day to see its tasks.",
+  focus: "Pick one task, set a length, and work on it until the timer ends.",
   completed: "Proof of progress: what you finished, newest first.",
 };
 
@@ -66,7 +76,8 @@ function useTaskShortcuts() {
   }, [router]);
 }
 
-// Adopted design (design-lab, 2026-12-30). Differs on purpose: on phones the view tabs keep each count on one line; Today ends with a next step (what is set for tomorrow) once the day is finished; the quick-add syntax hint is always visible, not only on focus.
+// Adopted design (design-lab, 2027-01-02): quick-add shows one row of property pills that fill in from the text,
+// in place of rows of chips. Earlier (design-lab, 2026-12-30). Differs on purpose: on phones the view tabs keep each count on one line; Today ends with a next step (what is set for tomorrow) once the day is finished; the quick-add syntax hint is always visible, not only on focus.
 export function TasksPage() {
   const store = useTaskStore();
   const router = useRouter();
@@ -84,12 +95,15 @@ export function TasksPage() {
   const today = dateKey(now);
 
   const [draftTitle, setDraftTitle] = useState("");
+  const [calendarDay, setCalendarDay] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<TaskSort>("smart");
   /** Bulk selection. It belongs to one list (scopeKey), so it resets when the user changes list. */
   const [bulk, setBulk] = useState<{ key: string; ids: string[] } | null>(null);
   /** Task ids waiting for delete confirmation. */
   const [deleting, setDeleting] = useState<string[] | null>(null);
+  /** The focus timer lives here, not in the Focus view, so opening a task does not stop it. */
+  const focus = useFocusTimer();
   const bulkActive = bulk !== null && bulk.key === scopeKey && !selected && !managing;
   const selectedIds = bulkActive && bulk ? bulk.ids : [];
 
@@ -165,6 +179,30 @@ export function TasksPage() {
 
   const pageTitle = managing ? "Manage projects & labels" : selected ? selected.title : scopeTitle(scope, store.projects, store.labels);
 
+  /** Phones: switch views in one tap; projects and labels stay in the drawer. */
+  const viewTabs = (
+    <nav aria-label="Task views" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 md:hidden">
+      {VIEWS.map((view) => {
+        const active = !scope.projectId && !scope.labelId && scope.view === view;
+        const count = view === "completed" || view === "focus" ? 0 : filterTasks(store.tasks, { view, projectId: null, labelId: null }, today).length;
+        return (
+          <Link
+            key={view}
+            href={`/tasks?view=${view}`}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex min-h-11 items-center justify-center gap-1 rounded-md text-xs whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              active ? "bg-background font-semibold text-foreground shadow-sm" : "text-muted-foreground",
+            )}
+          >
+            {view === "completed" ? "Done" : VIEW_LABELS[view]}
+            {count > 0 ? <span className="tabular-nums">{count}</span> : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
   let content: React.ReactNode;
   if (store.loadError) {
     content = (
@@ -215,6 +253,50 @@ export function TasksPage() {
         }}
       />
     );
+  } else if (!scope.projectId && !scope.labelId && SHAPED_VIEWS.includes(scope.view)) {
+    const openTasks = sortOpenTasks(store.tasks.filter((task) => !task.completed));
+    content = (
+      <div className="mx-auto w-full max-w-6xl space-y-4">
+        <header className="space-y-1">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{VIEW_LABELS[scope.view]}</h2>
+          <p className="text-sm text-muted-foreground">{VIEW_PURPOSE[scope.view]}</p>
+        </header>
+        {viewTabs}
+        {scope.view === "focus" ? null : (
+          <TaskComposer
+            key={scopeKey}
+            store={store}
+            scope={scope}
+            defaultDueDate={scope.view === "calendar" ? (calendarDay ?? today) : null}
+            title={draftTitle}
+            onTitleChange={setDraftTitle}
+            onOpen={openTask}
+          />
+        )}
+        {scope.view === "board" && <BoardView tasks={openTasks} today={today} onOpen={openTask} onToggle={toggleWithUndo} />}
+        {scope.view === "calendar" && (
+          <CalendarView
+            tasks={openTasks}
+            today={today}
+            selected={calendarDay ?? today}
+            onSelect={setCalendarDay}
+            onOpen={openTask}
+            onToggle={toggleWithUndo}
+          />
+        )}
+        {scope.view === "focus" && (
+          <FocusView
+            tasks={openTasks}
+            timer={focus.timer}
+            onTimer={focus.setTimer}
+            chosenId={focus.chosenId}
+            onChoose={focus.setChosenId}
+            onOpen={openTask}
+            onToggle={toggleWithUndo}
+          />
+        )}
+      </div>
+    );
   } else {
     const plain = !scope.projectId && !scope.labelId;
     const doneToday = finishedToday(store.tasks, today);
@@ -251,32 +333,13 @@ export function TasksPage() {
             ) : null}
           </div>
         ) : null}
-        {/* Phones: switch views in one tap; projects and labels stay in the drawer. */}
-        <nav aria-label="Task views" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 md:hidden">
-          {VIEWS.map((view) => {
-            const active = !scope.projectId && !scope.labelId && scope.view === view;
-            const count = view === "completed" ? 0 : filterTasks(store.tasks, { view, projectId: null, labelId: null }, today).length;
-            return (
-              <Link
-                key={view}
-                href={`/tasks?view=${view}`}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-11 items-center justify-center gap-1 rounded-md text-xs whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active ? "bg-background font-semibold text-foreground shadow-sm" : "text-muted-foreground",
-                )}
-              >
-                {view === "completed" ? "Done" : VIEW_LABELS[view]}
-                {count > 0 ? <span className="tabular-nums">{count}</span> : null}
-              </Link>
-            );
-          })}
-        </nav>
+        {viewTabs}
         {scope.view === "completed" ? null : (
           <TaskComposer
             key={scopeKey}
             store={store}
             scope={scope}
+            defaultDueDate={scope.view === "today" ? today : scope.view === "upcoming" ? dateKey(addDays(now, 1)) : null}
             title={draftTitle}
             onTitleChange={setDraftTitle}
             onOpen={openTask}

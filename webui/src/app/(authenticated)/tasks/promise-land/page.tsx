@@ -9,7 +9,8 @@ import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { PromiseLandPage } from "@/features/promise-land/components/PromiseLandPage";
 import { normalizePromises, PROMISE_NAMESPACE, sortPromises } from "@/features/promise-land/lib/promises";
-import { PromisesFrame } from "@/features/personal/promises/components/PromisesFrame";
+import { PromisesSwitch } from "@/features/personal/promises/components/PromisesSwitch";
+import { TasksFrame } from "@/features/tasks/tasks-app/components/TasksFrame";
 import { readUserData } from "@/features/user-data/lib/user-data-store";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 
@@ -29,11 +30,12 @@ export default async function PromiseLandRoute() {
   const path = await loadPathOffer(identity.username);
 
   return (
-    <>
+    <TasksFrame mode="promises" description={metadata.description ?? ""}>
       <SetPageTitle title="Promises" />
-      <PromisesFrame mode="myself" description={metadata.description ?? ""}>
+      <div className="w-full space-y-4">
+        <PromisesSwitch mode="myself" />
         <PromiseLandPage initialItems={items} today={today} path={path} />
-      </PromisesFrame>
-    </>
+      </div>
+    </TasksFrame>
   );
 }

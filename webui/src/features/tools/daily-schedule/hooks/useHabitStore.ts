@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { saveHabitDataAction } from "../actions";
 import { MAX_HABITS, NAME_MAX, normalizeHabitData, removeHabit, setAmount, toggleCompletion } from "../lib/habits";
 import { newId } from "../lib/ids";
+import { SECTION_NAME_MAX } from "../lib/sections";
 import type { Habit, HabitData } from "../types";
 
 /** Fields the user chooses when creating or editing a habit. */
@@ -123,10 +124,33 @@ export function useHabitStore(initial: HabitData) {
     [commit],
   );
 
+  /** Adds a section at the end of the list. Callers check the name is new and the limit is not reached. */
+  const addSection = useCallback(
+    (name: string) => {
+      const current = latest.current;
+      commit({ ...current, sections: [...current.sections, { id: newId(), name: name.trim().slice(0, SECTION_NAME_MAX) }] });
+    },
+    [commit],
+  );
+
+  /** Removes a section. Its tasks move to Anytime; nothing else is lost. */
+  const removeSection = useCallback(
+    (sectionId: string) => {
+      const current = latest.current;
+      commit({
+        ...current,
+        sections: current.sections.filter((section) => section.id !== sectionId),
+        habits: current.habits.map((habit) => (habit.sectionId === sectionId ? { ...habit, sectionId: null } : habit)),
+      });
+    },
+    [commit],
+  );
+
   return {
     habits: data.habits,
     completions: data.completions,
     amounts: data.amounts,
+    sections: data.sections,
     data,
     saveError,
     saving,
@@ -138,6 +162,8 @@ export function useHabitStore(initial: HabitData) {
     toggleDay,
     logAmount,
     removeOne,
+    addSection,
+    removeSection,
   };
 }
 

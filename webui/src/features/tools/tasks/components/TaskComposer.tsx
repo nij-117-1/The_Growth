@@ -1,9 +1,9 @@
 // src/features/tools/tasks/components/TaskComposer.tsx
 /**
- * Quick-add bar. Type a task in plain words: "Pay rent on friday p1 #Home @bills". The date,
- * priority, project, and labels are read from the text and shown as a preview before Enter.
- * The chips below the field are defaults for anything the text does not set. They start from
- * the open list, so a task added in Today or in a project shows up there.
+ * Quick-add bar. Type a task in plain words: "Pay rent on friday p1 #Home @bills". The pills under
+ * the field show what will be saved: they fill in from the text, and picking from one overrides it.
+ * Anything neither sets comes from the open list, so a task added in Today or a project shows up there.
+ * Enter adds; Shift+Enter adds and opens the task for notes, subtasks, and a reminder.
  */
 "use client";
 
@@ -17,12 +17,11 @@ import type { TaskStore } from "../hooks/useTasks";
 import { UNDO_TOAST_MS } from "../lib/completion-toast";
 import { MAX_PASTED_TASKS, splitPastedList } from "../lib/list-view";
 import { nameKey } from "../lib/named-items";
+import { buildQuickTask, resolveFields, type TaskPicks } from "../lib/composer";
 import { parseQuickAdd } from "../lib/quick-add";
 import type { TaskScope } from "../lib/scope";
-import { addDays, dateKey } from "../lib/dates";
-import { createTask, dueDateOptions, PRIORITY_OPTIONS } from "../lib/tasks";
-import type { TaskPriority } from "../types";
-import { ChoiceChips } from "./Chips";
+import { dateKey } from "../lib/dates";
+import { TaskPills } from "./TaskPills";
 
 export const QUICK_ADD_ID = "task-quick-add";
 
@@ -41,66 +40,62 @@ function unknownNames(text: string, prefix: "#" | "@", existing: string[]): stri
 interface TaskComposerProps {
   store: TaskStore;
   scope: TaskScope;
+  /** The day a task gets when nothing else sets one, so it appears in the open view. */
+  defaultDueDate: string | null;
   title: string;
   onTitleChange: (title: string) => void;
   onOpen: (id: string) => void;
 }
 
-/** The date a new task starts with in this list, so that it appears there. */
-function defaultDueDate(scope: TaskScope): string | null {
-  if (scope.view === "today") return dateKey(new Date());
-  if (scope.view === "upcoming") return dateKey(addDays(new Date(), 1));
-  return null;
-}
-
 /** Mount with a key per list, so the chips reset when the user changes list. */
-export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: TaskComposerProps) {
+export function TaskComposer({ store, scope, defaultDueDate, title, onTitleChange, onOpen }: TaskComposerProps) {
   const [focused, setFocused] = useState(false);
   /** Lines from a pasted list, waiting for the user to confirm. */
   const [pasted, setPasted] = useState<string[] | null>(null);
-  const [dueDate, setDueDate] = useState<string | null>(() => defaultDueDate(scope));
-  const [priority, setPriority] = useState<TaskPriority>(4);
-  const [projectId, setProjectId] = useState<string | null>(scope.projectId);
+  /** What the user chose on the pills. Cleared after each add, so nothing carries over unseen. */
+  const [picks, setPicks] = useState<TaskPicks>({});
 
-  const activeProject = store.projects.some((project) => project.id === projectId) ? projectId : null;
   const now = new Date();
-  const parsed = parseQuickAdd(title, { today: now, projects: store.projects, labels: store.labels });
+  const context = { today: now, projects: store.projects, labels: store.labels, repeats: true };
+  const parsed = parseQuickAdd(title, context);
+  const defaults: TaskPicks = {
+    dueDate: defaultDueDate,
+    projectId: scope.projectId,
+    labelIds: scope.labelId ? [scope.labelId] : [],
+  };
+  const fields = resolveFields(parsed, picks, defaults, now);
   const hasText = title.trim().length > 0;
-  const showOptions = focused || hasText;
-  const showPreview = hasText && parsed.applied.length > 0;
+  const showOptions = focused || hasText || Object.keys(picks).length > 0;
   const missingProjects = unknownNames(title, "#", store.projects.map((project) => project.name));
   const missingLabels = unknownNames(title, "@", store.labels.map((label) => label.name));
 
-  /** One task from a parsed line. The chips fill in whatever the text did not set. */
-  function build(line: ReturnType<typeof parseQuickAdd>) {
-    const task = createTask({
-      title: line.title,
-      dueDate: line.dueDate ?? dueDate,
-      priority: line.priority ?? priority,
-      projectId: line.projectId ?? activeProject,
-      now,
-    });
-    const labelIds = scope.labelId ? [...new Set([scope.labelId, ...line.labelIds])] : line.labelIds;
-    return { ...task, labelIds };
-  }
-
   function addPasted() {
     if (!pasted) return;
-    const tasks = pasted.map((line) => build(parseQuickAdd(line, { today: now, projects: store.projects, labels: store.labels })));
+    // Each line's own words win here; the pills fill the gaps.
+    const tasks = pasted.map((text) => {
+      const line = parseQuickAdd(text, context);
+      return buildQuickTask(line.title, resolveFields(line, {}, { ...defaults, ...picks }, now), now);
+    });
     // Added last to first, so the list keeps the pasted order.
     [...tasks].reverse().forEach((task) => store.addTask(task));
     setPasted(null);
+    setPicks({});
     toast.success(`Added ${tasks.length} tasks`, {
       duration: UNDO_TOAST_MS,
       action: { label: "Undo", onClick: () => tasks.forEach((task) => store.removeTask(task.id)) },
     });
   }
 
-  function add() {
+  function add(openAfter = false) {
     if (!hasText) return;
-    const task = build(parsed);
+    const task = buildQuickTask(parsed.title, fields, now);
     store.addTask(task);
     onTitleChange("");
+    setPicks({});
+    if (openAfter) {
+      onOpen(task.id);
+      return;
+    }
     // The new task may sort below the fold, so confirm it and offer a way to open it.
     toast.success(`Added “${task.title}”`, {
       duration: UNDO_TOAST_MS,
@@ -124,6 +119,11 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
             onChange={(event) => onTitleChange(event.target.value)}
             onFocus={() => setFocused(true)}
             onKeyDown={(event) => {
+              if (event.key === "Enter" && event.shiftKey) {
+                event.preventDefault();
+                add(true);
+                return;
+              }
               if (event.key !== "Escape") return;
               setFocused(false);
               event.currentTarget.blur();
@@ -138,7 +138,7 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
             maxLength={200}
             placeholder="Add a task…"
             aria-label="New task"
-            aria-describedby={`${QUICK_ADD_ID}-help${showPreview ? ` ${QUICK_ADD_ID}-preview` : ""}`}
+            aria-describedby={`${QUICK_ADD_ID}-help`}
             className="h-11 md:h-8"
           />
           <Button type="submit" size="icon" className="size-11 shrink-0 md:size-8" disabled={!hasText} aria-label="Add task">
@@ -167,37 +167,34 @@ export function TaskComposer({ store, scope, title, onTitleChange, onOpen }: Tas
           </div>
         ) : null}
 
-        {/* Options appear below the input, so focusing the input never pushes it down the page. */}
+        {/* Below the input, so focusing it never pushes it down the page. */}
         {showOptions ? (
-          <div className="space-y-3">
-            <ChoiceChips
-              label="Due date"
-              options={dueDateOptions(now)}
-              value={dueDate ?? "none"}
-              onChange={(value) => setDueDate(value === "none" ? null : value)}
+          <div className="space-y-2">
+            <TaskPills
+              fields={fields}
+              projects={store.projects}
+              labels={store.labels}
+              today={dateKey(now)}
+              now={now}
+              onPick={(next) => setPicks((prev) => ({ ...prev, ...next }))}
             />
-            <ChoiceChips label="Priority" options={PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
-            {store.projects.length > 0 ? (
-              <ChoiceChips
-                label="Project"
-                options={[{ value: "none", label: "No project" }, ...store.projects.map((p) => ({ value: p.id, label: p.name }))]}
-                value={activeProject ?? "none"}
-                onChange={(value) => setProjectId(value === "none" ? null : value)}
-              />
+            {hasText ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
+                <p role="status" className="min-w-0 break-words">
+                  Saves as “{parsed.title}”
+                </p>
+                <Button type="button" variant="link" className="h-11 px-0 text-xs md:h-8" onClick={() => add(true)}>
+                  Add and edit details
+                </Button>
+              </div>
             ) : null}
           </div>
         ) : null}
 
         {/* Always visible, so phone users see the syntax without focusing the field first. */}
         <p id={`${QUICK_ADD_ID}-help`} className="text-xs text-muted-foreground">
-          Write it the way you would say it, e.g. “Pay rent fri p1 #Home @bills”. Dates, p1 to p4, #project and @label are read for you. Paste a list to add several.
+          Try “Pay rent on fri p1 every month”. Add #project or @label, or paste a list to add several.
         </p>
-
-        {showPreview ? (
-          <p id={`${QUICK_ADD_ID}-preview`} className="text-xs text-muted-foreground">
-            Will add “{parsed.title}” · {parsed.applied.join(" · ")}
-          </p>
-        ) : null}
 
         {missingProjects.length > 0 || missingLabels.length > 0 ? (
           <div className="flex flex-wrap gap-2">

@@ -71,7 +71,7 @@ const APP_ICONS: Record<string, LucideIcon> = {
   "/personal/body/timer": Timer,
   "/personal/feel/check-in": SmilePlus,
   "/personal/feel/patterns": ChartLine,
-  "/personal/promises": Handshake,
+  "/tasks/promises": Handshake,
   "/personal/budget": Wallet,
   "/personal/calculators": Calculator,
   "/personal/decisions": Signpost,

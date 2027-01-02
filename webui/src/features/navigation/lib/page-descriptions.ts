@@ -27,7 +27,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/personal/body/sleep": ["Log your nights, see your weekly average and try one sleep change.", "sleep better insomnia cannot sleep tired bedtime rest waking up"],
   "/personal/body/timer": ["Timers for exercise and movement.", "workout stopwatch interval rounds training"],
   "/communicate/hard-talk": ["Prepare a difficult conversation: calm down, understand them, find your words and rehearse.", "conflict argument boss friend family partner feedback apologise confront say no awkward"],
-  "/personal/promises": ["Write down what you promised people and look back once a week.", "commitment trust follow through reliability forget"],
+  "/tasks/promises": ["Write down what you promised people and look back once a week.", "commitment trust follow through reliability forget"],
   "/personal/money-first-step": ["Find your first money step, then practise before using real money.", "save money savings finance debt invest spending broke"],
   "/money/practice": ["Live one invented month, make the choices and watch the balance.", "money simulation salary bills spending practise finance"],
   "/personal/calculators": ["Calculators for savings, loans and interest. The app does the sums.", "loan interest emi mortgage compound investment save money repayment"],
@@ -84,7 +84,7 @@ export const PAGE_DESCRIPTIONS: Record<string, [description: string, keywords: s
   "/linguistic/language-tester/challenge": ["Translate a real-life line and get it corrected.", "translation test language practice"],
 
   "/personal/food-diary": ["Log meals and supplements and see calories, vitamins and minerals.", "diet nutrition eating calories weight health"],
-  "/personal/trip-checklist": ["Get ready for a trip with a checklist.", "travel packing holiday journey"],
+  "/personal/checklists": ["Make checklists with sections, and start them again.", "checklist todo packing trip list reset sections"],
   "/general/rss/manager": ["Set up the news feeds the RSS viewer reads.", "rss atom subscribe feeds"],
   "/general/rss/viewer": ["Browse and filter articles from your feeds.", "news articles blogs rss"],
 

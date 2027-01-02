@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { VoiceInput } from "@/features/voice";
 import type { HabitInput, HabitStore } from "../hooks/useHabitStore";
 import { formatTime, MAX_HABITS, NAME_MAX } from "../lib/habits";
-import { HABIT_COLORS } from "../types";
+import { sectionForTime } from "../lib/sections";
+import { HABIT_COLORS, type Section } from "../types";
 import type { HabitDraft } from "./HabitForm";
 
 interface QuickAddProps {
@@ -20,7 +21,7 @@ interface QuickAddProps {
 }
 
 /** Defaults for a quick-added task: every day, yes/no, any time. The colour rotates so tasks are easy to tell apart. */
-function quickDefaults(count: number): HabitInput {
+function quickDefaults(count: number, time: string | null, sections: Section[]): HabitInput {
   return {
     name: "",
     frequency: "daily",
@@ -29,7 +30,8 @@ function quickDefaults(count: number): HabitInput {
     target: null,
     unit: "",
     color: HABIT_COLORS[count % HABIT_COLORS.length],
-    time: null,
+    time,
+    sectionId: sectionForTime(time, sections),
   };
 }
 
@@ -52,7 +54,8 @@ export function QuickAdd({ store, onMoreOptions }: QuickAddProps) {
       return;
     }
     if (full) return;
-    store.addHabit({ ...quickDefaults(store.habits.length), name: trimmed, time: time || null });
+    const at = time || null;
+    store.addHabit({ ...quickDefaults(store.habits.length, at, store.sections), name: trimmed });
     setError(null);
     setAdded(`Added ${trimmed}${time ? `, at ${formatTime(time)}` : ", any time"}.`);
     setName("");

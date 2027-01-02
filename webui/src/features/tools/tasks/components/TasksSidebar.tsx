@@ -6,10 +6,10 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Check, CheckSquare, Folder, Inbox, Plus, Search, Sun, Tag, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, Check, CheckSquare, Columns3, Folder, Inbox, Plus, Search, Sun, Tag, Timer, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,16 +24,20 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { VoiceInput } from "@/features/voice";
 import { activeHref, TASKS_TOOL_ITEMS } from "@/features/navigation/lib/nav-index";
+import { HABIT_VIEWS, HABIT_VIEW_LABELS, habitViewHref, parseHabitView } from "@/features/tools/daily-schedule/lib/views";
 import { dateKey } from "../lib/dates";
 import { isNameTaken } from "../lib/named-items";
 import { scopeFromParams, scopeQuery, type TaskScope } from "../lib/scope";
-import { filterTasks, VIEW_LABELS } from "../lib/tasks";
+import { filterTasks, TASK_VIEWS, VIEW_LABELS } from "../lib/tasks";
 import type { NamedItem, TaskView } from "../types";
 import { useTaskStore } from "../context/tasks-store-context";
 
@@ -41,9 +45,12 @@ const VIEW_ICONS: Record<TaskView, LucideIcon> = {
   inbox: Inbox,
   today: Sun,
   upcoming: CalendarDays,
+  board: Columns3,
+  calendar: CalendarRange,
+  focus: Timer,
   completed: Check,
 };
-const VIEWS: TaskView[] = ["inbox", "today", "upcoming", "completed"];
+const VIEWS = TASK_VIEWS;
 
 export function TasksSidebar() {
   const store = useTaskStore();
@@ -104,6 +111,31 @@ export function TasksSidebar() {
       </SidebarHeader>
 
       <SidebarContent role="navigation" aria-label="Task lists and tools">
+        {/* Tools first: Promises, Reminders, Counters and Daily Schedule sit above the task views. */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Tools</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {TASKS_TOOL_ITEMS.map((item) => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  icon={item.icon}
+                  active={activeHref(pathname, [item.href]) !== null}
+                  onNavigate={close}
+                >
+                  {item.href === SCHEDULE_HREF && pathname === SCHEDULE_HREF ? (
+                    <ScheduleViews current={parseHabitView(params.get("view"))} onNavigate={close} />
+                  ) : null}
+                </NavItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarSeparator />
+
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -183,27 +215,30 @@ export function TasksSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Tools</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {TASKS_TOOL_ITEMS.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  label={item.label}
-                  icon={item.icon}
-                  active={activeHref(pathname, [item.href]) !== null}
-                  onNavigate={close}
-                />
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
     </Sidebar>
+  );
+}
+
+const SCHEDULE_HREF = "/tasks/daily-schedule";
+
+/** Daily Schedule's views, listed under it while it is open. Today is the default. */
+function ScheduleViews({ current, onNavigate }: { current: string; onNavigate: () => void }) {
+  return (
+    <SidebarMenuSub aria-label="Daily Schedule views">
+      {HABIT_VIEWS.map((view) => {
+        const active = current === view;
+        return (
+          <SidebarMenuSubItem key={view}>
+            <SidebarMenuSubButton asChild isActive={active} className="h-11 md:h-8 pointer-coarse:h-11">
+              <Link href={habitViewHref(view)} onClick={onNavigate} aria-current={active ? "page" : undefined}>
+                <span className="truncate">{HABIT_VIEW_LABELS[view]}</span>
+              </Link>
+            </SidebarMenuSubButton>
+          </SidebarMenuSubItem>
+        );
+      })}
+    </SidebarMenuSub>
   );
 }
 
@@ -214,6 +249,7 @@ function NavItem({
   active,
   count,
   onNavigate,
+  children,
 }: {
   href: string;
   label: string;
@@ -221,6 +257,7 @@ function NavItem({
   active: boolean;
   count?: number | null;
   onNavigate: () => void;
+  children?: ReactNode;
 }) {
   return (
     <SidebarMenuItem>
@@ -231,6 +268,7 @@ function NavItem({
         </Link>
       </SidebarMenuButton>
       {typeof count === "number" && count > 0 ? <SidebarMenuBadge>{count}</SidebarMenuBadge> : null}
+      {children}
     </SidebarMenuItem>
   );
 }

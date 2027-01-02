@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SECTIONS, isComplete } from "./trip/list";
 import { dishSchema, stepMinutes } from "../tools/recipe-finder/cookbook/dish";
-
-test("trip is complete only when fixed and own items are ticked", () => {
-  const ticked = SECTIONS.flatMap((s) => s.items.map((i) => i.id));
-  assert.ok(isComplete({ id: "x", ticked, own: [] }));
-  assert.ok(!isComplete({ id: "x", ticked, own: [{ id: "mine", label: "Adapter" }] }));
-});
 
 test("cook mode timer preset and cookbook photo rule", () => {
   assert.equal(stepMinutes("Simmer for 10-12 minutes."), 10);

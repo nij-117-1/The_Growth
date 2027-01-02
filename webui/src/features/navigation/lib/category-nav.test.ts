@@ -37,7 +37,7 @@ test("a page shows its category, whatever folder it sits in", () => {
     ["/personal/body/sleep", "Personal"],
     ["/personal/notes", "Personal"],
     ["/personal/log", "Personal"],
-    ["/personal/trip-checklist", "Personal"],
+    ["/personal/checklists", "Personal"],
     ["/general/web-search", "General"],
     ["/general/rss/viewer", "General"],
     ["/tasks/reminders", null],

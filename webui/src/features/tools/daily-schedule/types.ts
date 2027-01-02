@@ -30,6 +30,14 @@ export interface Habit {
   why?: string;
   /** Archived habits keep their history but leave Today and new metrics. */
   archivedAt: string | null;
+  /** The section (Morning, Afternoon, or one the user made) this task is listed under. null is "Anytime". Optional on input; the store always fills it. */
+  sectionId?: string | null;
+}
+
+/** A part of the day the user groups tasks under. Order in the list is the order on Today. */
+export interface Section {
+  id: string;
+  name: string;
 }
 
 /** Map of YYYY-MM-DD day to the ids of yes/no habits ticked on that day. */
@@ -42,6 +50,7 @@ export interface HabitData {
   habits: Habit[];
   completions: Completions;
   amounts: Amounts;
+  sections: Section[];
 }
 
 export type HabitView = "today" | "insights" | "manage";

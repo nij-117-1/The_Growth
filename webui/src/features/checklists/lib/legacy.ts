@@ -1,6 +1,10 @@
-/** The fixed trip checklist and the pure rules for it. */
+/**
+ * The old fixed trip checklist, saved under the "trip-checklist" namespace. Its ticks and own items
+ * become one ordinary checklist the first time the new page reads them. The old file is left in place.
+ */
+import type { Checklist, Item, Section } from "./model";
 
-export const SECTIONS: { title: string; items: { id: string; label: string }[] }[] = [
+const TRIP_SECTIONS: { title: string; items: { id: string; label: string }[] }[] = [
   { title: "Documents", items: [
     { id: "id-valid", label: "Passport or ID is valid for the whole trip and meets the entry rules" },
     { id: "visa", label: "Visa or entry permit checked on an official government site" },
@@ -30,33 +34,37 @@ export const SECTIONS: { title: string; items: { id: string; label: string }[] }
   ] },
 ];
 
-export const MAX_OWN = 30;
+const OWN_TITLE = "Your own items";
 
-export interface TripState {
-  /** Changes on reset, so a finished trip counts once. */
+export interface LegacyTripState {
+  /** Changed on reset, so a finished trip counts once. */
   id: string;
   ticked: string[];
   own: { id: string; label: string }[];
 }
 
-export const OWN_TITLE = "Your own items";
-
-export const allIds = (state: TripState) => [...SECTIONS.flatMap((s) => s.items.map((i) => i.id)), ...state.own.map((i) => i.id)];
-
-export const isComplete = (state: TripState) => allIds(state).every((id) => state.ticked.includes(id));
-
-export interface TripItem {
-  id: string;
-  label: string;
-  /** The section title the item sits in (own items use OWN_TITLE). */
-  section: string;
+export function isLegacyTripState(value: unknown): value is LegacyTripState {
+  const v = value as Partial<LegacyTripState> | null;
+  return !!v && typeof v.id === "string" && Array.isArray(v.ticked) && Array.isArray(v.own);
 }
 
-/** Every item in display order: the fixed sections first, then the person's own items. */
-export const allItems = (state: TripState): TripItem[] => [
-  ...SECTIONS.flatMap((s) => s.items.map((i) => ({ ...i, section: s.title }))),
-  ...state.own.map((i) => ({ ...i, section: OWN_TITLE })),
-];
-
-/** The first item not yet ticked, in display order, or undefined when everything is ready. */
-export const nextItem = (state: TripState): TripItem | undefined => allItems(state).find((i) => !state.ticked.includes(i.id));
+/** Turns the old trip into one checklist. Its run id is the old id, so the activity entry is not repeated. */
+export function legacyTripToChecklist(old: LegacyTripState): Checklist {
+  const ticked = new Set(old.ticked);
+  const toItem = (item: { id: string; label: string }): Item => ({ id: item.id, label: item.label, done: ticked.has(item.id) });
+  const sections: Section[] = TRIP_SECTIONS.map((s) => ({
+    id: `trip-${s.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    title: s.title,
+    items: s.items.map(toItem),
+    subsections: [],
+  }));
+  if (old.own.length > 0) {
+    sections.push({
+      id: "trip-own",
+      title: OWN_TITLE,
+      items: old.own.map((o) => toItem(o)),
+      subsections: [],
+    });
+  }
+  return { id: "trip-checklist", title: "Trip checklist", run: old.id, finished: 0, sections };
+}

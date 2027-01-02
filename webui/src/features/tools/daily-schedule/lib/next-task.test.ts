@@ -5,7 +5,7 @@ import { isUpcoming, nextOpenTask } from "./next-task";
 
 const base: Habit = { id: "a", name: "A", createdAt: "2026-03-01T12:00:00Z", frequency: "daily", weekdays: [], timesPerWeek: 3, target: null, unit: "", color: "blue", time: null, archivedAt: null };
 const habit = (id: string, time: string | null): Habit => ({ ...base, id, name: id, time });
-const empty: HabitData = { habits: [], completions: {}, amounts: {} };
+const empty: HabitData = { habits: [], completions: {}, amounts: {}, sections: [] };
 const DAY = "2026-12-30";
 
 test("picks the earliest open timed task, including one already past its time", () => {

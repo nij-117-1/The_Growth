@@ -12,8 +12,10 @@ import {
   type HabitColor,
   type HabitData,
   type HabitFrequency,
+  type Section,
 } from "../types";
 import { addDays, dateKey, isDateKey, parseDateKey, weekdayOf } from "./dates";
+import { normalizeSections, resolveSectionId, sectionForTime } from "./sections";
 
 /** Per-user storage namespace (see user-data-store). Unchanged, so existing data keeps loading. */
 export const HABIT_NAMESPACE = "tools-habit-tracker";
@@ -27,7 +29,7 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const FREQUENCIES: HabitFrequency[] = ["daily", "weekdays", "perWeek"];
 const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
-export const EMPTY_HABIT_DATA: HabitData = { habits: [], completions: {}, amounts: {} };
+export const EMPTY_HABIT_DATA: HabitData = { habits: [], completions: {}, amounts: {}, sections: normalizeSections(undefined) };
 
 export const COLOR_CLASSES: Record<HabitColor, { bar: string; soft: string; text: string }> = {
   orange: { bar: "bg-orange-500", soft: "bg-orange-500/20", text: "text-orange-500" },
@@ -50,7 +52,17 @@ function note<K extends "cue" | "tiny" | "why">(key: K, value: unknown): Partial
   return (text ? { [key]: text } : {}) as Partial<Record<K, string>>;
 }
 
-function normalizeHabit(item: unknown): Habit[] {
+/**
+ * A task's section. An explicit id or null is kept (a deleted section becomes null). Older tasks,
+ * saved before sections existed, are placed by their time of day once, and saved that way.
+ */
+function sectionOf(raw: Partial<Record<keyof Habit, unknown>>, time: string | null, sections: Section[]): string | null {
+  if (raw.sectionId === undefined) return sectionForTime(time, sections);
+  if (raw.sectionId === null) return null;
+  return typeof raw.sectionId === "string" ? resolveSectionId(raw.sectionId, sections) : null;
+}
+
+function normalizeHabit(item: unknown, sections: Section[]): Habit[] {
   if (typeof item !== "object" || item === null) return [];
   const raw = item as Partial<Record<keyof Habit, unknown>>;
   if (typeof raw.id !== "string" || raw.id.length === 0 || raw.id.length > ID_MAX) return [];
@@ -67,6 +79,8 @@ function normalizeHabit(item: unknown): Habit[] {
       ? raw.createdAt
       : new Date(0).toISOString();
 
+  const time = typeof raw.time === "string" && TIME_PATTERN.test(raw.time) ? raw.time : null;
+
   return [
     {
       id: raw.id,
@@ -79,7 +93,8 @@ function normalizeHabit(item: unknown): Habit[] {
       target: typeof raw.target === "number" && raw.target > 0 ? Math.min(MAX_TARGET, raw.target) : null,
       unit: typeof raw.unit === "string" ? raw.unit.trim().slice(0, UNIT_MAX) : "",
       color: HABIT_COLORS.includes(raw.color as HabitColor) ? (raw.color as HabitColor) : "orange",
-      time: typeof raw.time === "string" && TIME_PATTERN.test(raw.time) ? raw.time : null,
+      time,
+      sectionId: sectionOf(raw, time, sections),
       ...note("cue", raw.cue),
       ...note("tiny", raw.tiny),
       ...note("why", raw.why),
@@ -93,7 +108,10 @@ function normalizeHabit(item: unknown): Habit[] {
 export function normalizeHabitData(raw: unknown): HabitData {
   const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
 
-  const habits = Array.isArray(record.habits) ? record.habits.flatMap(normalizeHabit).slice(0, MAX_HABITS) : [];
+  const sections = normalizeSections(record.sections);
+  const habits = Array.isArray(record.habits)
+    ? record.habits.flatMap((item) => normalizeHabit(item, sections)).slice(0, MAX_HABITS)
+    : [];
   const known = new Set(habits.map((habit) => habit.id));
 
   const completions: Completions = {};
@@ -120,7 +138,7 @@ export function normalizeHabitData(raw: unknown): HabitData {
     }
   }
 
-  return { habits, completions, amounts };
+  return { habits, completions, amounts, sections };
 }
 
 /** Day order: by time of day, with "any time" items last. Ties keep the order they were added in. */
@@ -211,10 +229,10 @@ export function removeHabit(data: HabitData, habitId: string): HabitData {
     const rest = Object.fromEntries(Object.entries(perHabit).filter(([id]) => id !== habitId));
     if (Object.keys(rest).length > 0) amounts[day] = rest;
   }
-  return { habits: data.habits.filter((habit) => habit.id !== habitId), completions, amounts };
+  return { ...data, habits: data.habits.filter((habit) => habit.id !== habitId), completions, amounts };
 }
 
-export function describeFrequency(habit: Habit): string {
+export function describeFrequency(habit: Pick<Habit, "frequency" | "timesPerWeek" | "weekdays">): string {
   if (habit.frequency === "daily") return "Every day";
   if (habit.frequency === "perWeek") return `${habit.timesPerWeek}× per week`;
   const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

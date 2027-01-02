@@ -3,7 +3,7 @@ import { LoadingState } from "@/features/common/components/states";
 export default function Loading() {
   return (
     <div className="mx-auto w-full max-w-6xl p-4">
-      <LoadingState label="Loading your trip checklist…" />
+      <LoadingState label="Loading your checklists…" />
     </div>
   );
 }

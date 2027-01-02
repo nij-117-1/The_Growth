@@ -5,11 +5,11 @@
  * the back button keep the user's place. Client-safe.
  */
 import type { Label, Project, TaskFilter, TaskView } from "../types";
-import { VIEW_LABELS } from "./tasks";
+import { TASK_VIEWS, VIEW_LABELS } from "./tasks";
 
 export type TaskScope = TaskFilter;
 
-const VIEWS: TaskView[] = ["inbox", "today", "upcoming", "completed"];
+const VIEWS = TASK_VIEWS;
 
 interface ParamReader {
   get(name: string): string | null;

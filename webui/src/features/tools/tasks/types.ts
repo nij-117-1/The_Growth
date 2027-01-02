@@ -3,7 +3,8 @@
 /** 1 is the most urgent, 4 is the default. */
 export type TaskPriority = 1 | 2 | 3 | 4;
 
-export type TaskView = "inbox" | "today" | "upcoming" | "completed";
+/** The built-in lists. Board and Calendar show the open tasks in another shape; Focus is a timer. */
+export type TaskView = "inbox" | "today" | "upcoming" | "board" | "calendar" | "focus" | "completed";
 
 export type Recurrence = "none" | "daily" | "weekly" | "monthly" | "yearly";
 

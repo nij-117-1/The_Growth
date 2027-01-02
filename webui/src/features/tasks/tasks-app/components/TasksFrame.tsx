@@ -14,13 +14,14 @@ import Link from "next/link";
 import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type TasksMode = "tasks" | "schedule" | "reminders" | "counters";
+export type TasksMode = "tasks" | "schedule" | "reminders" | "counters" | "promises";
 
 const MODES: readonly { id: TasksMode; label: string; href: string }[] = [
   { id: "tasks", label: "Tasks", href: "/tasks" },
   { id: "schedule", label: "Daily Schedule", href: "/tasks/daily-schedule" },
   { id: "reminders", label: "Reminders", href: "/tasks/reminders" },
   { id: "counters", label: "Counters", href: "/tasks/counters" },
+  { id: "promises", label: "Promises", href: "/tasks/promises" },
 ];
 
 export function TasksFrame({ mode, description, children }: { mode: TasksMode; description: string; children: ReactNode }) {

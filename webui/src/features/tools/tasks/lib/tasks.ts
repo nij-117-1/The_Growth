@@ -23,8 +23,14 @@ export const VIEW_LABELS: Record<TaskView, string> = {
   inbox: "Inbox",
   today: "Today",
   upcoming: "Upcoming",
+  board: "Board",
+  calendar: "Calendar",
+  focus: "Focus",
   completed: "Completed",
 };
+
+/** The views in sidebar order. Shared by the sidebar, the page and the URL check. */
+export const TASK_VIEWS: TaskView[] = ["inbox", "today", "upcoming", "board", "calendar", "focus", "completed"];
 
 const PRIORITIES: TaskPriority[] = [1, 2, 3, 4];
 const RECURRENCES: Recurrence[] = ["none", "daily", "weekly", "monthly", "yearly"];
@@ -140,9 +146,10 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, today: string): T
       .sort((a, b) => ((a.completedAt ?? "") < (b.completedAt ?? "") ? 1 : -1));
   }
   const open = sortOpenTasks(scoped.filter((task) => !task.completed));
-  if (filter.view === "inbox") return open;
   if (filter.view === "today") return open.filter((task) => task.dueDate !== null && task.dueDate <= today);
-  return open.filter((task) => task.dueDate !== null && task.dueDate > today);
+  if (filter.view === "upcoming") return open.filter((task) => task.dueDate !== null && task.dueDate > today);
+  // Inbox, Board, Calendar and Focus all work on every open task.
+  return open;
 }
 
 /**

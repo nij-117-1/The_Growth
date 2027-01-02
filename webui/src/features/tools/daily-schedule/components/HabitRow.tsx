@@ -92,7 +92,7 @@ export function HabitRow({ store, habit, day, isToday, timing }: HabitRowProps) 
             <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => store.setArchived(habit.id, true)}>
               Pause this task
             </Button>
-            {easing ? <HabitForm initial={habit} onSave={(input) => store.updateHabit(habit.id, input)} /> : null}
+            {easing ? <HabitForm initial={habit} sections={store.sections} onSave={(input) => store.updateHabit(habit.id, input)} /> : null}
           </div>
         </details>
       ) : null}

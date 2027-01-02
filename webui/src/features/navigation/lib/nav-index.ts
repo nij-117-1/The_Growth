@@ -46,7 +46,7 @@ const GROWTH_GROUPS: NavGroup[] = [
 ];
 
 export const TASKS_TOOL_ITEMS = [
-  { label: "Promise Land", href: "/tasks/promise-land", icon: Target },
+  { label: "Promises", href: "/tasks/promises", icon: Target },
   { label: "Reminders", href: "/tasks/reminders", icon: Bell },
   { label: "Counter & Countdown", href: "/tasks/counters", icon: Timer },
   { label: "Daily Schedule", href: "/tasks/daily-schedule", icon: CalendarClock },
@@ -105,7 +105,7 @@ export function areaGroups(area: AreaLink | undefined, isAdmin: boolean): NavGro
   if (area.areaId) return AREAS[area.areaId].groups;
   if (area.key === "growth") return GROWTH_GROUPS;
   if (area.key === "agents") return agentGroups(isAdmin);
-  if (area.key === "tasks" || area.key === "promise-land") return TASKS_GROUPS;
+  if (area.key === "tasks") return TASKS_GROUPS;
   return [];
 }
 
@@ -195,7 +195,7 @@ const EXTRA_PAGES: [area: string, title: string, href: string][] = [
   ["Body", "Sleep", "/personal/body/sleep"],
   ["Body", "Timers", "/personal/body/timer"],
   ["People", "Hard conversation", "/communicate/hard-talk"],
-  ["People", "Promises", "/personal/promises"],
+  ["Tasks", "Promises", "/tasks/promises"],
   ["Money", "Money", "/personal/money-first-step"],
   ["Money", "Practice month", "/money/practice"],
   ["Money", "Calculators", "/personal/calculators"],

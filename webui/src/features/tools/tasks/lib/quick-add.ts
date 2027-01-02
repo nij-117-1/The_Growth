@@ -7,10 +7,13 @@
  * Recognised words (case-insensitive, whole words only):
  *   today, tomorrow (or tmr), next week, in N day(s) / in N week(s), a weekday (mon, friday...),
  *   a date as YYYY-MM-DD, p1 to p4, #project and @label (must match an existing name; use "-" for spaces).
+ * A lead-in word before a date goes with it ("on friday", "next monday", "by tomorrow").
+ * "sat", "sun" and "wed" are also everyday words, so they count only after such a lead-in.
+ * With `repeats`, "every day/week/month/year" and "every monday" set a repeat.
  * Words that are not recognised stay in the title. Times such as "5pm" are kept in the title,
  * because tasks store a date only, not a time.
  */
-import type { Label, Project, TaskPriority } from "../types";
+import type { Label, Project, Recurrence, TaskPriority } from "../types";
 import { addDays, dateKey, isDateKey } from "./dates";
 import { nameKey } from "./named-items";
 
@@ -20,6 +23,8 @@ export interface QuickAddResult {
   priority: TaskPriority | null;
   projectId: string | null;
   labelIds: string[];
+  /** Set only when the caller asked for repeats. */
+  recurrence: Recurrence | null;
   /** Human-readable tokens that were applied, for the preview under the field. */
   applied: string[];
 }
@@ -28,6 +33,8 @@ interface QuickAddContext {
   today: Date;
   projects: Project[];
   labels: Label[];
+  /** Read "every ..." as a repeat. Off for callers that cannot store one. */
+  repeats?: boolean;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -58,6 +65,12 @@ function nextWeekday(today: Date, weekday: number): Date {
   return addDays(today, offset);
 }
 
+const UNITS: Record<string, Recurrence> = { day: "daily", week: "weekly", month: "monthly", year: "yearly" };
+const AMBIGUOUS_DAYS = new Set(["sat", "sun", "wed"]);
+const WEEKDAY_LEADS = ["on", "by", "due", "next", "this"];
+const DATE_LEADS = ["on", "by", "due"];
+const DAY_LEADS = ["by", "due"];
+
 function cleanWord(token: string): string {
   return token.replace(/[,.!?;:]+$/, "");
 }
@@ -82,6 +95,13 @@ export function parseQuickAdd(input: string, context: QuickAddContext): QuickAdd
   let dueDate: string | null = null;
   let priority: TaskPriority | null = null;
   let projectId: string | null = null;
+  let recurrence: Recurrence | null = null;
+
+  /** Drops "on", "by" and the like once the date after them has been read. */
+  const dropLead = (leads: string[]) => {
+    const last = remaining[remaining.length - 1]?.toLowerCase();
+    if (last && leads.includes(last)) remaining.pop();
+  };
 
   const setDate = (date: Date, label: string) => {
     if (dueDate !== null) return false;
@@ -94,6 +114,22 @@ export function parseQuickAdd(input: string, context: QuickAddContext): QuickAdd
     const raw = tokens[index];
     const word = cleanWord(raw).toLowerCase();
     const next = cleanWord(tokens[index + 1] ?? "").toLowerCase();
+
+    if (context.repeats && recurrence === null && word === "every") {
+      if (Object.prototype.hasOwnProperty.call(UNITS, next)) {
+        recurrence = UNITS[next];
+        applied.push(`Repeats ${recurrence}`);
+        index += 1;
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(WEEKDAYS, next) && dueDate === null) {
+        recurrence = "weekly";
+        applied.push("Repeats weekly");
+        setDate(nextWeekday(context.today, WEEKDAYS[next]), WEEKDAY_NAMES[WEEKDAYS[next]]);
+        index += 1;
+        continue;
+      }
+    }
 
     if (/^p[1-4]$/.test(word)) {
       if (priority === null) {
@@ -118,9 +154,15 @@ export function parseQuickAdd(input: string, context: QuickAddContext): QuickAdd
         continue;
       }
     } else if (word === "today") {
-      if (setDate(context.today, "today")) continue;
+      if (setDate(context.today, "today")) {
+        dropLead(DAY_LEADS);
+        continue;
+      }
     } else if (word === "tomorrow" || word === "tmr") {
-      if (setDate(addDays(context.today, 1), "tomorrow")) continue;
+      if (setDate(addDays(context.today, 1), "tomorrow")) {
+        dropLead(DAY_LEADS);
+        continue;
+      }
     } else if (word === "next" && next === "week") {
       if (setDate(addDays(context.today, 7), "next week")) {
         index += 1;
@@ -136,15 +178,27 @@ export function parseQuickAdd(input: string, context: QuickAddContext): QuickAdd
       }
     } else if (Object.prototype.hasOwnProperty.call(WEEKDAYS, word)) {
       const weekday = WEEKDAYS[word];
-      if (setDate(nextWeekday(context.today, weekday), WEEKDAY_NAMES[weekday])) continue;
+      const lead = remaining[remaining.length - 1]?.toLowerCase() ?? "";
+      if (!AMBIGUOUS_DAYS.has(word) || WEEKDAY_LEADS.includes(lead)) {
+        // "next monday" said on a Monday means a week from now, not today.
+        const date = nextWeekday(context.today, weekday);
+        const chosen = lead === "next" && weekday === context.today.getDay() ? addDays(date, 7) : date;
+        if (setDate(chosen, WEEKDAY_NAMES[weekday])) {
+          dropLead(WEEKDAY_LEADS);
+          continue;
+        }
+      }
     } else if (isDateKey(word) && isRealDateKey(word)) {
       const [year, month, day] = word.split("-").map(Number);
-      if (setDate(new Date(year, month - 1, day), longDate(word))) continue;
+      if (setDate(new Date(year, month - 1, day), longDate(word))) {
+        dropLead(DATE_LEADS);
+        continue;
+      }
     }
 
     remaining.push(raw);
   }
 
   const title = remaining.join(" ").trim() || input.trim();
-  return { title: title.slice(0, 200), dueDate, priority, projectId, labelIds, applied };
+  return { title: title.slice(0, 200), dueDate, priority, projectId, labelIds, recurrence, applied };
 }

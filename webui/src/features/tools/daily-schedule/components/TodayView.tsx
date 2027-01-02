@@ -10,6 +10,7 @@ import { addDays, dateKey, parseDateKey } from "../lib/dates";
 import { activeHabits, describeFrequency, formatTime, isDone, isScheduled, sortByTime } from "../lib/habits";
 import { dayScore, weekCount } from "../lib/metrics";
 import { nextOpenTask } from "../lib/next-task";
+import { groupBySection } from "../lib/sections";
 import { STARTER_HABITS } from "../lib/starters";
 import type { Habit, HabitData } from "../types";
 import type { HabitDraft } from "./HabitForm";
@@ -129,12 +130,29 @@ export function TodayView({ store, today, time, onAdd }: TodayViewProps) {
 
         {next ? <NextUp store={store} habit={next} day={day} time={time} /> : null}
 
-        {/* One column, so reading down the list follows the day. */}
-        <ul className="max-w-3xl space-y-2">
-          {scheduled.map((habit) => (
-            <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} timing={timing(habit)} />
-          ))}
-        </ul>
+        {/* One column per section, so reading down the list follows the day. */}
+        {groupBySection(scheduled, data.sections).map((group) => {
+          const key = group.id ?? "anytime";
+          const askedHere = group.habits.filter((habit) => asked.includes(habit));
+          const doneHere = askedHere.filter((habit) => isDone(data, habit, day)).length;
+          return (
+            <section key={key} aria-labelledby={`section-${key}`} className="max-w-3xl space-y-2">
+              <h3 id={`section-${key}`} className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-semibold">
+                {group.name}
+                {askedHere.length > 0 ? (
+                  <span className="font-normal text-muted-foreground tabular-nums">
+                    {doneHere} of {askedHere.length} done
+                  </span>
+                ) : null}
+              </h3>
+              <ul className="space-y-2">
+                {group.habits.map((habit) => (
+                  <HabitRow key={habit.id} store={store} habit={habit} day={day} isToday={isToday} timing={timing(habit)} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
 
         {resting.length > 0 ? (
           <details>
@@ -177,7 +195,7 @@ function Welcome({ store, onAdd }: { store: HabitStore; onAdd: (draft?: HabitDra
             >
               <span className="font-semibold">{starter.name}</span>
               <span className="text-xs font-normal text-muted-foreground">
-                {describeFrequency({ ...starter, id: "", createdAt: "", archivedAt: null })}
+                {describeFrequency(starter)}
                 {starter.time ? ` · ${formatTime(starter.time)}` : ""}
                 {starter.target !== null ? ` · ${starter.target} ${starter.unit}` : ""}
               </span>

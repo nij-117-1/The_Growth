@@ -116,3 +116,35 @@ test("title is capped at 200 characters", () => {
   const long = "x".repeat(260);
   assert.equal(parse(long).title.length, 200);
 });
+
+test("the lead-in word before a date goes with it", () => {
+  const cases: [string, string][] = [
+    ["Pay rent on friday", "Pay rent"],
+    ["Call Ravi next fri", "Call Ravi"],
+    ["Send report by tomorrow", "Send report"],
+    ["Renew due 2027-03-05", "Renew"],
+    ["Turn the lights on today", "Turn the lights on"],
+  ];
+  for (const [input, title] of cases) assert.equal(parse(input).title, title, input);
+});
+
+test("next <today's weekday> means a week from now", () => {
+  assert.equal(parse("Review next monday").dueDate, "2027-01-04");
+});
+
+test("sat, sun and wed are dates only after a lead-in", () => {
+  for (const input of ["Sit in the sun", "I sat with mum", "Plan to wed"]) {
+    assert.equal(parse(input).dueDate, null, input);
+    assert.equal(parse(input).title, input);
+  }
+  assert.equal(parse("Gym on sat").dueDate, "2027-01-02");
+});
+
+test("every ... sets a repeat only when asked for", () => {
+  const repeat = (input: string) => parseQuickAdd(input, { today: TODAY, projects, labels, repeats: true });
+  assert.deepEqual([repeat("Stretch every day").recurrence, repeat("Stretch every day").title], ["daily", "Stretch"]);
+  const weekly = repeat("Bins every friday");
+  assert.deepEqual([weekly.recurrence, weekly.dueDate, weekly.title], ["weekly", "2027-01-01", "Bins"]);
+  assert.equal(repeat("Check every box").title, "Check every box");
+  assert.equal(parse("Stretch every day").title, "Stretch every day");
+});

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { Check, CalendarDays, Inbox, ListChecks, Search, Sun, type LucideIcon } from "lucide-react";
+import { Check, CalendarDays, CalendarRange, Columns3, Inbox, ListChecks, Search, Sun, Timer, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,9 @@ const VIEW_ICONS: Record<TaskView, LucideIcon> = {
   inbox: Inbox,
   today: Sun,
   upcoming: CalendarDays,
+  board: Columns3,
+  calendar: CalendarRange,
+  focus: Timer,
   completed: Check,
 };
 
@@ -33,6 +36,9 @@ const EMPTY_TEXT: Record<TaskView, string> = {
   inbox: "Your inbox is clear. Add a task to get started.",
   today: "Nothing due today. Enjoy the free time.",
   upcoming: "No upcoming tasks. Give a task a date to see it here.",
+  board: "No open tasks to show on the board.",
+  calendar: "No open tasks with a date to show on the calendar.",
+  focus: "No open tasks to focus on. Add one in Inbox.",
   completed: "Nothing finished yet. Tick off a task and it lands here as proof of progress.",
 };
 

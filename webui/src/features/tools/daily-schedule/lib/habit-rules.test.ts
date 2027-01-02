@@ -1,3 +1,4 @@
+import { DEFAULT_SECTIONS } from "./sections";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Habit, HabitData } from "../types";
@@ -38,7 +39,7 @@ function habit(overrides: Partial<Habit> = {}): Habit {
   };
 }
 
-const EMPTY: HabitData = { habits: [], completions: {}, amounts: {} };
+const EMPTY: HabitData = { habits: [], completions: {}, amounts: {}, sections: DEFAULT_SECTIONS };
 
 test("normalizeHabitData returns an empty document for non-object input", () => {
   for (const raw of [null, undefined, "x", 42, [], true]) {
