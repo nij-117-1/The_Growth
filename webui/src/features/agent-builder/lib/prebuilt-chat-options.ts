@@ -63,10 +63,12 @@ export async function loadPersonalChatOptions(username: string): Promise<{ optio
         starters: agent.starters,
         startForm: agent.startForm,
         settings: chatFields(undefined, agent.startForm),
-        memoryEnabled: false,
+        memoryEnabled: agent.memory ?? false,
         model: model || NO_MODEL_LABEL,
         kind: "agent",
         personal: true,
+        followUps: agent.followUps?.length ? agent.followUps : undefined,
+        keyConcepts: agent.keyConcepts,
         persona: agent.persona === true,
         autoSpeak: agent.autoSpeak,
       };

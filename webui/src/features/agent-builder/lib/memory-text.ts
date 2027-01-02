@@ -220,14 +220,13 @@ export interface AbilityConfig {
 
 /**
  * What an agent may do for a user (`allowed`) and what is switched on (`on`).
- * Built-in agents allow all three; saved agents only what their admin allowed;
- * personal agents have no tools, so none.
+ * Built-in agents allow all three; saved and personal agents only what their
+ * settings switched on.
  */
 export function abilitiesFor(config: AbilityConfig, choices: AbilityChoices = {}): { allowed: Abilities; on: Abilities } {
   const builtIn = Boolean(config.owner);
-  const allowed: Abilities = config.personal
-    ? { memory: false, profile: false, dashboard: false }
-    : builtIn
+  // A personal agent has an owner like a built-in one, but starts with everything off.
+  const allowed: Abilities = builtIn && !config.personal
       ? { memory: true, profile: true, dashboard: true }
       : { memory: config.memoryEnabled, profile: Boolean(config.profileEnabled), dashboard: Boolean(config.dashboardEnabled) };
   const fallback: Abilities = { memory: builtIn ? config.memoryEnabled : true, profile: true, dashboard: true };

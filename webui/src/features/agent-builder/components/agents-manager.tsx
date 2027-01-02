@@ -28,9 +28,7 @@ import type { PublicAgent } from "../lib/agent-store";
 import { EXAMPLE_AGENT, IDEA_MAX, buildHref } from "../lib/build-prefill";
 import { INSTRUCTION_TEMPLATES } from "../lib/instruction-templates";
 import type { PersonalAgent } from "../lib/personal-model";
-import { savePersonalAgent } from "../actions/personal-actions";
 import { PersonalCard } from "./personal/personal-agents";
-import { PersonalEditorDialog } from "./personal/personal-editor-dialog";
 import { ChatButton } from "./chat-button";
 import { SkillsButton } from "./skills-button";
 import { TwoTapDeleteButton } from "./two-tap-delete-button";
@@ -50,8 +48,6 @@ interface AgentsManagerProps {
   isAdmin: boolean;
   personal: PersonalAgent[];
   defaultAgentId: string;
-  /** Opens this personal agent's editor on arrival, for the "Edit agent" link in chat. */
-  editId?: string;
   /** Starts the list on one filter, for example "personas" from the chat room form. */
   view?: string;
 }
@@ -78,10 +74,8 @@ function abilities(agent: PublicAgent): string[] {
 }
 
 // Adopted design (design-lab, 2026-12-30). Differs on purpose: with no agents, the first step is one sentence that opens the builder with the idea filled in, plus a worked example, instead of a three-step explainer and four buttons. Build with AI is the one primary action (the others are outline), and the phone create bar is a two-column grid with Build with AI across the top.
-export function AgentsManager({ agents, activity, personalChats, isAdmin, personal, defaultAgentId, editId, view }: AgentsManagerProps) {
+export function AgentsManager({ agents, activity, personalChats, isAdmin, personal, defaultAgentId, view }: AgentsManagerProps) {
   const router = useRouter();
-  const [editing, setEditing] = useState<PersonalAgent | "new" | null>(() => personal.find((agent) => agent.id === editId) ?? null);
-  const [startAsPersona, setStartAsPersona] = useState(false);
   const [filter, setFilter] = useState<AgentFilter>(() => (view === "personas" || view === "agents" ? view : "all"));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -101,45 +95,21 @@ export function AgentsManager({ agents, activity, personalChats, isAdmin, person
     (agent) => wantsKind(agent.persona) && (!search || [agent.name, agent.model, agent.description].some((value) => value.toLowerCase().includes(search))),
   );
 
-  function closeEditor() {
-    setEditing(null);
-    setStartAsPersona(false);
-    if (editId) router.replace("/agent-builder/setup", { scroll: false });
-  }
-
-  function openNew(persona: boolean) {
-    setStartAsPersona(persona);
-    setEditing("new");
-  }
-
-  // Administrators say who the agent is for; everyone else can only make their own.
+  // Who the agent is for is chosen in the form.
   const personaButton = (
-    <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => openNew(true)}>
-      <UsersRound aria-hidden="true" />
-      New persona
+    <Button asChild variant="outline" className="h-11 flex-1 md:h-9 md:flex-none">
+      <Link href="/agent-builder/setup/new?persona=1">
+        <UsersRound aria-hidden="true" />
+        New persona
+      </Link>
     </Button>
   );
-  const newAgentButton = isAdmin ? (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none">
-          <Plus aria-hidden="true" />
-          New agent
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-md:min-w-52">
-        <DropdownMenuItem className="min-h-11 md:min-h-8" onSelect={() => setEditing("new")}>
-          Only for me
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="min-h-11 md:min-h-8">
-          <Link href="/agent-builder/setup/new">For everyone (tools, skills, memory)</Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  ) : (
-    <Button variant="outline" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setEditing("new")}>
-      <Plus aria-hidden="true" />
-      New agent
+  const newAgentButton = (
+    <Button asChild variant="outline" className="h-11 flex-1 md:h-9 md:flex-none">
+      <Link href="/agent-builder/setup/new">
+        <Plus aria-hidden="true" />
+        New agent
+      </Link>
     </Button>
   );
   // One primary action: Build with AI is the way in. Writing an agent by hand is the outline choice.
@@ -154,25 +124,6 @@ export function AgentsManager({ agents, activity, personalChats, isAdmin, person
       {personaButton}
       {newAgentButton}
     </>
-  );
-
-  const editor = editing !== null && (
-    <PersonalEditorDialog
-      key={editing === "new" ? "new" : editing.id}
-      persona={editing === "new" ? null : editing}
-      startAsPersona={startAsPersona}
-      onCancel={closeEditor}
-      onSave={async (draft) => {
-        const result = await savePersonalAgent(editing === "new" ? null : editing.id, draft).catch(() => ({
-          ok: false as const,
-          error: "Could not reach the server. Try again.",
-        }));
-        if (!result.ok) return result.error;
-        toast.success(editing === "new" ? "Agent created." : "Agent saved.");
-        closeEditor();
-        return null;
-      }}
-    />
   );
 
   // The two-tap delete is the confirmation, so this runs only after the second tap.
@@ -259,7 +210,6 @@ export function AgentsManager({ agents, activity, personalChats, isAdmin, person
             </div>
           </div>
         )}
-        {editor}
       </div>
     );
   }
@@ -325,7 +275,6 @@ export function AgentsManager({ agents, activity, personalChats, isAdmin, person
             agent={agent}
             isDefault={agent.id === defaultAgentId}
             lastChatAt={personalChats[agent.id] ?? null}
-            onEdit={() => setEditing(agent)}
           />
         ))}
         {visible.map((agent) => {
@@ -438,7 +387,6 @@ export function AgentsManager({ agents, activity, personalChats, isAdmin, person
       </ul>
       {/* Room for the fixed create bar, which may take two rows on a narrow phone. */}
       <div className="h-28 md:hidden" aria-hidden="true" />
-      {editor}
     </div>
   );
 }

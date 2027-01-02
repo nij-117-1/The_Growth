@@ -65,7 +65,7 @@ export function AbilitySwitches({ agentId, allowed, on, onChanged, everywhere, o
           <span className="min-w-0">
             <span className="block text-sm font-medium">{TEXT[ability].label}</span>
             <span className="block text-xs text-muted-foreground">
-              {allowed[ability] ? TEXT[ability].help : "The admin has not allowed this in the agent's setup."}
+              {allowed[ability] ? TEXT[ability].help : "Off in this agent's settings."}
             </span>
           </span>
           <Switch

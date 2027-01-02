@@ -5,6 +5,7 @@
  * and whether its model profile has changed since the agent was saved.
  */
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Bot } from "lucide-react";
 import { PHONE_PAGE } from "@/features/agent-builder/components/phone-page";
 import { PageHeader } from "@/features/common/components/page-header";
@@ -24,6 +25,8 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
   const { edit, view } = await searchParams;
   await importPersonas(identity.username);
   const personal = await personalState(identity.username);
+  // Older links open the editor this way.
+  if (personal.agents.some((agent) => agent.id === edit)) redirect(`/agent-builder/setup/${edit}`);
   const isAdmin = hasAdminRole(identity.groups);
 
   const agentConfigs = await listAgents();
@@ -65,7 +68,7 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
       />
 
       <AgentsManager
-        key={`${edit ?? ""}|${view ?? ""}`}
+        key={view ?? ""}
         view={typeof view === "string" ? view : undefined}
         agents={agents}
         activity={activity}
@@ -73,7 +76,6 @@ export default async function AgentSetupPage({ searchParams }: { searchParams: P
         isAdmin={isAdmin}
         personal={personal.agents}
         defaultAgentId={personal.defaultAgentId}
-        editId={typeof edit === "string" ? edit : undefined}
       />
 
       <p className="mt-8 text-sm text-muted-foreground">

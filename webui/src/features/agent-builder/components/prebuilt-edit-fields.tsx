@@ -2,19 +2,17 @@
 
 /** The sections of a ready-made agent's settings: general details, memory, tools, cards, the chat form and chat abilities. */
 import { useState } from "react";
-import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 import type { EditableAgent, EditableTool, MemoryChoice } from "../actions/prebuilt-actions";
 import type { FollowUp } from "../prebuilt/types";
 import { MemoryScope } from "./memory/memory-scope";
 import { EDIT_LIMITS, type AgentEdits } from "../lib/agent-edits";
-import { CARD_INFO, type CardToolName } from "../lib/cards";
-import { CARD_ICONS } from "./chat/cards/card-icons";
+import type { CardToolName } from "../lib/cards";
+import { BuiltInCards, FollowUpsField } from "./chat-extras-fields";
 import { CardsField } from "./editor/cards-field";
 import { StartFormField } from "./editor/start-form-field";
 import { MAX_CARD_TOOLS } from "../lib/custom-cards";
@@ -194,32 +192,23 @@ export function CardsSection({ agent, state, onChange, canWriteCards }: SectionP
 
   return (
     <>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {cards.map((tool) => {
-          const name = tool.name as CardToolName;
-          const Icon = CARD_ICONS[name];
-          const on = state.tools.includes(name);
+      <BuiltInCards
+        names={cards.map((tool) => tool.name as CardToolName)}
+        selected={state.tools}
+        onChange={(name, next) => set({ tools: withTool(state.tools, name, next) })}
+        footer={(name) => {
+          const tool = cards.find((item) => item.name === name)!;
           return (
-            <div key={name} className={cn("rounded-xl border p-3", on && "border-primary/50 bg-primary/5")}>
-              <label className="flex cursor-pointer items-start gap-2.5">
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{CARD_INFO[name].label}</span>
-                  <span className="block text-xs text-muted-foreground">{CARD_INFO[name].shows}</span>
-                </span>
-                <Switch checked={on} onCheckedChange={(next) => set({ tools: withTool(state.tools, name, next) })} />
-              </label>
-              <details className="mt-1 text-xs">
-                <summary className="min-h-11 cursor-pointer py-2 text-muted-foreground md:min-h-6 md:py-1">Schema of {tool.name}</summary>
-                <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-[11px]">{tool.definition}</pre>
-                <Button type="button" variant="link" className="h-11 px-0 text-xs md:h-7" disabled={state.custom.length >= MAX_CARD_TOOLS} onClick={() => copyCard(tool)}>
-                  Make my own from this
-                </Button>
-              </details>
-            </div>
+            <details className="mt-1 text-xs">
+              <summary className="min-h-11 cursor-pointer py-2 text-muted-foreground md:min-h-6 md:py-1">Schema of {tool.name}</summary>
+              <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-[11px]">{tool.definition}</pre>
+              <Button type="button" variant="link" className="h-11 px-0 text-xs md:h-7" disabled={state.custom.length >= MAX_CARD_TOOLS} onClick={() => copyCard(tool)}>
+                Make my own from this
+              </Button>
+            </details>
           );
-        })}
-      </div>
+        }}
+      />
       <div className="space-y-2">
         <h4 className="text-sm font-semibold">My own cards</h4>
         <CardsField value={state.custom} onChange={(custom) => set({ custom })} canGenerate={canWriteCards} />
@@ -244,42 +233,6 @@ export function MemorySection({ value, onChange }: { value: MemoryChoice; onChan
   );
 }
 
-function FollowUpsField({ state, onChange }: Pick<SectionProps, "state" | "onChange">) {
-  const blank = { label: "", message: "" };
-  const rows = state.followUps;
-  const setRows = (followUps: FollowUp[]) => onChange({ ...state, followUps });
-  const edit = (index: number, change: Partial<FollowUp>) => setRows(rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
-  return (
-    <div className="space-y-2">
-      <div className={LIST}>
-        <SwitchRow
-          title="Follow-up buttons"
-          detail="One-tap requests under the latest reply."
-          on={state.followUpsOn}
-          onChange={(followUpsOn) => onChange({ ...state, followUpsOn, followUps: followUpsOn && !rows.length ? [blank] : rows })}
-        />
-      </div>
-      {state.followUpsOn && (
-        <>
-          {rows.map((row, index) => (
-            // Rows have no id, and the inputs are controlled, so the position is a safe key.
-            <div key={index} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-              <Input aria-label={`Button ${index + 1} label`} placeholder="Button label" className="sm:w-40" maxLength={EDIT_LIMITS.followUpLabel} value={row.label} onChange={(event) => edit(index, { label: event.target.value })} />
-              <Input aria-label={`Button ${index + 1} message`} placeholder="What it sends" className="min-w-0 flex-1" maxLength={EDIT_LIMITS.starter} value={row.message} onChange={(event) => edit(index, { message: event.target.value })} />
-              <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-8" aria-label={`Remove button ${index + 1}`} onClick={() => setRows(rows.filter((_, at) => at !== index))}>
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-          ))}
-          <Button type="button" variant="outline" className="h-11 md:h-8" disabled={rows.length >= EDIT_LIMITS.followUps} onClick={() => setRows([...rows, blank])}>
-            Add a button
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}
-
 export function ChatFormSection({ state, onChange }: SectionProps) {
   return (
     <>
@@ -300,7 +253,7 @@ export function ChatSection({ state, onChange }: SectionProps) {
       <SwitchRow title="Diagrams" detail="Flowcharts and mind maps in their own panel. On in new chats; each chat can switch it." on={state.diagram} onChange={(diagram) => set({ diagram })} />
       <SwitchRow title="Key concepts" detail="Listed under each reply, with one more model call." on={state.keyConcepts} onChange={(keyConcepts) => set({ keyConcepts })} />
     </div>
-    <FollowUpsField state={state} onChange={onChange} />
+    <FollowUpsField on={state.followUpsOn} rows={state.followUps} onChange={(followUpsOn, followUps) => set({ followUpsOn, followUps })} />
     </>
   );
 }

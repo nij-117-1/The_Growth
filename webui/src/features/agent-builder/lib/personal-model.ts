@@ -1,8 +1,13 @@
 // src/features/agent-builder/lib/personal-model.ts
 /**
  * Personal agents: a user's own instructions and model settings, seen only by
- * them. Their only tools are the canvas ones, when a chat has a canvas. These replaced the old chat personas. Pure.
+ * them. Their tools show things beside the chat (canvas, diagrams, cards) and,
+ * when switched on, read the owner's memory, profile and noticeboard. These replaced the old chat personas. Pure.
  */
+import type { FollowUp } from "../prebuilt/types";
+import { cleanFollowUps } from "./agent-edits";
+import { cleanCardTools, type CardToolName } from "./cards";
+import { MAX_CARD_TOOLS, parseCardDefinition, parseCardDefinitions, type CardDefinition } from "./custom-cards";
 import { cleanStartForm, startFormProblem, type FormField } from "./start-form";
 
 export interface PersonalAgent {
@@ -25,6 +30,22 @@ export interface PersonalAgent {
   autoSpeak: boolean;
   /** New chats start with a canvas. Each chat can switch it. */
   canvas?: boolean;
+  /** New chats start with diagrams on. */
+  diagram?: boolean;
+  /** The agent keeps notes about its owner. */
+  memory?: boolean;
+  /** Reads and updates the owner's shared profile. */
+  profile?: boolean;
+  /** Reads and adds noticeboard items. */
+  dashboard?: boolean;
+  /** Built-in cards switched on, each its own tool. */
+  builtInCards?: CardToolName[];
+  /** The owner's own card shapes. */
+  cards?: CardDefinition[];
+  /** One-tap requests under the latest reply. */
+  followUps?: FollowUp[];
+  /** Lists the key concepts under each reply, with one more model call per reply. */
+  keyConcepts?: boolean;
   /** Can be picked for a chat room. */
   chatRoomEligible?: boolean;
   /** Talk only. Personal agents never have tools, so this only marks intent. */
@@ -64,6 +85,14 @@ export const EMPTY_PERSONAL_DRAFT: PersonalDraft = {
   startForm: [],
   autoSpeak: false,
   canvas: false,
+  diagram: false,
+  memory: false,
+  profile: false,
+  dashboard: false,
+  builtInCards: [],
+  cards: [],
+  followUps: [],
+  keyConcepts: false,
   chatRoomEligible: false,
   persona: false,
 };
@@ -82,6 +111,14 @@ export function draftFromPersonal(persona: PersonalAgent): PersonalDraft {
     startForm: persona.startForm ?? [],
     autoSpeak: persona.autoSpeak,
     canvas: persona.canvas === true,
+    diagram: persona.diagram === true,
+    memory: persona.memory === true,
+    profile: persona.profile === true,
+    dashboard: persona.dashboard === true,
+    builtInCards: persona.builtInCards ?? [],
+    cards: persona.cards ?? [],
+    followUps: persona.followUps ?? [],
+    keyConcepts: persona.keyConcepts === true,
     chatRoomEligible: persona.chatRoomEligible === true || persona.persona === true,
     persona: persona.persona === true,
   };
@@ -127,6 +164,14 @@ export function parseStarterText(text: string): string[] {
   return cleanStarters(text.split("\n"));
 }
 
+/** The entries that are real card definitions, up to the limit. */
+function validCards(value: unknown): CardDefinition[] {
+  if (!Array.isArray(value)) return [];
+  const texts = value.map((card) => JSON.stringify(card) ?? "").filter((text) => typeof parseCardDefinition(text) !== "string");
+  const cards = parseCardDefinitions(texts.slice(0, MAX_CARD_TOOLS));
+  return typeof cards === "string" ? [] : cards;
+}
+
 function cleanDraft(draft: PersonalDraft): PersonalDraft {
   return {
     name: draft.name.trim(),
@@ -141,6 +186,15 @@ function cleanDraft(draft: PersonalDraft): PersonalDraft {
     startForm: cleanStartForm(draft.startForm),
     autoSpeak: draft.autoSpeak === true,
     canvas: draft.canvas === true,
+    // A persona only talks, so it keeps no diagrams or cards.
+    diagram: draft.persona !== true && draft.diagram === true,
+    memory: draft.persona !== true && draft.memory === true,
+    profile: draft.persona !== true && draft.profile === true,
+    dashboard: draft.persona !== true && draft.dashboard === true,
+    builtInCards: draft.persona ? [] : cleanCardTools(draft.builtInCards),
+    cards: draft.persona ? [] : validCards(draft.cards),
+    followUps: cleanFollowUps(draft.followUps),
+    keyConcepts: draft.keyConcepts === true,
     persona: draft.persona === true,
     chatRoomEligible: draft.persona === true || draft.chatRoomEligible === true,
   };
@@ -200,6 +254,14 @@ export function normalizePersonalAgents(value: unknown): PersonalAgent[] {
         startForm: cleanStartForm(raw.startForm),
         autoSpeak: raw.autoSpeak === true,
         canvas: raw.canvas === true,
+        diagram: raw.diagram === true,
+        memory: raw.memory === true,
+        profile: raw.profile === true,
+        dashboard: raw.dashboard === true,
+        builtInCards: cleanCardTools(raw.builtInCards),
+        cards: validCards(raw.cards),
+        followUps: cleanFollowUps(raw.followUps),
+        keyConcepts: raw.keyConcepts === true,
         chatRoomEligible: raw.chatRoomEligible === true || raw.persona === true,
         persona: raw.persona === true,
         createdAt: text(raw.createdAt) || epoch,

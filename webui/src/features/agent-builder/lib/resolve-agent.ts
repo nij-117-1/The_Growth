@@ -46,6 +46,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     diagramEnabled: agent.diagram ?? false,
     cardsEnabled: Boolean(own.edits?.custom?.length),
     cards: own.edits?.custom,
+    keyConcepts: agent.keyConcepts,
     skills: [],
     starters: agent.starters,
     startForm: agent.form,
@@ -56,7 +57,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
   };
 }
 
-/** A user's own agent in the shape the runtime runs: their instructions, and no tools beyond a chat's canvas. */
+/** A user's own agent in the shape the runtime runs: their instructions, and no tools that reach outside the app. */
 export async function personalConfig(agent: PersonalAgent, username: string): Promise<AgentConfig> {
   const profile = await resolveProfile(username, CHAT_PAGE_KEY, "complex");
   const baseUrl = profile?.baseUrl.trim() || DEFAULT_BASE_URL;
@@ -74,8 +75,15 @@ export async function personalConfig(agent: PersonalAgent, username: string): Pr
     apiKey: profile ? revealApiKey(profile).trim() : "",
     mcpServers: [],
     subAgentIds: [],
-    memoryEnabled: false,
+    memoryEnabled: agent.memory ?? false,
+    profileEnabled: agent.profile ?? false,
+    dashboardEnabled: agent.dashboard ?? false,
     canvasEnabled: agent.canvas ?? false,
+    diagramEnabled: agent.diagram ?? false,
+    builtInCards: agent.builtInCards,
+    cardsEnabled: Boolean(agent.cards?.length),
+    cards: agent.cards,
+    keyConcepts: agent.keyConcepts,
     skills: [],
     starters: agent.starters,
     startForm: agent.startForm,

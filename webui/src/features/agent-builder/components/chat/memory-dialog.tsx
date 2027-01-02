@@ -19,14 +19,14 @@ import { confirmDiscard, useUnsavedWarning, type Draft } from "../memory/use-uns
 interface MemoryDialogProps {
   agentId: string;
   agentName: string;
-  /** Personal agents have no memory, profile or dashboard. */
+  /** The user's own agent, whose settings they can open from here. */
   personal?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function MemoryDialog({ agentId, agentName, personal, open, onOpenChange }: MemoryDialogProps) {
-  const { data, setData, error, reload } = useAgentMemory(agentId, open && !personal);
+  const { data, setData, error, reload } = useAgentMemory(agentId, open);
   const [draft, setDraft] = useState<Draft | null>(null);
   useUnsavedWarning(draft);
   const index = data?.files.find((file) => file.path === INDEX_FILE);
@@ -46,12 +46,9 @@ export function MemoryDialog({ agentId, agentName, personal, open, onOpenChange 
         <DialogHeader className="max-md:pr-12">
           <DialogTitle>Memory for {agentName}</DialogTitle>
           <DialogDescription>
-            {personal
-              ? "Personal agents have no memory, profile or dashboard, so nothing about you is kept between chats."
-              : `What ${agentName} may remember and read about you. It is sent to the AI model, and the agent may update it during chats.`}
+            What {agentName} may remember and read about you. It is sent to the AI model, and the agent may update it during chats.
           </DialogDescription>
         </DialogHeader>
-        {!personal && (
           <>
             {error ? (
               <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
@@ -62,6 +59,15 @@ export function MemoryDialog({ agentId, agentName, personal, open, onOpenChange 
               <div role="status" aria-label="Loading memory" className="flex justify-center py-8">
                 <Loader2 className="animate-spin text-muted-foreground" aria-hidden="true" />
               </div>
+            ) : !data.allowed.memory && !data.allowed.profile && !data.allowed.dashboard ? (
+              <p className="text-sm text-muted-foreground">
+                Memory is off for this agent.{" "}
+                {personal && (
+                  <Link href={`/agent-builder/setup/${agentId}`} className="font-medium text-primary underline underline-offset-4">
+                    Turn it on in its settings
+                  </Link>
+                )}
+              </p>
             ) : (
               <>
                 <AbilitySwitches
@@ -104,7 +110,6 @@ export function MemoryDialog({ agentId, agentName, personal, open, onOpenChange 
               View and edit all files this agent can access
             </Link>
           </>
-        )}
       </DialogContent>
     </Dialog>
   );

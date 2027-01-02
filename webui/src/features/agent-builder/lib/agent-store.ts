@@ -26,6 +26,8 @@ export type ApprovalLevel = (typeof APPROVAL_LEVELS)[number];
 export function isApprovalLevel(value: unknown): value is ApprovalLevel {
   return APPROVAL_LEVELS.includes(value as ApprovalLevel);
 }
+import type { FollowUp } from "../prebuilt/types";
+import type { CardToolName } from "./cards";
 
 export interface McpServerConfig {
   name: string;
@@ -74,6 +76,12 @@ export interface AgentConfig {
   /** Custom cards the agent can show beside the chat. Kept while switched off. */
   cardsEnabled?: boolean;
   cards?: CardDefinition[];
+  /** Built-in cards switched on, each its own tool. */
+  builtInCards?: CardToolName[];
+  /** One-tap requests under the latest reply. */
+  followUps?: FollowUp[];
+  /** Lists the key concepts under each reply, with one more model call per reply. */
+  keyConcepts?: boolean;
   /** Can be picked for a chat room. */
   chatRoomEligible?: boolean;
   /** Talk-only agent: it runs with no tools, memory, skills, or sub-agents, in every chat. */
@@ -99,7 +107,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "diagramEnabled" | "cardsEnabled" | "cards" | "chatRoomEligible" | "persona" | "skills" | "starters" | "startForm" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "diagramEnabled" | "cardsEnabled" | "cards" | "builtInCards" | "followUps" | "keyConcepts" | "chatRoomEligible" | "persona" | "skills" | "starters" | "startForm" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {

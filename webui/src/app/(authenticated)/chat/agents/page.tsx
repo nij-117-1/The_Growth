@@ -32,7 +32,7 @@ export default async function AgentChatPage({ searchParams }: { searchParams: Pr
   const [inSkill, { activeId }] = await Promise.all([agentsInSkill(identity.username), getMasterSubjectScope(identity.username)]);
   const others: ChatAgentOption[] = [
     ...personal.options,
-    ...agents.map(({ id, name, model, memoryEnabled, description, starters, startForm, updatedAt, persona }) => ({
+    ...agents.map(({ id, name, model, memoryEnabled, description, starters, startForm, updatedAt, persona, followUps, keyConcepts }) => ({
       updatedAt,
       id,
       name,
@@ -43,6 +43,8 @@ export default async function AgentChatPage({ searchParams }: { searchParams: Pr
       startForm,
       settings: chatFields(undefined, startForm),
       persona: persona === true,
+      followUps: followUps?.length ? followUps : undefined,
+      keyConcepts,
       kind: "agent" as const,
     })),
     ...remoteAgents.map(({ id, name }) => ({ id, name, model: "A2A", memoryEnabled: false, kind: "a2a" as const })),

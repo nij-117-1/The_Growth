@@ -32,15 +32,17 @@ test.describe("/agent-builder/setup/[agentId]", () => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/setup");
     await expect(page.getByRole("heading", { name: "Agents", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: /New agent/ }).click();
+    await page.getByRole("link", { name: /New agent/ }).click();
     const name = `Lantern Practice Helper ${Date.now()}`;
     await page.getByLabel("Name", { exact: true }).fill(name);
-    await page.getByLabel("Instructions", { exact: false }).first().fill("Help with short practice questions about lanterns.");
-    await page.getByRole("button", { name: "Save agent", exact: true }).click();
+    await page.getByRole("navigation", { name: "Agent settings" }).getByRole("button", { name: /^Instructions/ }).click();
+    await page.locator("#agent-instructions").fill("Help with short practice questions about lanterns.");
+    await page.getByRole("button", { name: "Create agent" }).click();
+    await expect(page).toHaveURL(/\/agent-builder\/setup\/my-/);
+    await page.goto("/agent-builder/setup");
     await expect(page.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 20_000 });
-    // A learner's personal card has an Edit button (opens the dialog), but no link to the admin editor.
-    await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: `Edit ${name}`, exact: true })).toBeVisible();
+    // A learner's own card links to their editor for it.
+    await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toHaveAttribute("href", /\/agent-builder\/setup\/my-/);
     await expectHealthy(page, problems);
   });
 });

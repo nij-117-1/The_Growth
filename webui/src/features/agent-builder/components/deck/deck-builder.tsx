@@ -231,7 +231,7 @@ export function DeckBuilder({ isAdmin, models, source, initialIdea = "" }: DeckB
         {source && (
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className="h-11 md:h-8">
-              <Link href={source.kind === "personal" ? `/agent-builder/setup?edit=${source.id}` : `/agent-builder/setup/${source.id}`}>All settings</Link>
+              <Link href={`/agent-builder/setup/${source.id}`}>All settings</Link>
             </Button>
             <Button asChild variant="outline" className="h-11 md:h-8">
               <Link href={`/chat/agents?agent=${source.id}`}>

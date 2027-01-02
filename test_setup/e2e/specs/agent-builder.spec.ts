@@ -74,14 +74,13 @@ test.describe("/agent-builder", () => {
   test("a learner creates an agent with fake details and sees it in My agents", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/setup");
-    await page.getByRole("button", { name: /New agent/ }).click();
-    const dialog = page.getByRole("dialog", { name: "New agent" });
-    await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Name", { exact: true }).fill("Harbour Quiz Buddy");
-    await dialog.getByLabel("Instructions", { exact: false }).first().fill("Ask one short quiz question at a time about harbour facts.");
-    const create = dialog.getByRole("button", { name: "Save agent" });
-    await expect(create).toBeEnabled();
-    await create.click();
+    await page.getByRole("link", { name: /New agent/ }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Harbour Quiz Buddy");
+    await page.getByRole("navigation", { name: "Agent settings" }).getByRole("button", { name: /^Instructions/ }).click();
+    await page.locator("#agent-instructions").fill("Ask one short quiz question at a time about harbour facts.");
+    await page.getByRole("button", { name: "Create agent" }).click();
+    await expect(page).toHaveURL(/\/agent-builder\/setup\/my-/);
+    await page.goto("/agent-builder/setup");
     await expect(page.getByRole("heading", { name: "Harbour Quiz Buddy" }).first()).toBeVisible({ timeout: 20_000 });
     await expectHealthy(page, problems);
 

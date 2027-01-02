@@ -347,7 +347,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents, places }:
             controlsRef={setControlsSlot}
             editHref={
               activeAgent?.personal
-                ? `/agent-builder/setup?edit=${activeAgent.id}`
+                ? `/agent-builder/setup/${activeAgent.id}`
                 : canEditAgents && activeAgent?.kind === "agent" && !activeAgent.prebuilt
                   ? `/agent-builder/setup/${activeAgent.id}`
                   : undefined

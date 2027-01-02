@@ -23,13 +23,11 @@ export function PersonalCard({
   agent,
   isDefault,
   lastChatAt,
-  onEdit,
 }: {
   agent: PersonalAgent;
   isDefault: boolean;
   /** When the user last chatted with this agent, or null. */
   lastChatAt: string | null;
-  onEdit: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   // Phones keep delete in the menu. The first tap arms it, the second deletes.
@@ -64,9 +62,11 @@ export function PersonalCard({
       <div className="flex items-center gap-1 border-t pt-3">
         <ChatButton agentId={agent.id} name={agent.name} variant="outline" className="h-11 flex-1 md:mr-auto md:h-8 md:flex-none" />
         <SkillsButton agentId={agent.id} name={agent.name} />
-        <Button variant="outline" className="h-11 md:h-8" onClick={onEdit} aria-label={`Edit ${agent.name}`}>
-          <Pencil aria-hidden="true" />
-          Edit
+        <Button asChild variant="outline" className="h-11 md:h-8">
+          <Link href={`/agent-builder/setup/${agent.id}`} aria-label={`Edit ${agent.name}`}>
+            <Pencil aria-hidden="true" />
+            Edit
+          </Link>
         </Button>
 
         {/* Desktop: every action in reach. */}

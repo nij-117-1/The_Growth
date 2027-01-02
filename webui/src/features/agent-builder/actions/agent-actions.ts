@@ -7,6 +7,8 @@
  */
 import { revalidatePath } from "next/cache";
 import { cleanStartForm, startFormProblem } from "../lib/start-form";
+import { cleanFollowUps } from "../lib/agent-edits";
+import { cleanCardTools } from "../lib/cards";
 import { ADMIN_ONLY_ERROR, agentAdmin } from "../lib/admin";
 import { resolveModelFields, type ModelFields } from "../lib/model-fields";
 import { parseCardDefinition, parseCardDefinitions } from "../lib/custom-cards";
@@ -64,6 +66,14 @@ function parseMcpServers(raw: string): McpServerConfig[] | string {
   return servers;
 }
 
+function parseJson(value: FormDataEntryValue | null): unknown {
+  try {
+    return JSON.parse(String(value ?? "null"));
+  } catch {
+    return null;
+  }
+}
+
 /** Fields that come from the form itself. The model fields come from the chosen profile. */
 function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | string {
   const name = String(formData.get("name") ?? "").trim();
@@ -114,10 +124,16 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   if (formProblem) return formProblem;
   const startForm = cleanStartForm(rawForm);
 
+  // Left out by screens without these settings, such as the deck builder, so a save there keeps them.
+  const extras: Pick<AgentInput, "builtInCards" | "followUps" | "keyConcepts"> = {};
+  if (formData.has("builtInCards")) extras.builtInCards = persona ? [] : cleanCardTools(parseJson(formData.get("builtInCards")));
+  if (formData.has("followUps")) extras.followUps = cleanFollowUps(parseJson(formData.get("followUps")));
+  if (formData.has("keyConcepts")) extras.keyConcepts = formData.get("keyConcepts") === "on";
+
   if (persona) {
-    return { name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, diagramEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters, startForm };
+    return { ...extras, name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, diagramEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters, startForm };
   }
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, diagramEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters, startForm };
+  return { ...extras, name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, diagramEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters, startForm };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {

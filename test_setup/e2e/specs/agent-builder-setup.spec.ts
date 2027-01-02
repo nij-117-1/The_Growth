@@ -5,12 +5,10 @@ import type { Page } from "@playwright/test";
 
 /** Saves a fake agent (or persona) through the New agent / New persona form. Makes no AI call. */
 async function saveNamedAgent(page: Page, name: string, { persona = false }: { persona?: boolean } = {}): Promise<void> {
-  await page.goto("/agent-builder/setup");
-  await page.getByRole("button", { name: persona ? "New persona" : "New agent" }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByRole("button", { name: "Save agent" }).click();
-  await expect(page.getByText("Agent created.")).toBeVisible();
+  await page.goto(`/agent-builder/setup/new${persona ? "?persona=1" : ""}`);
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+  await page.getByRole("button", { name: "Create agent" }).click();
+  await expect(page.getByText("Agent created")).toBeVisible();
 }
 
 test.describe("/agent-builder/setup", () => {
@@ -30,8 +28,8 @@ test.describe("/agent-builder/setup", () => {
     await page.goto("/agent-builder/setup");
     // Empty list: a submit button under the one-sentence form. With agents: a link in the top bar.
     await expect(page.getByRole("button", { name: "Build with AI" }).or(page.getByRole("link", { name: "Build with AI" })).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "New persona" }).first()).toBeEnabled();
-    const newAgent = page.getByRole("button", { name: "New agent" }).first();
+    await expect(page.getByRole("link", { name: "New persona" }).first()).toBeEnabled();
+    const newAgent = page.getByRole("link", { name: "New agent" }).first();
     await expect(newAgent).toBeEnabled();
     await expect(page.getByRole("link", { name: /For everyone/ })).toHaveCount(0);
     await expectHealthy(page, problems);
@@ -72,14 +70,15 @@ test.describe("/agent-builder/setup", () => {
     const problems = watchPage(page);
     const name = `Maths Helper ${Date.now()}`;
     await page.goto("/agent-builder/setup");
-    await page.getByRole("button", { name: "New agent" }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("link", { name: "New agent" }).first().click();
     await expect(page.getByRole("heading", { name: "New agent" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Write with AI" })).toBeDisabled();
-    await page.getByLabel("Name", { exact: true }).fill(name);
-    await page.getByLabel("Description (optional)").fill("Test agent with invented details");
-    await page.getByRole("button", { name: "Save agent" }).click();
-    await expect(page.getByText("Agent created.")).toBeVisible();
+    // Only administrators choose who an agent is for.
+    await expect(page.getByRole("group", { name: "Who can use it" })).toHaveCount(0);
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+    await page.getByLabel("Short description (optional)").fill("Test agent with invented details");
+    await page.getByRole("button", { name: "Create agent" }).click();
+    await expect(page.getByText("Agent created")).toBeVisible();
+    await page.goto("/agent-builder/setup");
     const card = page.getByRole("listitem").filter({ hasText: name });
     await expect(card).toBeVisible();
     await expect(card.getByText("Only you", { exact: true })).toBeVisible();
@@ -101,7 +100,7 @@ test.describe("/agent-builder/setup", () => {
   test("Cancel closes the New agent form without saving", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/agent-builder/setup");
-    await page.getByRole("button", { name: "New agent" }).first().click();
+    await page.getByRole("link", { name: "New agent" }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

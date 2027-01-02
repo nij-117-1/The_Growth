@@ -58,6 +58,7 @@ import {
   type DashboardStatus,
 } from "../lib/memory-text";
 import { enabledPrebuiltIds } from "../lib/prebuilt-store";
+import { personalState } from "../lib/personal-store";
 import { resolveAgent } from "../lib/resolve-agent";
 import { userAgentDefinitions } from "../lib/definitions";
 import { getMasterSubjectScope, getMasterSubjectsForUser } from "@/features/master-subject/lib/context";
@@ -104,7 +105,7 @@ async function agentConfig(agentId: string, username: string) {
 /** The saved agents and the built-in agents the user has on, with their switches. */
 export async function listMemoryAgents(): Promise<MemoryAgentSummary[]> {
   const username = await currentUser();
-  const [saved, enabled, choices] = await Promise.all([listAgents(), enabledPrebuiltIds(username), readChoices(username)]);
+  const [saved, enabled, choices, personal] = await Promise.all([listAgents(), enabledPrebuiltIds(username), readChoices(username), personalState(username)]);
   const builtIn = (await userAgentDefinitions(username)).filter((agent) => enabled.has(agent.id)).map((agent) => ({
     id: agent.id,
     name: agent.name,
@@ -119,7 +120,17 @@ export async function listMemoryAgents(): Promise<MemoryAgentSummary[]> {
     builtIn: false,
     ...abilitiesFor(agent, choices[agent.id]),
   }));
-  return [...builtIn, ...own];
+  // The user's own agents are listed once something is switched on for them.
+  const mine = personal.agents
+    .filter((agent) => agent.memory || agent.profile || agent.dashboard)
+    .map((agent) => ({
+      id: agent.id,
+      name: agent.name,
+      description: agent.description,
+      builtIn: false,
+      ...abilitiesFor({ owner: username, personal: {}, memoryEnabled: agent.memory ?? false, profileEnabled: agent.profile, dashboardEnabled: agent.dashboard }, choices[agent.id]),
+    }));
+  return [...builtIn, ...mine, ...own];
 }
 
 /** One agent's switches, its own memory files and the shared files it can use. A shared file's path is its stored key. */

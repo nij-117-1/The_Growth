@@ -8,6 +8,22 @@ import { MAX_CARD_TOOLS, parseCardDefinition, type CardDefinition } from "./cust
 
 export const EDIT_LIMITS = { name: 60, description: 200, starter: 300, starters: 4, followUps: 6, followUpLabel: 40 } as const;
 
+/** Follow-up buttons from a form or a request: trimmed, without empty or repeated ones. */
+export function cleanFollowUps(value: unknown): FollowUp[] {
+  if (!Array.isArray(value)) return [];
+  const cut = (item: unknown, max: number) => (typeof item === "string" ? item.trim().slice(0, max) : "");
+  return value
+    .flatMap((item) => {
+      const row = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+      const label = cut(row.label, EDIT_LIMITS.followUpLabel);
+      const message = cut(row.message, EDIT_LIMITS.starter);
+      // A half-filled row uses the one text for both.
+      return label || message ? [{ label: label || message.slice(0, EDIT_LIMITS.followUpLabel), message: message || label }] : [];
+    })
+    .filter((item, index, all) => all.findIndex((other) => other.label === item.label) === index)
+    .slice(0, EDIT_LIMITS.followUps);
+}
+
 export interface AgentEdits {
   name?: string;
   description?: string;
@@ -64,16 +80,7 @@ export function cleanEdits(raw: unknown, original: Editable & { settings?: ChatS
     if (JSON.stringify(form) !== JSON.stringify(cleanAgentForm(agentForm(original)))) edits.form = form;
   }
   if (Array.isArray(input.followUps)) {
-    const followUps = input.followUps
-      .flatMap((item) => {
-        const row = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
-        const label = text(row.label, EDIT_LIMITS.followUpLabel);
-        const message = text(row.message, EDIT_LIMITS.starter);
-        // A half-filled row uses the one text for both.
-        return label || message ? [{ label: label || message.slice(0, EDIT_LIMITS.followUpLabel), message: message || label }] : [];
-      })
-      .filter((item, index, all) => all.findIndex((other) => other.label === item.label) === index)
-      .slice(0, EDIT_LIMITS.followUps);
+    const followUps = cleanFollowUps(input.followUps);
     if (JSON.stringify(followUps) !== JSON.stringify(original.followUps ?? [])) edits.followUps = followUps;
   }
   if (input.followUpsOff === true && (edits.followUps ?? original.followUps ?? []).length) edits.followUpsOff = true;

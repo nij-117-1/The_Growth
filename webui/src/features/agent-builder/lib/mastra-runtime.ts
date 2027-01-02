@@ -219,10 +219,15 @@ function prebuiltInstructions(instructions: string): string {
 
 const NO_MODEL = "Add a model profile in Settings > AI, or ask an admin to configure a shared key.";
 
-/** A personal agent sends its owner's instructions and settings, and nothing else. */
-function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig["personal"]> }): Agent {
+/** A personal agent sends its owner's instructions and settings, plus the memory they switched on. */
+async function buildPersonal(
+  config: AgentConfig & { personal: NonNullable<AgentConfig["personal"]> },
+  choices: Record<string, AbilityChoices>,
+  subjectId: string | null,
+): Promise<Agent> {
   if (!config.model || !config.apiKey) throw new Error(NO_MODEL);
   const { temperature, topP, maxTokens } = config.personal;
+  const memory = await memoryParts(config, config.owner, choices, subjectId);
   return new Agent({
     id: config.id,
     name: config.name,
@@ -231,7 +236,8 @@ function buildPersonal(config: AgentConfig & { personal: NonNullable<AgentConfig
     model: { providerId: "custom", modelId: config.model, url: config.baseUrl, apiKey: config.apiKey },
     defaultOptions: { modelSettings: { temperature, topP, ...(maxTokens > 0 ? { maxOutputTokens: maxTokens } : {}) } },
     memory: new Memory({ options: { lastMessages: HISTORY_WINDOW } }),
-    inputProcessors: [compressionProcessor(getThreadMemory), ...settingsProcessors(chatFields(undefined, config.startForm)), canvasTrimProcessor],
+    tools: memory.tools,
+    inputProcessors: [compressionProcessor(getThreadMemory), ...settingsProcessors(chatFields(undefined, config.startForm)), ...memory.processors, canvasTrimProcessor],
   });
 }
 
@@ -310,7 +316,7 @@ export async function getAgentRuntime(config: AgentConfig, username?: string, su
 
   const state: BuildState = { agents, built: new Map(), clients: [], username: user, choices, subjectId: skill };
   try {
-    if (config.personal) state.built.set(config.id, buildPersonal({ ...config, personal: config.personal }));
+    if (config.personal) state.built.set(config.id, await buildPersonal({ ...config, personal: config.personal }, choices, skill));
     else if (config.owner) state.built.set(config.id, await buildPrebuilt(config, config.owner, choices, skill));
     else await buildAgent(config, state, false);
   } catch (error) {

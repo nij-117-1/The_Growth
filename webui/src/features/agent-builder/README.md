@@ -41,14 +41,16 @@ Each user can pick a model profile and edit the system prompt, when switching th
 
 - Markdown files per user (`lib/memory-store.ts`): a folder per agent (`MEMORY.md` plus `topics/`), a shared `profile.md`, and a shared noticeboard (`dashboard.md` and `notes.md`). The user can edit shared files by hand or with AI (a reviewed diff). Every write goes through `changeFile`, which logs it so it can be undone.
 - Rules (paths, exact-text edits, limits, dashboard format, switches) are pure, in `lib/memory-text.ts` (tested by `memory-text.test.ts`).
-- Built-in agents allow all three; saved agents only what the admin allows. Each user switches them per agent. Personal and remote agents have none.
+- Built-in agents allow all three; saved agents only what the admin allows. Each user switches them per agent. Personal agents start with all three off and their owner switches them on. Remote agents have none.
 - Tools (`lib/memory-tools.ts`) run without approval and get the username when the runtime is built. An agent that uses them has one runtime per user.
 - The old working memory is copied into `MEMORY.md` on first use and left in place. Sub-agents' old memory is not copied.
 - Pages: `/agent-builder/memory`, `/profile`, `/dashboard`.
 
 ## Personal agents
 
-- A user's own instructions and model settings, with no tools (`lib/personal-model.ts`, `lib/personal-store.ts`). Only their owner can see or run them, so any signed-in user may create them.
+- A user's own instructions and model settings (`lib/personal-model.ts`, `lib/personal-store.ts`). Only their owner can see or run them, so any signed-in user may create them. Their tools are canvas, diagrams, cards and, when switched on, memory, profile and noticeboard; never MCP servers, skills or helpers.
+- One editor makes both kinds (`components/editor/agent-editor.tsx`). A new agent has "Who can use it": Only me (the default) or Everyone (administrators). It cannot be changed after saving. `/agent-builder/setup/new` is open to all; `/setup/my-<id>` edits your own.
+- Both kinds can also have built-in cards (each its own tool), follow-up buttons and key concepts. The card and follow-up controls are shared with the ready-made settings (`components/chat-extras-fields.tsx`).
 - Ids start with `my-`. They are never traced, and neither is the built-in Assistant (`untraced`), because administrators can read traces.
 - They replaced chat personas. `lib/personal-import.ts` brings old personas and their chats over once, and never changes the old files.
 
@@ -74,7 +76,7 @@ Each user can pick a model profile and edit the system prompt, when switching th
 - The form also takes a list of definitions, bare JSON Schema files (several at once), or a description that AI turns into definitions (`actions/card-writer-actions.ts`).
 - `withCardGuide` keeps a `## Card guide` section in the instructions that matches the definitions. Edits inside that section are replaced on the next update.
 - Cards are read from the saved tool calls, so they need no store of their own. `components/chat/cards/card-value.tsx` draws them from the shape of the data.
-- Not available to remote agents, sub-agents, personal agents or the draft test panel.
+- Not available to remote agents, sub-agents or the draft test panel.
 
 ## Chat features a prebuilt agent can turn on
 

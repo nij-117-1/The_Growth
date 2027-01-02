@@ -74,6 +74,12 @@ export const CARD_TOOLS = {
 
 export type CardToolName = keyof typeof CARD_TOOLS;
 
+/** The built-in cards named in a saved list, each once. Anything else is dropped. */
+export function cleanCardTools(value: unknown): CardToolName[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value)].filter((name): name is CardToolName => typeof name === "string" && Object.hasOwn(CARD_TOOLS, name));
+}
+
 /** How each card is named to people, and what it is for. */
 export const CARD_INFO: Record<CardToolName, { label: string; shows: string }> = {
   show_table: { label: "Table", shows: "Any rows and columns of data." },

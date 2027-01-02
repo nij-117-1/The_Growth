@@ -67,7 +67,9 @@ test("abilities: built-in, saved and personal agents", () => {
   assert.equal(abilitiesFor(builtIn, { memory: true }).on.memory, true);
   const saved = { memoryEnabled: true };
   assert.deepEqual(abilitiesFor(saved, { dashboard: true }).on, { memory: true, profile: false, dashboard: false });
-  assert.deepEqual(abilitiesFor({ ...builtIn, personal: {} }).allowed, { memory: false, profile: false, dashboard: false });
+  const personal = { ...builtIn, personal: {} };
+  assert.deepEqual(abilitiesFor(personal).allowed, { memory: false, profile: false, dashboard: false });
+  assert.deepEqual(abilitiesFor({ ...personal, memoryEnabled: true }).on, { memory: true, profile: false, dashboard: false });
 });
 
 test("an edited dashboard gets ids and dates, and unreadable lines are refused", () => {

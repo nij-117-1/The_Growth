@@ -40,10 +40,9 @@ export async function makeKeyConcepts(
   messageId: string,
 ): Promise<{ ok: true; concepts: KeyConcept[] } | { ok: false }> {
   const { username } = await validateIdentity();
-  if (!(await findAgentDefinition(agentId, username))?.keyConcepts) return { ok: false };
   const thread = await findOwnedThread(agentId, threadId, username);
   const config = await resolveAgent(agentId, username);
-  if (!thread || !config) return { ok: false };
+  if (!thread || !config?.keyConcepts) return { ok: false };
   // A list of key concepts would hand over the answer the questions are leading to.
   if (readSettings(thread.metadata).mode === QUESTIONS_MODE) return { ok: true, concepts: [] };
 
