@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addSubskillV2, renameSubskillV2, setSubskillArchivedV2 } from "../lib/actions";
+import type { SubskillStats } from "../lib/skill-stats";
+import { PracticeLinks } from "./skill-ui";
 
 export interface SubskillRow {
   id: string;
@@ -13,8 +15,8 @@ export interface SubskillRow {
   archived: boolean;
 }
 
-/** Add, rename, archive and bring back the subskills of one skill. Every change is saved at once. */
-export function SubskillManager({ skillId, subskills }: { skillId: string; subskills: SubskillRow[] }) {
+/** The subskills of one skill: their numbers and practice links, plus add, rename and archive. Saved at once. */
+export function SubskillManager({ skillId, subskills, stats }: { skillId: string; subskills: SubskillRow[]; stats: SubskillStats[] }) {
   const router = useRouter();
   const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
@@ -48,8 +50,21 @@ export function SubskillManager({ skillId, subskills }: { skillId: string; subsk
     run(() => renameSubskillV2(skillId, editing.id, editing.name), () => setEditing(null));
   }
 
+  const byId = new Map(stats.map((item) => [item.id, item]));
+  const summary = (id: string) => {
+    const found = byId.get(id);
+    if (!found) return null;
+    if (found.sessions === 0) return "Not practised yet";
+    return [
+      `${found.xp} XP`,
+      `${found.sessions} done`,
+      found.accuracy === null ? null : `${found.accuracy}% right`,
+      `last ${found.lastDay}`,
+    ].filter(Boolean).join(" · ");
+  };
+
   const row = (item: SubskillRow) => (
-    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
+    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3">
       {editing?.id === item.id ? (
         <form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Label htmlFor={`rename-${item.id}`} className="sr-only">New name</Label>
@@ -66,18 +81,22 @@ export function SubskillManager({ skillId, subskills }: { skillId: string; subsk
         </form>
       ) : (
         <>
-          <span className="min-w-0 break-words font-medium">{item.name}</span>
-          <div className="flex shrink-0 gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="break-words font-medium">{item.name}</p>
+            {!item.archived && <p className="text-sm text-muted-foreground tabular-nums">{summary(item.id)}</p>}
+          </div>
+          {!item.archived && <PracticeLinks skillId={skillId} subskillId={item.id} name={item.name} />}
+          <div className="flex shrink-0 gap-1">
             {!item.archived && (
-              <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={pending} onClick={() => setEditing({ id: item.id, name: item.name })}>
+              <Button type="button" variant="ghost" size="sm" className="min-h-11 lg:min-h-9" disabled={pending} onClick={() => setEditing({ id: item.id, name: item.name })}>
                 Rename
               </Button>
             )}
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
-              className="min-h-11"
+              className="min-h-11 text-muted-foreground lg:min-h-9"
               disabled={pending}
               onClick={() => run(() => setSubskillArchivedV2(skillId, item.id, !item.archived))}
             >

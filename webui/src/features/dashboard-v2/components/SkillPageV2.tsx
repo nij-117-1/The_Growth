@@ -1,108 +1,290 @@
 /**
- * One skill on Dashboard v2: its level and last work, and its subskills. Reads the v3.2 layout.
- * Server component. The skill must belong to the signed-in person, or the page is not found.
+ * One skill on Dashboard v2: a header, the numbers that matter, and three tabs (Overview, Subskills,
+ * Apps), each with its own address. Server component. The skill must belong to the signed-in person.
  */
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { readActivity } from "@/features/activity-log/lib/store";
 import { score } from "@/features/activity-log/lib/xp";
+import type { ActivityEntry } from "@/features/activity-log/types";
+import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { getPages } from "@/features/masteradmin/admin/actions/page-actions";
+import { currentNotesRoot } from "@/features/notes/lib/notes-root";
+import { listTree } from "@/features/notes/lib/store";
+import { listWorkspaceAgents } from "@/features/skill-workspace/lib/agents";
 import { skillEntries } from "@/features/skill-workspace/lib/progress";
-import { skillStatus } from "@/features/skill-workspace/lib/skill-status";
+import { skillStatus, STATE_LABEL } from "@/features/skill-workspace/lib/skill-status";
+import type { SkillNote } from "@/features/skill-workspace/components/NotesBox";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
-import { readSkill } from "@/features/user-data/lib/skill-store";
-import { KIND_HELP, KIND_LABEL } from "../lib/labels";
+import { listSkills, readAppData, readAppInSkill, readSkill } from "@/features/user-data/lib/skill-store";
+import { cn } from "@/lib/utils";
+import { KIND_LABEL } from "../lib/labels";
+import { normalizeBoard } from "../lib/skill-board-rules";
+import { accuracy, dailyCounts, streak, subskillStats, suggestNext } from "../lib/skill-stats";
+import { SkillApps } from "./SkillApps";
+import { SkillGoal } from "./SkillGoal";
+import { SkillHeaderActions } from "./SkillHeaderActions";
+import { SkillNotes, SkillTasks } from "./SkillBoxes";
 import { SubskillManager } from "./SubskillManager";
+import { CARD, LINK, PracticeLinks } from "./skill-ui";
 
-const CARD = "rounded-2xl border border-border bg-card p-4 sm:p-5";
-const LINK =
-  "inline-flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
+export const SKILL_TABS = ["overview", "subskills", "apps"] as const;
+export type SkillTab = (typeof SKILL_TABS)[number];
+const TAB_LABEL: Record<SkillTab, string> = { overview: "Overview", subskills: "Subskills", apps: "Apps" };
 
-export async function SkillPageV2({ skillId }: { skillId: string }) {
+const RECENT = 6;
+
+/** Logs from before entries carried a subskill: MCQ results are matched to it by the set they came from. */
+async function withSubskills(username: string, skillId: string, entries: ActivityEntry[]): Promise<ActivityEntry[]> {
+  const files = await readAppInSkill<{ id: string }[]>(username, skillId, "mcq-sets").catch(() => []);
+  const bySet = new Map<string, string>(
+    files.flatMap(({ subskillId, data }) => (subskillId ? data.map((set) => [`mcq:${set.id}`, subskillId] as const) : [])),
+  );
+  return entries.map((entry) => (entry.subskillId || !bySet.has(entry.key) ? entry : { ...entry, subskillId: bySet.get(entry.key) }));
+}
+
+async function notesIn(folder: string | undefined): Promise<SkillNote[]> {
+  if (!folder) return [];
+  return (await listTree(await currentNotesRoot()))
+    .filter((entry) => entry.kind === "note" && entry.path.startsWith(`${folder}/`))
+    .map((entry) => ({ path: entry.path, title: entry.path.slice(folder.length + 1).replace(/\.md$/i, "") }));
+}
+
+const logError = (what: string) => (error: unknown) => {
+  console.error(`[dashboard-v2] Could not read ${what}:`, error);
+  return null;
+};
+
+export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: SkillTab }) {
   const { username } = await validateIdentity();
   // An id that is not a safe name, or not one of this person's skills, is simply not found.
   const skill = await readSkill(username, skillId).catch(() => null);
   if (!skill) notFound();
 
-  const log = await readActivity(username).catch((error) => {
-    console.error("[dashboard-v2] Could not read the activity log:", error);
-    return null;
-  });
+  const [log, skills, stored] = await Promise.all([
+    readActivity(username).catch(logError("the activity log")),
+    listSkills(username).catch(logError("the skills")),
+    readAppData<unknown>(username, { area: "skill", skillId: skill.id }, "board", {}).catch(logError("the skill page")),
+  ]);
+  const board = stored === null ? null : normalizeBoard(stored);
   // Null legacyId: older entries belong to the first skill of the old layout, not to this one.
-  const mine = log ? skillEntries(log, skill.id, null) : null;
+  const mine = log ? await withSubskills(username, skill.id, skillEntries(log, skill.id, null)) : null;
+  const today = dateKey(new Date());
   const points = mine ? score(mine) : null;
-  const status = mine ? skillStatus(mine, dateKey(new Date())) : null;
-  const subskills = skill.subskills.map(({ id, name, archived }) => ({ id, name, archived }));
+  const status = mine ? skillStatus(mine, today) : null;
+  const right = mine ? accuracy(mine) : null;
+  const active = skill.subskills.filter((item) => !item.archived && !item.mergedInto);
+  const stats = mine ? subskillStats(active, mine) : null;
+  const href = `/dashboardv2/skills/${skill.id}`;
+
+  const tiles: [string, string][] = [
+    ["This week", status ? `${status.week} done` : "—"],
+    ["Streak", mine ? `${streak(mine, today)} days` : "—"],
+    ["Right answers", right === null ? "None scored" : `${right}%`],
+    ["Last work", status?.lastDay ?? "None yet"],
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
-      <Link href="/dashboardv2" className={`${LINK} gap-1`}>
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Dashboard
-      </Link>
+    <div className="mx-auto w-full max-w-6xl space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Link href="/dashboardv2" className={`${LINK} gap-1 text-sm`}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Dashboard
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="break-words text-3xl font-bold">{skill.name}</h1>
+            <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              {KIND_LABEL[skill.kind]}
+            </span>
+            {(skill.archived || status) && (
+              <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                {skill.archived ? "Archived" : STATE_LABEL[status!.state]}
+              </span>
+            )}
+          </div>
+        </div>
+        <SkillHeaderActions
+          skill={{ id: skill.id, name: skill.name, kind: skill.kind, archived: skill.archived }}
+          others={(skills ?? []).filter((item) => !item.archived || item.id === skill.id).map(({ id, name }) => ({ id, name }))}
+          tab={tab}
+        />
+      </div>
 
-      <header className="space-y-1">
-        <h1 className="break-words text-2xl font-bold">{skill.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {KIND_LABEL[skill.kind]}. {KIND_HELP[skill.kind]}
-        </p>
-      </header>
+      <section aria-label="Progress" className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className={`${CARD} space-y-2`}>
+          {points === null ? (
+            <p role="alert" className="text-sm text-destructive">The level could not be loaded. Nothing was changed.</p>
+          ) : (
+            <>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-2xl font-bold tabular-nums">Level {points.level}</p>
+                <p className="text-sm text-muted-foreground tabular-nums">{points.total} XP</p>
+              </div>
+              <Progress value={(points.into / points.needed) * 100} aria-label={`Progress to level ${points.level + 1}`} />
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {points.needed - points.into} XP to level {points.level + 1}
+              </p>
+            </>
+          )}
+        </div>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {tiles.map(([label, value]) => (
+            <div key={label} className={`${CARD} flex min-w-0 flex-col justify-center`}>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="break-words text-lg font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <section aria-labelledby="skill-level" className={`${CARD} space-y-3`}>
-        <h2 id="skill-level" className="text-sm text-muted-foreground">Level</h2>
-        {points === null ? (
-          <p role="alert" className="text-sm text-destructive">The level could not be loaded. Nothing was changed.</p>
+      <nav aria-label="Skill sections" className="flex gap-1 border-b border-border">
+        {SKILL_TABS.map((item) => (
+          <Link
+            key={item}
+            href={item === "overview" ? href : `${href}?tab=${item}`}
+            aria-current={item === tab ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              item === tab ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {TAB_LABEL[item]}
+            {item === "subskills" && <span className="ml-1.5 text-muted-foreground tabular-nums">{active.length}</span>}
+            {item === "apps" && board && <span className="ml-1.5 text-muted-foreground tabular-nums">{board.items.length}</span>}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "overview" && (
+        <Overview
+          skill={{ id: skill.id, name: skill.name }}
+          board={board}
+          entries={mine}
+          stats={stats}
+          today={today}
+          names={new Map(skill.subskills.map((item) => [item.id, item.name]))}
+          notes={await notesIn(board?.notesFolder).catch(logError("the notes"))}
+        />
+      )}
+      {tab === "subskills" && (
+        <section aria-label="Subskills">
+          <SubskillManager
+            skillId={skill.id}
+            subskills={skill.subskills.filter((item) => !item.mergedInto).map(({ id, name, archived }) => ({ id, name, archived }))}
+            stats={stats ?? []}
+          />
+        </section>
+      )}
+      {tab === "apps" &&
+        (board === null ? (
+          <p role="alert" className="text-sm text-destructive">The apps for this skill could not be loaded. Nothing was changed.</p>
         ) : (
-          <>
-            <p className="text-3xl font-bold tabular-nums">Level {points.level}</p>
-            <Progress value={(points.into / points.needed) * 100} aria-label={`Progress to level ${points.level + 1}`} />
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {points.into} of {points.needed} XP to level {points.level + 1} · {status?.week ?? 0} this week ·{" "}
-              {status?.lastDay ? `last work ${status.lastDay}` : "no work yet"}
+          <AppsTab username={username} skill={{ id: skill.id, name: skill.name, kind: skill.kind }} items={board.items} />
+        ))}
+    </div>
+  );
+}
+
+async function AppsTab({ username, skill, items }: { username: string; skill: { id: string; name: string; kind: "knowledge" | "physical" | "creative" | "mixed" }; items: string[] }) {
+  const [pages, agents] = await Promise.all([getPages(), listWorkspaceAgents(username).catch(logError("the agents"))]);
+  return <SkillApps skill={skill} items={items} agents={agents} pages={pages.map(({ title, href, description }) => ({ title, href, description }))} />;
+}
+
+function Overview({
+  skill,
+  board,
+  entries,
+  stats,
+  today,
+  names,
+  notes,
+}: {
+  skill: { id: string; name: string };
+  board: ReturnType<typeof normalizeBoard> | null;
+  entries: ActivityEntry[] | null;
+  stats: ReturnType<typeof subskillStats> | null;
+  today: string;
+  names: Map<string, string>;
+  notes: SkillNote[] | null;
+}) {
+  const next = stats ? suggestNext(stats) : null;
+  const days = entries ? dailyCounts(entries, today) : [];
+  const most = Math.max(1, ...days.map((day) => day.count));
+  const recent = [...(entries ?? [])].sort((a, b) => (b.at ?? b.day).localeCompare(a.at ?? a.day)).slice(0, RECENT);
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-4">
+        <section aria-labelledby="skill-next" className={`${CARD} flex flex-wrap items-center justify-between gap-3 border-primary/30`}>
+          <div className="min-w-0">
+            <h2 id="skill-next" className="text-sm text-muted-foreground">Practise next</h2>
+            <p className="break-words text-xl font-semibold">{next ? next.subskill.name : skill.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {next ? next.reason : "Add subskills to get a suggestion for what to practise."}
             </p>
-          </>
+            {!next && (
+              <Link href={`/dashboardv2/skills/${skill.id}?tab=subskills`} className={`${LINK} text-sm`}>Add subskills</Link>
+            )}
+          </div>
+          <PracticeLinks skillId={skill.id} subskillId={next?.subskill.id} name={next ? next.subskill.name : skill.name} primary />
+        </section>
+
+        {board === null ? (
+          <p role="alert" className="text-sm text-destructive">Your goal could not be loaded. Nothing was changed.</p>
+        ) : (
+          <SkillGoal skillId={skill.id} goal={board.goal} progress={board.progress} />
         )}
-      </section>
 
-      <section aria-labelledby="skill-subskills" className={`${CARD} space-y-4`}>
-        <div>
-          <h2 id="skill-subskills" className="text-lg font-semibold">Subskills</h2>
-          <p className="text-sm text-muted-foreground">
-            The parts of this skill. Each one keeps its own stage later. Archived subskills keep their work.
-          </p>
-        </div>
-        <SubskillManager skillId={skill.id} subskills={subskills} />
-      </section>
+        {entries !== null && (
+          <section aria-labelledby="skill-activity" className={`${CARD} space-y-3`}>
+            <h2 id="skill-activity" className="text-sm font-semibold">Last 14 days</h2>
+            <ul className="flex h-20 items-end gap-1" aria-label="Work done on each of the last 14 days">
+              {days.map(({ day, count }) => (
+                <li key={day} className="flex h-full flex-1 items-end" title={`${day}: ${count}`}>
+                  <span className="sr-only">{`${day}: ${count} done`}</span>
+                  <span
+                    aria-hidden="true"
+                    className={cn("w-full rounded-sm", count ? "bg-primary" : "bg-muted")}
+                    style={{ height: count ? `${(count / most) * 100}%` : "4px" }}
+                  />
+                </li>
+              ))}
+            </ul>
+            <h3 className="border-t border-border pt-3 text-sm font-semibold">Recent work</h3>
+            {recent.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No work yet. Finish a practice set and it shows here.</p>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {recent.map((entry) => (
+                  <li key={entry.key} className="flex items-center justify-between gap-3 py-2">
+                    <span className="min-w-0 truncate">
+                      <span className="font-medium">{entry.label}</span>
+                      {entry.subskillId && <span className="text-muted-foreground"> · {names.get(entry.subskillId)}</span>}
+                    </span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                      {entry.total ? `${entry.correct ?? 0}/${entry.total} · ` : ""}
+                      {entry.day}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
 
-      <section aria-labelledby="skill-practice" className={`${CARD} space-y-3`}>
-        <div>
-          <h2 id="skill-practice" className="text-lg font-semibold">Practise with MCQs</h2>
-          <p className="text-sm text-muted-foreground">
-            Each link opens a new session for that skill or subskill. Its topic starts as the subskill. Other apps move to this layout one at a time.
-          </p>
-        </div>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <li>
-            <Link href={`/test-yourself/mcq?skill=${skill.id}&new=1`} className="flex min-h-11 items-center rounded-lg border border-border p-3 font-medium text-primary hover:border-primary/40">
-              Whole skill
-            </Link>
-          </li>
-          {subskills
-            .filter((item) => !item.archived)
-            .map((item) => (
-              <li key={item.id}>
-                <Link
-                  href={`/test-yourself/mcq?skill=${skill.id}&sub=${item.id}&new=1`}
-                  className="flex min-h-11 items-center rounded-lg border border-border p-3 font-medium text-primary hover:border-primary/40"
-                >
-                  {item.name}
-                </Link>
-              </li>
-            ))}
-        </ul>
-      </section>
+      <div className="min-w-0 space-y-4">
+        <SkillTasks skillId={skill.id} skillName={skill.name} />
+        <SkillNotes skillId={skill.id} skillName={skill.name} notes={notes} />
+        <Suspense fallback={<MotivationQuoteSkeleton />}>
+          <MotivationQuote />
+        </Suspense>
+      </div>
     </div>
   );
 }

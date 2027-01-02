@@ -91,6 +91,7 @@ async function recordResult(username: string, record: McqSetRecord, where: Where
       difficulty: DIFFICULTY_POINTS[record.difficulty] ?? 2,
       help: outcome.help,
       masterSubjectId: where.skillId,
+      ...(where.subskillId ? { subskillId: where.subskillId } : {}),
     },
   ]);
   if (!saved) console.error("[mcq] The result of a set could not be written to the log.");

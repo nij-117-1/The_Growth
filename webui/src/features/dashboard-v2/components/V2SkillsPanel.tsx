@@ -20,9 +20,10 @@ const STATE_CLASS: Record<string, string> = {
 };
 
 export function V2SkillsPanel({ skills, log, today }: { skills: SkillIndex[]; log: ActivityEntry[] | null; today: string }) {
+  const archived = skills.filter((skill) => skill.archived);
   // Work is tagged with the skill's id, so no older-entry fallback applies here (legacyId null).
   const rows = skillRows(
-    skills.map((skill) => ({ id: skill.id, name: skill.name, kind: skill.kind, profile: { goal: null } })),
+    skills.filter((skill) => !skill.archived).map((skill) => ({ id: skill.id, name: skill.name, kind: skill.kind, profile: { goal: null } })),
     log,
     null,
     today,
@@ -88,6 +89,16 @@ export function V2SkillsPanel({ skills, log, today }: { skills: SkillIndex[]; lo
             </div>
           </details>
         </>
+      )}
+      {archived.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+          Archived:
+          {archived.map((skill) => (
+            <Link key={skill.id} href={`/dashboardv2/skills/${skill.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground lg:min-h-9">
+              {skill.name}
+            </Link>
+          ))}
+        </p>
       )}
     </section>
   );

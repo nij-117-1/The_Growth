@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/features/practice/components/Disclosure";
 import { Card, CardContent } from "@/components/ui/card";
 import { VoiceTextarea } from "@/features/voice";
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Sparkles } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { evaluateTheoreticalAnswerAction } from "@/features/practice/grader/actions/evaluate";
@@ -35,8 +35,8 @@ interface TheoreticalQuestionCardProps {
   /** What is already saved for this question, if anything. */
   saved?: Partial<TheoreticalSaved>;
   onSave: (patch: Partial<TheoreticalSaved>) => void;
-  /** Shown after a grade in the one-by-one view: moves to the next question. Omitted on the last one. */
-  onNext?: () => void;
+  /** Back and Next in the one-by-one view. Omitted in the list view. */
+  navigation?: { isFirst: boolean; isLast: boolean; onPrevious: () => void; onNext: () => void };
 }
 
 export function TheoreticalQuestionCard({
@@ -47,7 +47,7 @@ export function TheoreticalQuestionCard({
   expectedLevel,
   saved,
   onSave,
-  onNext,
+  navigation,
 }: TheoreticalQuestionCardProps) {
   const answer = saved?.answer ?? "";
   const [file, setFile] = useState<File | null>(null);
@@ -166,7 +166,7 @@ export function TheoreticalQuestionCard({
                 setAnswerError(null);
                 gradeTool.execute({ answer, file });
               }}
-              className="h-11 gap-2 scroll-mb-40 max-sm:w-full lg:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="h-11 gap-2 scroll-mb-40 max-sm:w-full lg:h-9 aria-disabled:pointer-events-none aria-disabled:opacity-50"
             >
               {gradeTool.isPending ? (
                 <>
@@ -178,7 +178,7 @@ export function TheoreticalQuestionCard({
               )}
             </Button>
             {gradeTool.isPending && (
-              <Button type="button" variant="outline" size="sm" className="min-h-11 max-sm:w-full lg:min-h-8" onClick={stopGrading}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 max-sm:w-full lg:min-h-9" onClick={stopGrading}>
                 Stop waiting
               </Button>
             )}
@@ -187,7 +187,7 @@ export function TheoreticalQuestionCard({
               type="button"
               size="sm"
               variant="outline"
-              className="h-11 gap-2 scroll-mb-40 max-sm:w-full lg:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="h-11 gap-2 scroll-mb-40 max-sm:w-full lg:h-9 aria-disabled:pointer-events-none aria-disabled:opacity-50"
               aria-disabled={aiTool.isPending || undefined}
               onClick={askAI}
             >
@@ -199,7 +199,7 @@ export function TheoreticalQuestionCard({
               {aiTool.isPending ? "Writing model answer…" : "Show a model answer"}
             </Button>
             {aiTool.isPending && (
-              <Button type="button" variant="outline" size="sm" className="min-h-11 max-sm:w-full lg:min-h-8" onClick={stopAI}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 max-sm:w-full lg:min-h-9" onClick={stopAI}>
                 Stop waiting
               </Button>
             )}
@@ -226,12 +226,6 @@ export function TheoreticalQuestionCard({
             </p>
           )}
           {grade && <GraderFeedback result={grade} />}
-          {grade && onNext && (
-            <Button type="button" variant="outline" size="sm" className="h-11 gap-2 max-sm:w-full lg:h-8" onClick={onNext}>
-              Next question
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Button>
-          )}
         </div>
 
         <div className="space-y-2 empty:hidden">
@@ -245,6 +239,19 @@ export function TheoreticalQuestionCard({
           )}
           {expertAnswer && <AnswerResult result={expertAnswer} />}
         </div>
+
+        {navigation && (
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+            <Button type="button" variant="outline" className="h-11 gap-2 lg:h-9" disabled={navigation.isFirst} onClick={navigation.onPrevious}>
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+              Back
+            </Button>
+            <Button type="button" className="h-11 gap-2 lg:h-9" disabled={navigation.isLast} onClick={navigation.onNext}>
+              Next
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

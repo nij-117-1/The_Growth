@@ -28,6 +28,9 @@ export function toEntry(value: unknown): ActivityEntry | null {
   if (typeof raw.masterSubjectId === "string" && raw.masterSubjectId && raw.masterSubjectId.length <= 100) {
     entry.masterSubjectId = raw.masterSubjectId;
   }
+  if (typeof raw.subskillId === "string" && raw.subskillId && raw.subskillId.length <= 100) {
+    entry.subskillId = raw.subskillId;
+  }
   for (const field of ["minutes", "correct", "total", "help"] as const) {
     const number = amount(raw[field]);
     if (number !== undefined) entry[field] = number;

@@ -138,6 +138,11 @@ export function McqQuiz({ questions: raw, contextSetting, mode, saved, onNewSet,
 
   const sureWrongCount = progress.sureWrong.length;
   const total = questions.length;
+  // Footer: Reset (practice, before the set is sent), the keys hint, and New set (once the set is done).
+  const showReset = !test && !finished && answeredCount > 0 && !allAnswered;
+  const showKeys = view === "step" && !summary && total > 1;
+  const showNewSet = !test || finished;
+  const footerHasContent = showReset || showKeys || showNewSet;
   const pill = finished && outcome
     ? `${outcome.right} right of ${outcome.total}`
     : test
@@ -152,27 +157,24 @@ export function McqQuiz({ questions: raw, contextSetting, mode, saved, onNewSet,
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {!summary && <ViewModeToggle mode={view} onChange={setView} />}
-          {!test && !finished && answeredCount > 0 && !allAnswered && (
-            <Button type="button" variant="ghost" size="sm" onClick={handleReset} className="h-11 gap-2 lg:h-7">
-              <RefreshCcw className="h-4 w-4" aria-hidden />
-              Reset answers
-            </Button>
-          )}
           {test && !finished && (
-            <Button type="button" size="sm" onClick={finish} className="h-11 gap-2 lg:h-7">
+            <Button type="button" size="sm" onClick={finish} className="h-11 gap-2 lg:h-9">
               Submit test
             </Button>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {remainingMs !== null && !finished && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm font-semibold tabular-nums" aria-live="off">
-              <Clock className="h-4 w-4" aria-hidden />
-              {formatLeft(remainingMs)} left
-            </span>
-          )}
-          <span aria-live="polite" className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-            {pill}
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+            <span aria-live="polite">{pill}</span>
+            {remainingMs !== null && !finished && (
+              <>
+                <span aria-hidden className="text-primary/40">·</span>
+                <span className="inline-flex items-center gap-1 tabular-nums text-foreground" aria-live="off">
+                  <Clock className="h-4 w-4" aria-hidden />
+                  {formatLeft(remainingMs)} left
+                </span>
+              </>
+            )}
           </span>
           {actions}
         </div>
@@ -180,10 +182,53 @@ export function McqQuiz({ questions: raw, contextSetting, mode, saved, onNewSet,
       {view === "step" && !summary && (
         <QuestionSelector index={current} total={total} statuses={statuses} onJump={goTo} />
       )}
-      {view === "step" && !summary && total > 1 && (
-        <p className="-mt-2 hidden text-xs text-muted-foreground lg:block">
-          Keys: A to D answer the current question, ← → move between questions.
-        </p>
+
+      {finished && outcome && !test && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <Trophy className="h-5 w-5 text-primary" aria-hidden />
+              Set saved. You got {outcome.right} of {outcome.total} right.
+            </p>
+            <p className="text-sm text-muted-foreground">The result is saved. To try these again, make a new set.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {!finished && !test && allAnswered && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Trophy className="h-5 w-5 text-primary" aria-hidden />
+                You answered {score} of {total} correctly on the first try.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" onClick={finish} className="h-11 lg:h-9">
+                  Finish and save
+                </Button>
+                {wrongOnes.length > 0 && (
+                  <Button type="button" variant="outline" size="sm" onClick={handleRetryMissed} className="h-11 gap-2 lg:h-9">
+                    <RefreshCcw className="h-4 w-4" aria-hidden />
+                    Try again on the {wrongOnes.length} you missed
+                  </Button>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">Each try again counts as help, which lowers the XP for this set.</p>
+            {sureWrongCount > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                <p className="text-sm">
+                  You were <strong>sure and wrong</strong> on {sureWrongCount} question{sureWrongCount === 1 ? "" : "s"}.
+                  Those are the ones to re-read first.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={handleReviewSureWrong} className="h-11 gap-2 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal lg:h-9">
+                  Re-read question {progress.sureWrong[0] + 1}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {!summary && questions.map((question, index) => {
@@ -215,68 +260,33 @@ export function McqQuiz({ questions: raw, contextSetting, mode, saved, onNewSet,
 
       {summary && <McqTestSummary questions={questions} selectedFor={selectedFor} outcome={outcome} />}
 
-      {finished && outcome && !test && (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <Trophy className="h-5 w-5 text-primary" aria-hidden />
-              Set saved. You got {outcome.right} of {outcome.total} right.
-            </p>
-            <p className="text-sm text-muted-foreground">The result is saved. To try these again, make a new set.</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {!finished && !test && allAnswered && (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <Trophy className="h-5 w-5 text-primary" aria-hidden />
-                You answered {score} of {total} correctly on the first try.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" onClick={finish} className="h-11 lg:h-7">
-                  Finish and save
-                </Button>
-                {wrongOnes.length > 0 && (
-                  <Button type="button" variant="outline" size="sm" onClick={handleRetryMissed} className="h-11 gap-2 lg:h-7">
-                    <RefreshCcw className="h-4 w-4" aria-hidden />
-                    Try again on the {wrongOnes.length} you missed
-                  </Button>
-                )}
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">Each try again counts as help, which lowers the XP for this set.</p>
-            {sureWrongCount > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                <p className="text-sm">
-                  You were <strong>sure and wrong</strong> on {sureWrongCount} question{sureWrongCount === 1 ? "" : "s"}.
-                  Those are the ones to re-read first.
-                </p>
-                <Button type="button" variant="outline" size="sm" onClick={handleReviewSureWrong} className="h-11 gap-2 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal lg:h-7">
-                  Re-read question {progress.sureWrong[0] + 1}
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
       {/* A test can be left to time, but not thrown away: a new set would be a second try. */}
-      {(!test || finished) && (
+      {footerHasContent && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-          <p className="text-xs text-muted-foreground">Done with these questions?</p>
-          <Button
-            type="button"
-            variant={confirmingNewSet ? "destructive" : "ghost"}
-            size="sm"
-            onClick={handleNewSet}
-            className="h-11 gap-2 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal lg:h-7"
-          >
-            <PlusCircle className="h-4 w-4" aria-hidden />
-            {confirmingNewSet ? `Tap again to discard this set of ${total} question${total === 1 ? "" : "s"}` : "New set"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {showReset && (
+              <Button type="button" variant="ghost" size="sm" onClick={handleReset} className="h-11 gap-2 lg:h-9">
+                <RefreshCcw className="h-4 w-4" aria-hidden />
+                Reset answers
+              </Button>
+            )}
+            {showKeys && <p className="hidden text-xs text-muted-foreground lg:block">Keys: A to D answer, ← → move between questions.</p>}
+          </div>
+          {showNewSet && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-xs text-muted-foreground">Done with these questions?</p>
+              <Button
+                type="button"
+                variant={confirmingNewSet ? "destructive" : "ghost"}
+                size="sm"
+                onClick={handleNewSet}
+                className="h-11 gap-2 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal lg:h-9"
+              >
+                <PlusCircle className="h-4 w-4" aria-hidden />
+                {confirmingNewSet ? `Tap again to discard this set of ${total} question${total === 1 ? "" : "s"}` : "New set"}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

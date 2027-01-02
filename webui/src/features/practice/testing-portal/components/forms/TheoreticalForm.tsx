@@ -20,6 +20,8 @@ import { InputField, SliderField, TextareaField } from "@/features/learning/expl
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
+import { useSessions } from "@/features/sessions/components/tool-sessions";
+import { placeLabel, placeSubskillName, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
 import { generateTheoreticalAction } from "../../actions/generateTheoretical";
 import {
   TheoreticalFormSchema,
@@ -29,6 +31,7 @@ import {
 } from "../../types";
 import { theoreticalDifficultyLevelOptions, theoreticalQuestionTypeOptions } from "../../lib/options";
 import { splitPastQuestions } from "../../lib/pastQuestions";
+import type { Where } from "../../lib/mcq-store";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { TheoreticalResult } from "../results/TheoreticalResult";
 import { PastQuestionsField } from "./PastQuestionsField";
@@ -72,15 +75,26 @@ const DEFAULTS: TheoreticalFormValues = {
   past_questions: "",
 };
 
-// Adopted design (design-lab, 2026-12-30). Differs on purpose: one-tap example topics, a sample question in the empty result instead of text only, a progress strip with "Go to question N" and a "Next question" button after each grade, and a plain slider value.
-export function TheoreticalForm() {
+// Adopted design (design-lab, 2026-12-30), brought into the v3.2 layout (title bar, session place, footer-free result, one-tap example topics, sample question when empty). Kept: one question at a time, inline grading, and the sample question.
+/** Starts the form for the session's place. A subskill session uses the subskill as its topic. */
+export function TheoreticalForm({ places = [] }: { places?: PlaceOption[] } = {}) {
+  // The session says which skill and subskill this is for. A new session starts with the subskill as its topic.
+  const session = useSessions();
+  const place: SessionPlace | null = session?.active.place ?? null;
+  const placeName = placeLabel(place, places);
+  // In a subskill session the topic is always that subskill, never the skill above it, even if an older draft
+  // kept another topic. The skill name never goes to the model as the topic.
+  const lockedTopic = place?.subskillId ? placeSubskillName(place, places) : "";
+  const topicFor = (values: TheoreticalFormValues): TheoreticalFormValues => (lockedTopic ? { ...values, topic: lockedTopic } : values);
+  const where: Where = { skillId: place?.skillId ?? null, subskillId: place?.subskillId ?? null };
+
   const persisted = usePersistedForm<TheoreticalFormValues, TheoreticalResponse>({
     schema: TheoreticalFormSchema,
     storageKey: STORAGE_KEY,
-    defaults: DEFAULTS,
+    defaults: { ...DEFAULTS, topic: placeSubskillName(place, places) },
   });
   const tool = useToolRequest<TheoreticalFormValues, TheoreticalResponse>({
-    run: async (values) => unwrapAction(await generateTheoreticalAction(values)),
+    run: async (values) => unwrapAction(await generateTheoreticalAction(topicFor(values), where)),
     onSuccess: persisted.setResult,
   });
 
@@ -89,7 +103,7 @@ export function TheoreticalForm() {
     run: async (values) => {
       const previous = pendingAppend.current;
       pendingAppend.current = null;
-      const next = unwrapAction(await generateTheoreticalAction(values));
+      const next = unwrapAction(await generateTheoreticalAction(topicFor(values), where));
       return previous && previous.length > 0
         ? { ...next, questions: [...previous, ...next.questions] }
         : next;
@@ -101,7 +115,6 @@ export function TheoreticalForm() {
     control: persisted.form.control,
     name: ["question_type", "difficulty_level", "context_setting"],
   });
-
 
   const busy = tool.isPending || appendTool.isPending;
   const errors = persisted.form.formState.errors;
@@ -133,6 +146,7 @@ export function TheoreticalForm() {
         tool.cancel();
         appendTool.cancel();
       }}
+      titleBar
       headerAction={
         <DraftStatus
           status={persisted.status}
@@ -143,36 +157,47 @@ export function TheoreticalForm() {
         />
       }
       form={
-        <form onSubmit={persisted.form.handleSubmit(tool.execute)} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            // The session's subskill is written into the topic before the check, so the form sends what is shown.
+            if (lockedTopic) persisted.form.setValue("topic", lockedTopic, { shouldDirty: true });
+            void persisted.form.handleSubmit(tool.execute)(event);
+          }}
+          className="space-y-4"
+        >
           <InputField
             label="Topic"
             htmlFor="theo_topic"
             placeholder="e.g. Microservices"
             disabled={busy}
+            readOnly={Boolean(lockedTopic)}
+            hint={lockedTopic ? `This session is for ${placeName}, so ${lockedTopic} is the topic. Use another session for a different topic.` : undefined}
             {...persisted.form.register("topic")}
             error={errors.topic?.message}
           />
-          {/* One tap fills a real topic, so a first run needs no typing. */}
-          <div role="group" aria-label="Example topics" className="-mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">Try:</span>
-            {EXAMPLE_TOPICS.map((example) => (
-              <Button
-                key={example}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-11 rounded-full px-3 lg:h-7 aria-disabled:pointer-events-none aria-disabled:opacity-50"
-                // aria-disabled, not disabled: a disabled button drops keyboard focus while a run is in progress.
-                aria-disabled={busy || undefined}
-                onClick={() => {
-                  if (busy) return;
-                  persisted.form.setValue("topic", example, { shouldDirty: true, shouldValidate: true });
-                }}
-              >
-                {example}
-              </Button>
-            ))}
-          </div>
+          {/* One tap fills a real topic, so a first run needs no typing. Hidden in a subskill session, where the topic is locked. */}
+          {!lockedTopic && (
+            <div role="group" aria-label="Example topics" className="-mt-2 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">Try:</span>
+              {EXAMPLE_TOPICS.map((example) => (
+                <Button
+                  key={example}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 rounded-full px-3 lg:h-9 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  // aria-disabled, not disabled: a disabled button drops keyboard focus while a run is in progress.
+                  aria-disabled={busy || undefined}
+                  onClick={() => {
+                    if (busy) return;
+                    persisted.form.setValue("topic", example, { shouldDirty: true, shouldValidate: true });
+                  }}
+                >
+                  {example}
+                </Button>
+              ))}
+            </div>
+          )}
           <SliderField
             label="Number of Questions"
             name="num_questions"

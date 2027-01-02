@@ -4,6 +4,10 @@
  * view modes. Each card holds the user's answer, its grade and any expert
  * answer, saved against the question text. "Generate more" adds questions
  * without touching the ones already answered.
+ *
+ * Layout follows the v3.2 standard (MCQ is the reference): one toolbar row with
+ * the count, progress pill, view toggle, and actions; the question selector is
+ * collapsed at the top; Back and Next sit in the question card.
  */
 "use client";
 
@@ -16,7 +20,7 @@ import { usePersistedRecord } from "../../hooks/usePersistedRecord";
 import { TheoreticalQuestionCard } from "./TheoreticalQuestionCard";
 import { ResultActions } from "@/features/learning/explainer/components/ResultActions";
 import { ViewModeToggle, type ViewMode } from "../quiz/ViewModeToggle";
-import { StepNavigator, type StepStatus } from "../quiz/StepNavigator";
+import { QuestionSelector, type StepStatus } from "../quiz/QuestionSelector";
 import { AiNotice } from "../AiNotice";
 import { describeTheoreticalProgress, summarizeTheoreticalProgress } from "../../lib/theoretical-progress";
 
@@ -59,7 +63,8 @@ export function TheoreticalResult({
     if (ready) retain(result.questions.map((question) => question.question_text));
   }, [ready, result.questions, retain]);
 
-  const current = Math.min(activeIndex, Math.max(0, result.questions.length - 1));
+  const total = result.questions.length;
+  const current = Math.min(activeIndex, Math.max(0, total - 1));
 
   const statuses: StepStatus[] = result.questions.map((question) => {
     const item = values[question.question_text];
@@ -69,24 +74,21 @@ export function TheoreticalResult({
   });
 
   const progress = summarizeTheoreticalProgress(result.questions, values);
-  const nextIndex = progress.nextIndex;
-  // Step view jumps to the question; list view scrolls to its card.
-  const goTo = (index: number) => {
-    if (mode === "step") {
-      setActiveIndex(index);
-      return;
-    }
-    document.getElementById(`theo-q-${index}`)?.scrollIntoView({ block: "start" });
-  };
+  const pill = describeTheoreticalProgress(progress);
 
   return (
     <div className="flex flex-col gap-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:[&>*]:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:contents">
-        <div className="flex items-center gap-2 max-sm:col-start-1 max-sm:row-start-1">
+        <div className="flex flex-wrap items-center gap-2 max-sm:col-start-1 max-sm:row-start-1">
           <FileQuestion className="h-5 w-5 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold">
-            {result.questions.length} question{result.questions.length === 1 ? "" : "s"}
+            {total} question{total === 1 ? "" : "s"}
           </h2>
+          {pill && (
+            <span aria-live="polite" className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+              {pill}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:contents">
           <div className="max-sm:justify-self-start">
@@ -96,7 +98,7 @@ export function TheoreticalResult({
             type="button"
             size="sm"
             variant="outline"
-            className="h-11 lg:h-7 gap-2 max-sm:order-last max-sm:col-span-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            className="h-11 gap-2 max-sm:order-last max-sm:col-span-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 lg:h-9"
             // aria-disabled, not disabled: a disabled button drops keyboard focus while it runs.
             aria-disabled={isGeneratingMore || undefined}
             onClick={() => {
@@ -110,6 +112,19 @@ export function TheoreticalResult({
             )}
             {isGeneratingMore ? "Generating more…" : "Generate more"}
           </Button>
+          <div className="max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end">
+            <ResultActions
+              filename="theoretical-questions"
+              getText={() =>
+                result.questions
+                  .map(
+                    (q, i) =>
+                      `${i + 1}. ${q.question_text}\n\n   **Focus:** ${q.focus_area}\n   **Criteria:** ${q.evaluation_criteria}`
+                  )
+                  .join("\n\n")
+              }
+            />
+          </div>
         </div>
       </div>
 
@@ -118,55 +133,10 @@ export function TheoreticalResult({
           Couldn&apos;t add more questions. {generateMoreError} Your current questions are unchanged.
         </p>
       )}
-      <div className="max-sm:!col-start-2 max-sm:!col-end-3 max-sm:row-start-1">
-        <ResultActions
-          filename="theoretical-questions"
-          getText={() =>
-            result.questions
-              .map(
-                (q, i) =>
-                  `${i + 1}. ${q.question_text}\n\n   **Focus:** ${q.focus_area}\n   **Criteria:** ${q.evaluation_criteria}`
-              )
-              .join("\n\n")
-          }
-        />
-      </div>
       <AiNotice />
 
-      <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-medium" aria-live="polite">
-            {describeTheoreticalProgress(progress)}
-          </p>
-          {nextIndex !== null && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-11 gap-2 max-sm:w-full lg:h-7"
-              onClick={() => goTo(nextIndex)}
-            >
-              Go to question {nextIndex + 1}
-            </Button>
-          )}
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <div
-            className="h-full rounded-full bg-success transition-[width] motion-reduce:transition-none"
-            style={{ width: `${progress.total > 0 ? (progress.graded / progress.total) * 100 : 0}%` }}
-          />
-        </div>
-      </div>
-
-      {mode === "step" && (
-        <StepNavigator
-          index={current}
-          total={result.questions.length}
-          statuses={statuses}
-          onJump={setActiveIndex}
-          onPrevious={() => setActiveIndex(Math.max(0, current - 1))}
-          onNext={() => setActiveIndex(Math.min(result.questions.length - 1, current + 1))}
-        />
+      {mode === "step" && total > 0 && (
+        <QuestionSelector index={current} total={total} statuses={statuses} onJump={setActiveIndex} />
       )}
 
       {result.questions.map((question: TheoreticalItem, index) => (
@@ -179,7 +149,17 @@ export function TheoreticalResult({
             expectedLevel={difficultyLevel}
             saved={values[question.question_text]}
             onSave={(patch) => update(question.question_text, patch)}
-            onNext={mode === "step" && index < result.questions.length - 1 ? () => setActiveIndex(index + 1) : undefined}
+            // Back and Next sit in the card, and only in the one-by-one view.
+            navigation={
+              mode === "step"
+                ? {
+                    isFirst: index === 0,
+                    isLast: index === total - 1,
+                    onPrevious: () => setActiveIndex(Math.max(0, current - 1)),
+                    onNext: () => setActiveIndex(Math.min(total - 1, current + 1)),
+                  }
+                : undefined
+            }
           />
         </div>
       ))}

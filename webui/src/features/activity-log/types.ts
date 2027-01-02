@@ -46,6 +46,8 @@ export interface ActivityEntry {
   label: string;
   /** The skill (master subject) that was active when this happened. Missing on older entries. */
   masterSubjectId?: string | null;
+  /** v3.2: the subskill of that skill, when the work was for one. */
+  subskillId?: string;
   minutes?: number;
   correct?: number;
   total?: number;

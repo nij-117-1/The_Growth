@@ -96,6 +96,7 @@ Pick one for each screen.
 What exists in the code:
 
 - Run and Workspace: `ExplainerPageShell`. Its `layout="workspace"` already fills the window and swaps the form for the result. Debate and Diagram use it. Use this as the base.
+- Run with a title bar and two columns (form left, work right): `ExplainerPageShell` with the `titleBar` option. The MCQ and Theoretical pages use it. See section 13.
 - Stage: `FeaturePage`. It does not limit its height yet.
 - Collection and Document: no shared component yet.
 
@@ -158,6 +159,59 @@ What exists in the code:
 - [ ] Reviewed with the `screen-fix` skill.
 
 Many pages are marked `Adopted design`. Keep their working area. Changing one to fit this layout needs the owner's yes.
+
+## 13. Reference page: MCQ
+
+The MCQ page (`features/practice/testing-portal`) is the first page built to this standard. Other pages copy its patterns. It is **not yet checked in a browser** at 1366 by 768 or 1920 by 1080, so treat the measurements below as the target, not as proven.
+
+**Page frame**
+
+- Slim title bar under the navbar: title, info button (shows the purpose line), mode choice (Practice | Test), Reset, Clear, and the session selector. One row.
+- Two columns: form on the left (about 380px), work on the right. Each column scrolls on its own if it is long. The page does not.
+- Do not repeat the title or description inside the form or the work area.
+
+**Work area**
+
+- Result toolbar on one row: view toggle, Submit (Test only), timer and count, Generate more, Copy, Download, AI notice. Wrap onto a second row only on narrow windows.
+- Score and timer sit in one pill: `3 of 5 · 04:12 left`. The timer is hidden once the test is over.
+- Question selector sits at the top of the questions and is collapsed by default. Opening it lists every question with its status.
+- Back and Next sit inside the question card, not in a separate row.
+- Result cards (Finish and save, Try the missed ones again, sure-and-wrong banner) sit **above** the question list, so the outcome is seen first.
+- After a Test is submitted or times out, the summary replaces the questions. It lists every question, including unanswered ones, with: your answer, the right answer, status, and the reason.
+
+**Footer (action bar)**
+
+- Left: Reset answers (only when something is answered and the set is not done), and the keys hint (desktop only).
+- Right: "Done with these questions?" and New set. The first press asks again; the second press discards. In Test mode this is hidden until the test is finished.
+- The footer row is hidden when it has nothing to show.
+
+**Session panel**
+
+- Filter: All, General, one whole skill (with its subtopics), or one subtopic.
+- Each row shows its skill and subtopic, so the place is clear without opening it.
+
+**Buttons and targets**
+
+- Phone: 44px tall (`h-11`) on every button. Desktop: 36px (`lg:h-9`).
+- Actions on the same row use `gap-3`. Ghost buttons for secondary actions, one primary button per row.
+
+**Rules that carry over**
+
+- Practice reveals the right answer after each answer, and keeps the first answer for scoring.
+- Test shows nothing until submit. No hints in Test.
+- Help carries its cost in the label.
+- Settings are remembered per place (skill, subtopic or General).
+- The skill name is never sent to the model as the topic. A subtopic name is the default topic.
+
+**For other pages, start from this list**
+
+- [ ] Uses the title bar, with the info button for the description.
+- [ ] Two columns on desktop, with one scrolling panel per column at most.
+- [ ] Result above the list of work, not below it.
+- [ ] One footer row: secondary action on the left, main action on the right.
+- [ ] Status and timer combined in one pill.
+- [ ] Buttons 44px on phone, 36px on desktop.
+- [ ] Session or place filter works the same way as in the MCQ session panel.
 
 ## Later: mobile
 

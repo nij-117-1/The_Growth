@@ -12,7 +12,9 @@ import {
 } from "../types";
 import { safeParse } from "@/lib/validate";
 import { safeAction, type ActionResult } from "@/lib/action-result";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { recentPastQuestions } from "../lib/pastQuestions";
+import { topicForSet, type Where } from "../lib/mcq-store";
 import {
   THEORETICAL_INSTRUCTIONS,
   generateStructured,
@@ -20,12 +22,20 @@ import {
   theoreticalOutput,
 } from "../lib/generation";
 
+/**
+ * `where` is the skill or subskill the session belongs to. When given, the server picks the topic
+ * (see topicForSet): a subskill session uses the subskill's name, and a skill name is refused.
+ */
 export async function generateTheoreticalAction(
   input: TheoreticalFormValues,
+  where?: Where | null,
 ): Promise<ActionResult<TheoreticalResponse>> {
   return safeAction(async () => {
     const form = safeParse(TheoreticalFormSchema, input, "Invalid theoretical request");
     const past = recentPastQuestions(form.past_questions);
+    const topic = where
+      ? await validateIdentity().then(({ username }) => topicForSet(username, where, form.topic))
+      : form.topic;
 
     const data = await generateStructured({
       tier: "light",
@@ -33,7 +43,7 @@ export async function generateTheoreticalAction(
       sections: [
         // Shown to the model only, never to the user.
         { label: "Entry ID (reference only, do not repeat in output)", value: globalThis.crypto.randomUUID() },
-        { label: "Topic", value: form.topic },
+        { label: "Topic", value: topic },
         { label: "Number of questions", value: String(form.num_questions) },
         { label: "Question type", value: form.question_type },
         { label: "Difficulty level", value: form.difficulty_level },

@@ -18,7 +18,18 @@ export interface SkillNote {
 
 const noteHref = (path: string) => `/personal/notes?${new URLSearchParams({ note: path })}`;
 
-export function NotesBox({ subjectId, skillName, notes }: { subjectId: string; skillName: string; notes: SkillNote[] | null }) {
+export function NotesBox({
+  subjectId,
+  skillName,
+  notes,
+  create = createSkillNote,
+}: {
+  subjectId: string;
+  skillName: string;
+  notes: SkillNote[] | null;
+  /** Where the note is made. Dashboard v2 keeps its skills elsewhere, so it passes its own. */
+  create?: typeof createSkillNote;
+}) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [pending, startTransition] = useTransition();
@@ -26,7 +37,7 @@ export function NotesBox({ subjectId, skillName, notes }: { subjectId: string; s
   function add() {
     if (!title.trim()) return;
     startTransition(async () => {
-      const result = await createSkillNote(subjectId, title);
+      const result = await create(subjectId, title);
       if (!result.ok) {
         toast.error(result.error);
         return;
