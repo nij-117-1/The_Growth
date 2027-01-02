@@ -248,8 +248,12 @@ function PromiseRow({
         <p className={item.completed ? "break-words text-sm text-muted-foreground line-through" : "break-words text-sm font-medium"}>
           {item.text}
         </p>
+        {item.description ? (
+          <p className="line-clamp-3 whitespace-pre-line break-words text-xs text-muted-foreground">{item.description}</p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant={item.kind === "promise" ? "secondary" : "outline"}>{KIND_LABELS[item.kind]}</Badge>
+          {item.tag ? <Badge variant="outline">{item.tag}</Badge> : null}
           {item.completed && completedLabel(item) && <span>Done {completedLabel(item)}</span>}
           {item.dueDate && (
             <span className={overdue ? "font-medium text-destructive" : undefined}>

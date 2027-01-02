@@ -73,7 +73,7 @@ export function TodayPromises({ today }: { today: string }) {
       onComplete={(id) => void complete(id)}
       heading="Goals and promises due"
       footer={
-        <Link href="/tasks/promise-land" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 md:min-h-8">
+        <Link href="/tasks/promises" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 md:min-h-8">
           Open Promise Land
         </Link>
       }

@@ -57,5 +57,5 @@ test("a partial review count says so", () => {
 });
 
 test("with nothing due, an optional step is offered", () => {
-  assert.equal(buildToday({ ...clear, goals: { open: 0, overdue: 0 } }).next?.href, "/tasks/promise-land");
+  assert.equal(buildToday({ ...clear, goals: { open: 0, overdue: 0 } }).next?.href, "/tasks/promises");
 });

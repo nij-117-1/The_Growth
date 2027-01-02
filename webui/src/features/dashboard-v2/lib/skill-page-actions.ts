@@ -12,7 +12,8 @@ import { folderName } from "@/features/skill-workspace/lib/board";
 import { isItemKey } from "@/features/skill-workspace/lib/items";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
 import { readSkill, updateAppData, updateSkill } from "@/features/user-data/lib/skill-store";
-import { clampPercent, normalizeBoard, NOTE_MAX, withGoal, withItems, type SkillBoardData } from "./skill-board-rules";
+import { clampPercent, GOAL_MAX, normalizeBoard, NOTE_MAX, withGoal, withItems, type SkillBoardData } from "./skill-board-rules";
+import { syncSkillGoal, syncSkillName } from "./skill-goal-promise";
 import { ensureSkillProject } from "./skill-project";
 import { cleanSubskillName } from "./subskill-edit";
 
@@ -46,6 +47,8 @@ export async function saveSkillDetails(skillId: string, name: string, kind: Mast
     await updateSkill(username, skillId, (skill) => ({ ...skill, name: clean, kind }));
     // Keeps the project's name in step with the skill. The Tasks tab also fixes it on first use.
     await ensureSkillProject(username, skillId, clean).catch((error) => console.error("[dashboard-v2] Could not rename the skill's project:", error));
+    // The goal's label in Promise Land follows the new name.
+    await syncSkillName(username, { id: skillId, name: clean }).catch((error) => console.error("[dashboard-v2] Could not rename the skill's goal tag:", error));
     refresh(skillId);
     return { ok: true };
   } catch (error) {
@@ -66,8 +69,21 @@ export async function setSkillArchived(skillId: string, archived: boolean): Prom
   }
 }
 
+/** Saves the goal on the skill page and keeps its goal in Promise Land in step. */
 export async function saveSkillGoal(skillId: string, goal: string): Promise<Result> {
-  return changeBoard(skillId, (board) => withGoal(board, String(goal)));
+  const { username } = await validateIdentity();
+  const saved = await changeBoard(skillId, (board) => withGoal(board, String(goal)));
+  if (!saved.ok) return saved;
+  try {
+    const skill = await readSkill(username, skillId);
+    if (!skill) return { ok: true };
+    await syncSkillGoal(username, { id: skillId, name: skill.name }, String(goal).slice(0, GOAL_MAX));
+    return { ok: true };
+  } catch (error) {
+    // The goal is saved. Saving again retries the Promise Land part, and changes nothing else.
+    console.error("[dashboard-v2] Could not add the goal to Promise Land:", error);
+    return { ok: false, error: "The goal is saved, but Promise Land could not be updated. Save again to retry." };
+  }
 }
 
 export async function saveSkillProgress(skillId: string, percent: number, note: string): Promise<Result> {

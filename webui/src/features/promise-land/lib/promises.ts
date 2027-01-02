@@ -16,11 +16,22 @@ export const PROMISE_NAMESPACE = "promise-land";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TEXT_LENGTH = 300;
+export const MAX_DESCRIPTION_LENGTH = 1000;
+
+const MAX_TAG_LENGTH = 60;
+
+/** The label for a skill's goal, so it can be told apart from the other goals in Tasks. */
+export function skillTag(skillName: string): string {
+  return `Skill: ${skillName.trim()}`.slice(0, MAX_TAG_LENGTH);
+}
 
 export function createPromise(input: {
   text: string;
+  description?: string;
   kind: PromiseKind;
   dueDate: string | null;
+  skillId?: string | null;
+  tag?: string | null;
   now?: Date;
 }): PromiseItem {
   const now = input.now ?? new Date();
@@ -28,13 +39,53 @@ export function createPromise(input: {
   return {
     id: newId(now.getTime()),
     text: input.text.trim().slice(0, MAX_TEXT_LENGTH),
+    description: (input.description ?? "").trim().slice(0, MAX_DESCRIPTION_LENGTH),
     kind: input.kind,
     dueDate: input.dueDate,
     completed: false,
     completedAt: null,
     createdAt: stamp,
     updatedAt: stamp,
+    ...(input.skillId ? { skillId: input.skillId, tag: input.tag ?? null } : {}),
   };
+}
+
+/**
+ * Keeps one goal in Tasks for each skill goal. A new goal or a changed goal text makes it open
+ * again. An empty goal removes the skill's goal from the list. Other items are not touched.
+ */
+export function withSkillGoal(
+  items: PromiseItem[],
+  skill: { id: string; name: string },
+  goal: string,
+  now: Date = new Date(),
+): PromiseItem[] {
+  const text = goal.trim().slice(0, MAX_TEXT_LENGTH);
+  const linked = items.find((item) => item.skillId === skill.id);
+  if (!text) return items.filter((item) => item.skillId !== skill.id);
+  if (!linked) {
+    return [createPromise({ text, kind: "goal", dueDate: null, skillId: skill.id, tag: skillTag(skill.name), now }), ...items];
+  }
+  const changed = linked.text !== text;
+  return items.map((item) =>
+    item.skillId === skill.id
+      ? {
+          ...item,
+          text,
+          kind: "goal",
+          tag: skillTag(skill.name),
+          completed: changed ? false : item.completed,
+          completedAt: changed ? null : item.completedAt,
+          updatedAt: now.toISOString(),
+        }
+      : item,
+  );
+}
+
+/** Renames the tag on a skill's goal when the skill is renamed. */
+export function withSkillName(items: PromiseItem[], skill: { id: string; name: string }, now: Date = new Date()): PromiseItem[] {
+  const tag = skillTag(skill.name);
+  return items.map((item) => (item.skillId === skill.id && item.tag !== tag ? { ...item, tag, updatedAt: now.toISOString() } : item));
 }
 
 /** Repairs or drops stored entries that are not usable. */
@@ -49,12 +100,16 @@ export function normalizePromises(value: unknown): PromiseItem[] {
       {
         id: raw.id,
         text: raw.text.trim().slice(0, MAX_TEXT_LENGTH),
+        description: typeof raw.description === "string" ? raw.description.trim().slice(0, MAX_DESCRIPTION_LENGTH) : "",
         kind: raw.kind === "promise" ? "promise" : "goal",
         dueDate: typeof raw.dueDate === "string" && DATE_PATTERN.test(raw.dueDate) ? raw.dueDate : null,
         completed: raw.completed === true,
         completedAt: typeof raw.completedAt === "string" ? raw.completedAt : null,
         createdAt,
         updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : createdAt,
+        ...(typeof raw.skillId === "string" && raw.skillId
+          ? { skillId: raw.skillId, tag: typeof raw.tag === "string" ? raw.tag.slice(0, MAX_TAG_LENGTH) : null }
+          : {}),
       },
     ];
   });
@@ -75,6 +130,7 @@ export function sortPromises(items: PromiseItem[]): PromiseItem[] {
 
 export interface PromiseEdit {
   text: string;
+  description?: string;
   kind: PromiseKind;
   dueDate: string | null;
 }
@@ -84,6 +140,7 @@ export function applyPromiseEdit(item: PromiseItem, edit: PromiseEdit, now: Date
   return {
     ...item,
     text: edit.text.trim().slice(0, MAX_TEXT_LENGTH),
+    description: (edit.description ?? "").trim().slice(0, MAX_DESCRIPTION_LENGTH),
     kind: edit.kind,
     dueDate: edit.dueDate,
     updatedAt: now.toISOString(),

@@ -11,7 +11,7 @@ import { VoiceInput } from "@/features/voice";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { HabitInput } from "../hooks/useHabitStore";
-import { COLOR_CLASSES, describeFrequency, formatTime, MAX_TARGET, NAME_MAX, NOTE_MAX, UNIT_MAX } from "../lib/habits";
+import { cleanLink, COLOR_CLASSES, describeFrequency, formatTime, LINK_MAX, MAX_TARGET, NAME_MAX, NOTE_MAX, UNIT_MAX } from "../lib/habits";
 import { resolveSectionId, sectionForTime } from "../lib/sections";
 import { HABIT_COLORS, type Habit, type HabitColor, type HabitFrequency, type Section } from "../types";
 
@@ -68,6 +68,8 @@ export function HabitForm({ initial, draft, sections, onSave, onCancel, autoFocu
   const [cue, setCue] = useState(initial?.cue ?? "");
   const [tiny, setTiny] = useState(initial?.tiny ?? "");
   const [why, setWhy] = useState(initial?.why ?? "");
+  const [link, setLink] = useState(initial?.link ?? "");
+  const linkError = link.trim() && cleanLink(link) === null ? "Use a page path that starts with / (for example /tasks/promises) or a web address that starts with https://." : null;
 
   const weekdayError = frequency === "weekdays" && weekdays.length === 0 ? "Pick at least one day." : null;
   const targetError = counted && (!Number.isFinite(target) || target < 1) ? "Target must be at least 1." : null;
@@ -94,6 +96,10 @@ export function HabitForm({ initial, draft, sections, onSave, onCancel, autoFocu
       document.getElementById(`${id}-target`)?.focus();
       return;
     }
+    if (linkError) {
+      document.getElementById(`${id}-link`)?.focus();
+      return;
+    }
     onSave({
       name: name.trim().slice(0, NAME_MAX),
       frequency,
@@ -107,6 +113,7 @@ export function HabitForm({ initial, draft, sections, onSave, onCancel, autoFocu
       cue: cue.trim(),
       tiny: tiny.trim(),
       why: why.trim(),
+      link: cleanLink(link) ?? "",
     });
   }
 
@@ -284,7 +291,7 @@ export function HabitForm({ initial, draft, sections, onSave, onCancel, autoFocu
             ) : null}
           </fieldset>
 
-          <details open={Boolean(initial?.cue || initial?.tiny || initial?.why)}>
+          <details open={Boolean(initial?.cue || initial?.tiny || initial?.why || initial?.link)}>
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Make it easier to keep (optional)</summary>
             <div className="space-y-3 pt-1">
               {(
@@ -299,6 +306,29 @@ export function HabitForm({ initial, draft, sections, onSave, onCancel, autoFocu
                   <Input id={`${id}-${key}`} value={value} maxLength={NOTE_MAX} placeholder={placeholder} onChange={(event) => set(event.target.value)} className="h-11 md:h-9" />
                 </div>
               ))}
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-link`}>Link to open (optional)</Label>
+                <Input
+                  id={`${id}-link`}
+                  value={link}
+                  maxLength={LINK_MAX}
+                  inputMode="url"
+                  placeholder="e.g. /tasks/promises or https://example.com"
+                  aria-invalid={linkError ? true : undefined}
+                  aria-describedby={`${id}-link-hint`}
+                  onChange={(event) => setLink(event.target.value)}
+                  className="h-11 md:h-9"
+                />
+                {linkError ? (
+                  <p id={`${id}-link-hint`} role="alert" className="text-sm text-destructive">
+                    {linkError}
+                  </p>
+                ) : (
+                  <p id={`${id}-link-hint`} className="text-xs text-muted-foreground">
+                    A page in this app, or a website. It opens in the same tab.
+                  </p>
+                )}
+              </div>
               <p className="text-sm text-muted-foreground">
                 Want a reminder? <Link href="/tasks/reminders" className="underline">Add one in Reminders</Link> (save this task first).
               </p>

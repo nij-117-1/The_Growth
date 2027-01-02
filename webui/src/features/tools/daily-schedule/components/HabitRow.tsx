@@ -1,13 +1,14 @@
 /** One habit on one day: a single tap marks it done, and counted habits can also be stepped or typed. */
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Circle, CircleCheck, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { HabitStore } from "../hooks/useHabitStore";
-import { amountOn, COLOR_CLASSES, describeFrequency, formatTime, isDone, isScheduled, missedTwice } from "../lib/habits";
+import { amountOn, COLOR_CLASSES, describeFrequency, formatTime, isDone, isScheduled, linkLabel, missedTwice } from "../lib/habits";
 import { currentStreak, longestStreak, weekCount } from "../lib/metrics";
 import type { Habit } from "../types";
 import { HabitForm } from "./HabitForm";
@@ -82,6 +83,15 @@ export function HabitRow({ store, habit, day, isToday, timing }: HabitRowProps) 
           {habit.tiny && !done ? <p>Short on time? “{habit.tiny}” counts.</p> : null}
           {habit.why ? <p>Why: {habit.why}</p> : null}
         </div>
+      ) : null}
+
+      {/* Outside the toggle button above, because a link cannot sit inside a button. */}
+      {habit.link ? (
+        <p className="px-3 pb-2 text-sm">
+          <Link href={habit.link} className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring md:min-h-8">
+            Open {linkLabel(habit.link)}
+          </Link>
+        </p>
       ) : null}
 
       {isToday && !done && missedTwice(data, habit, day) ? (

@@ -102,7 +102,7 @@ export function GrowthOverview({ data, steps, week }: { data: GrowthData; steps:
       label: "Open goals",
       value: goals ? String(goals.open.length) : null,
       note: goals ? `${goals.doneCount} completed` : "",
-      href: "/tasks/promise-land",
+      href: "/tasks/promises",
     },
   ];
 

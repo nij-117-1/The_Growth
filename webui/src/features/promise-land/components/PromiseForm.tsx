@@ -8,6 +8,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { VoiceInput } from "@/features/voice";
 import type { PromiseKind } from "../types";
@@ -15,11 +16,12 @@ import { KindPicker } from "./KindPicker";
 
 export interface PromiseDraft {
   text: string;
+  description: string;
   kind: PromiseKind;
   dueDate: string;
 }
 
-const EMPTY_DRAFT: PromiseDraft = { text: "", kind: "goal", dueDate: "" };
+const EMPTY_DRAFT: PromiseDraft = { text: "", description: "", kind: "goal", dueDate: "" };
 
 /** Show the character counter only when the text gets close to the 300 limit. */
 const COUNTER_FROM = 240;
@@ -44,6 +46,7 @@ export function PromiseForm({ onAdd, showExamples }: PromiseFormProps) {
   const textRef = useRef<HTMLInputElement>(null);
   const textId = useId();
   const dateId = useId();
+  const descriptionId = useId();
   const errorId = useId();
   const showOptions = started || draft.text !== "";
 
@@ -103,6 +106,18 @@ export function PromiseForm({ onAdd, showExamples }: PromiseFormProps) {
         </div>
 
         {showOptions ? (
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor={descriptionId}>Description (optional)</Label>
+              <Textarea
+                id={descriptionId}
+                value={draft.description}
+                maxLength={1000}
+                placeholder="Add details, why it matters, or the first step"
+                onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
+                className="min-h-20"
+              />
+            </div>
           <div className="flex flex-wrap items-start gap-4">
             <KindPicker value={draft.kind} onChange={(kind) => setDraft((current) => ({ ...current, kind }))} />
             <div className="space-y-1.5">
@@ -115,6 +130,7 @@ export function PromiseForm({ onAdd, showExamples }: PromiseFormProps) {
                 className="w-44"
               />
             </div>
+          </div>
           </div>
         ) : null}
 

@@ -21,6 +21,7 @@ const NOW = new Date("2026-12-29T10:00:00.000Z");
 const item = (over: Partial<PromiseItem> = {}): PromiseItem => ({
   id: "a",
   text: "Walk the dog",
+  description: "",
   kind: "goal",
   dueDate: null,
   completed: false,
@@ -258,4 +259,20 @@ test("daysBefore: calendar arithmetic across month, year and leap-day boundaries
   for (const [day, days, expected] of cases) {
     assert.equal(daysBefore(day, days), expected, `${day} minus ${days}`);
   }
+});
+
+test("description: trimmed and capped on create and edit, empty when missing", () => {
+  const long = "d".repeat(1200);
+  const created = createPromise({ text: "Call Sam", description: `  ${long}  `, kind: "promise", dueDate: null, now: NOW });
+  assert.equal(created.description.length, 1000);
+  assert.equal(createPromise({ text: "Call Sam", kind: "promise", dueDate: null, now: NOW }).description, "");
+  const edited = applyPromiseEdit(item(), { text: "Walk the dog", description: " Before work ", kind: "goal", dueDate: null }, NOW);
+  assert.equal(edited.description, "Before work");
+});
+
+test("description: stored items from before the field existed read as empty", () => {
+  const [old] = normalizePromises([{ id: "x", text: "Old one", kind: "goal", dueDate: null, completed: false, createdAt: "2026-12-01T09:00:00.000Z" }]);
+  assert.equal(old.description, "");
+  const [bad] = normalizePromises([{ id: "y", text: "Odd", description: 42 }]);
+  assert.equal(bad.description, "");
 });

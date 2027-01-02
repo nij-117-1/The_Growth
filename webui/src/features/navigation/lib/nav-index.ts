@@ -46,6 +46,7 @@ const GROWTH_GROUPS: NavGroup[] = [
 ];
 
 export const TASKS_TOOL_ITEMS = [
+  { label: "Assistant", href: "/tasks/assistant", icon: Bot },
   { label: "Promises", href: "/tasks/promises", icon: Target },
   { label: "Reminders", href: "/tasks/reminders", icon: Bell },
   { label: "Counter & Countdown", href: "/tasks/counters", icon: Timer },

@@ -101,6 +101,14 @@ export function useTasks() {
     void flush();
   }, [flush]);
 
+  /** Loads the stored copy again, for changes made on the server (such as by the assistant). Skipped while local changes are waiting. */
+  const refresh = useCallback(() => {
+    if (queue.current.length > 0 || sending.current) return;
+    loadTaskDocument().then((result) => {
+      if (result.ok && queue.current.length === 0 && !sending.current) show(result.data);
+    });
+  }, [show]);
+
   useEffect(() => {
     const onOnline = () => void flush();
     window.addEventListener("online", onOnline);
@@ -240,6 +248,7 @@ export function useTasks() {
       error: saveError,
     },
     retrySave,
+    refresh,
     getTask,
     addTask,
     updateTask,

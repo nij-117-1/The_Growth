@@ -28,6 +28,8 @@ export interface Habit {
   tiny?: string;
   /** Why it matters to the person. */
   why?: string;
+  /** A page in this app ("/tasks/promises") or a web address, opened in the same tab. */
+  link?: string;
   /** Archived habits keep their history but leave Today and new metrics. */
   archivedAt: string | null;
   /** The section (Morning, Afternoon, or one the user made) this task is listed under. null is "Anytime". Optional on input; the store always fills it. */

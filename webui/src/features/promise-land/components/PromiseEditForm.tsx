@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { PromiseItem } from "../types";
 import { KindPicker } from "./KindPicker";
 import type { PromiseDraft } from "./PromiseForm";
@@ -24,6 +25,7 @@ interface PromiseEditFormProps {
 export function PromiseEditForm({ item, saving, error, onSave, onCancel }: PromiseEditFormProps) {
   const [draft, setDraft] = useState<PromiseDraft>({
     text: item.text,
+    description: item.description,
     kind: item.kind,
     dueDate: item.dueDate ?? "",
   });
@@ -32,6 +34,7 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
   const baseId = useId();
   const textId = `${baseId}-text`;
   const dateId = `${baseId}-date`;
+  const descriptionId = `${baseId}-description`;
   const errorId = `${baseId}-error`;
 
   useEffect(() => {
@@ -76,6 +79,17 @@ export function PromiseEditForm({ item, saving, error, onSave, onCancel }: Promi
           aria-invalid={message ? true : undefined}
           aria-describedby={message ? errorId : undefined}
           onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={descriptionId}>Description (optional)</Label>
+        <Textarea
+          id={descriptionId}
+          value={draft.description}
+          maxLength={1000}
+          onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
+          className="min-h-20"
         />
       </div>
 

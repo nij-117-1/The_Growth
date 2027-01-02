@@ -59,7 +59,7 @@ export function WeekRecapPanel({ recap }: { recap: WeekRecap }) {
         </p>
       </div>
       <Finished title="Milestones achieved" href="/learn/milestones" items={milestones} none="None this week." />
-      <Finished title="Goals and promises completed" href="/tasks/promise-land" items={goals} none="None this week." />
+      <Finished title="Goals and promises completed" href="/tasks/promises" items={goals} none="None this week." />
     </section>
   );
 }

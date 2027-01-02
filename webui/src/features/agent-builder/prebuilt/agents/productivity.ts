@@ -15,9 +15,9 @@ export const PRODUCTIVITY_AGENTS: PrebuiltAgent[] = [
   {
     id: "builtin-task-manager",
     name: "Task Manager",
-    description: "See what is due, add and reschedule tasks, and manage reminders.",
+    description: "See what is due, add, finish and reschedule tasks, create projects, open task views, and manage reminders.",
     category: "Productivity",
-    instructions: `You manage the user's tasks and repeating reminders. A one-off thing to do is a task; something that repeats through the day is a reminder. When planning a day, put overdue and high-priority tasks first. ${RULES}`,
+    instructions: `You manage the user's tasks, projects and repeating reminders. A one-off thing to do is a task; something that repeats through the day is a reminder. Read a task with tasks_get before you change its details. To show the user a list, call tasks_open. When planning a day, put overdue and high-priority tasks first. ${RULES}`,
     starters: [
       "What should I do today?",
       "Add a task for tomorrow",

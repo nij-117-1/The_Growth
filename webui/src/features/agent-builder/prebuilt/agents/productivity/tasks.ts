@@ -6,12 +6,15 @@ import { withLock } from "@/features/tools/tasks/lib/lock";
 import { normalizeNamedItems } from "@/features/tools/tasks/lib/named-items";
 import { shiftReminder } from "@/features/tools/tasks/lib/recurrence";
 import { applyTaskOp, type TaskOp } from "@/features/tools/tasks/lib/task-ops";
+import { newId } from "@/features/tools/tasks/lib/ids";
+import { scopeHref } from "@/features/tools/tasks/lib/scope";
 import {
   createTask,
   normalizeTasks,
   searchTasks,
   sortOpenTasks,
   toggleTaskCompletion,
+  VIEW_LABELS,
 } from "@/features/tools/tasks/lib/tasks";
 import type { Label, Project, Task, TaskDocument, TaskPriority } from "@/features/tools/tasks/types";
 import { describeRepeat } from "./reminder-text";
@@ -177,6 +180,87 @@ export function taskTools(username: string): Record<string, Tool> {
           return { type: "taskPatch", id, patch: after };
         });
         return { message, link: "/tasks" };
+      },
+    }),
+    tasks_get: readTool({
+      id: "tasks_get",
+      description: "Read one task in full: notes, steps, project, labels, due date and repeat.",
+      input: z.object({ id: z.string().describe("Task id from tasks_list.") }),
+      run: async ({ id }) => {
+        const doc = await readDocument(username);
+        const task = findTask(doc, id);
+        return {
+          id: task.id,
+          title: clip(task.title, 500),
+          status: task.completed ? "completed" : "open",
+          due: task.dueDate ?? undefined,
+          priority: task.priority,
+          project: doc.projects.find((item) => item.id === task.projectId)?.name,
+          labels: doc.labels.filter((item) => task.labelIds.includes(item.id)).map((item) => item.name),
+          repeats: task.recurrence === "none" ? undefined : task.recurrence,
+          notes: task.notes ? clip(task.notes, 1000) : undefined,
+          steps: task.subtasks.map((item) => ({ id: item.id, title: clip(item.title, 200), done: item.completed })),
+        };
+      },
+    }),
+    tasks_subtask_add: writeTool({
+      id: "tasks_subtask_add",
+      description: "Add a step under a task.",
+      input: z.object({
+        id: z.string().describe("Task id from tasks_list."),
+        title: z.string().trim().min(1).max(200),
+      }),
+      run: async ({ id, title }) => {
+        let name = "";
+        await changeTasks(username, (doc) => {
+          const task = findTask(doc, id);
+          name = task.title;
+          return {
+            type: "taskPatch",
+            id,
+            patch: {
+              subtasks: [...task.subtasks, { id: newId(), title, completed: false }],
+              updatedAt: new Date().toISOString(),
+            },
+          };
+        });
+        return { message: `Added step "${title}" to "${name}".`, link: "/tasks" };
+      },
+    }),
+    projects_create: writeTool({
+      id: "projects_create",
+      description: "Create a project to group tasks under.",
+      input: z.object({ name: z.string().trim().min(1).max(80) }),
+      run: async ({ name }) => {
+        await changeTasks(username, (doc) => {
+          if (doc.projects.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+            throw new Error(`A project called "${name}" already exists.`);
+          }
+          return { type: "projectSave", project: { id: newId(), name, createdAt: new Date().toISOString() } };
+        });
+        return { message: `Created project "${name}".`, link: "/tasks" };
+      },
+    }),
+    tasks_open: readTool({
+      id: "tasks_open",
+      description:
+        "Show the user one of their task views (Inbox, Today, Upcoming, Board, Calendar, Focus, Completed), or one project by name. Use it when they ask to see or switch to a list.",
+      input: z.object({
+        view: z.enum(["inbox", "today", "upcoming", "board", "calendar", "focus", "completed"]).optional(),
+        project: z.string().optional().describe("Existing project name. Takes precedence over view."),
+      }),
+      run: async ({ view = "inbox", project }) => {
+        if (project) {
+          const found = findProject(await readDocument(username), project);
+          return {
+            message: `Opening project "${found.name}".`,
+            navigate: scopeHref({ view: "inbox", projectId: found.id, labelId: null }),
+          };
+        }
+        return {
+          message: `Opening ${VIEW_LABELS[view]}.`,
+          navigate: scopeHref({ view, projectId: null, labelId: null }),
+        };
       },
     }),
     ...reminderTools(username),

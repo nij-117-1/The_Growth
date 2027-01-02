@@ -1,6 +1,6 @@
 // src/features/dashboard/components/PromisesSection.tsx
 /**
- * Dashboard card: the first few open goals and promises, with a link into Promise Land.
+ * Dashboard card: one random open promise, then the first few open goals and promises, with a link to Promises.
  * Server component. The data is loaded by the dashboard page for the signed-in user.
  */
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDueDate } from "@/features/tools/tasks/lib/tasks";
 import { KIND_LABELS } from "@/features/promise-land/lib/promises";
 import type { PromiseItem } from "@/features/promise-land/types";
+import { RandomPromise } from "./RandomPromise";
 
 interface PromisesSectionProps {
   open: PromiseItem[];
@@ -25,8 +26,8 @@ function MoreLine({ count, className }: { count: number; className: string }) {
   return (
     <p className={`mt-3 text-sm text-muted-foreground ${className}`}>
       and {count} more in{" "}
-      <Link href="/tasks/promise-land" className="font-medium text-primary underline-offset-4 hover:underline pointer-coarse:py-3.5">
-        Promise Land
+      <Link href="/tasks/promises" className="font-medium text-primary underline-offset-4 hover:underline pointer-coarse:py-3.5">
+        Promises
       </Link>
     </p>
   );
@@ -45,21 +46,23 @@ export function PromisesSection({ open, doneCount, today, limit = 5 }: PromisesS
           Goals and promises
         </h2>
         <Link
-          href="/tasks/promise-land"
+          href="/tasks/promises"
           className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-sm:min-w-11 max-sm:shrink-0 max-sm:justify-end sm:min-h-8 sm:pointer-coarse:min-h-11"
         >
           <span>
-            Open<span className="max-sm:sr-only"> Promise Land</span>
+            Open<span className="max-sm:sr-only"> Promises</span>
           </span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
 
+      <RandomPromise open={open} today={today} />
+
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {doneCount > 0
-            ? `All ${doneCount} done. Add a new goal in Promise Land when you are ready.`
-            : "No goals or promises yet. Write one in Promise Land, for example “Run 5 km by June”, and draw from it when you need focus."}
+            ? `All ${doneCount} done. Add a new goal on the Promises page when you are ready.`
+            : "No goals or promises yet. Write one on the Promises page, for example “Run 5 km by June”, and draw from it when you need focus."}
         </p>
       ) : (
         <ul className="space-y-2">

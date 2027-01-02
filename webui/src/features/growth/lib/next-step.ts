@@ -61,7 +61,7 @@ export function suggestSteps(s: StepSignals): Step[] {
       id: "goals",
       title: `${plural(s.overdueGoals, "goal")} past the date`,
       reason: "Set a new date or choose a smaller next step.",
-      href: "/tasks/promise-land",
+      href: "/tasks/promises",
       action: "Open goals",
     },
     s.practiceMinutesLast7Days === 0 && {
@@ -82,7 +82,7 @@ export function suggestSteps(s: StepSignals): Step[] {
       id: "set-goal",
       title: "Write down one goal",
       reason: "My Growth is more useful when it knows what you are aiming for.",
-      href: "/tasks/promise-land",
+      href: "/tasks/promises",
       action: "Add a goal",
     },
   ];

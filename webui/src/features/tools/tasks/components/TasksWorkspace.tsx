@@ -17,6 +17,7 @@ import { Breadcrumbs } from "@/features/navigation/components/Breadcrumbs";
 import { TasksStoreProvider } from "../context/tasks-store-context";
 import { useReminderSync } from "../hooks/useReminderSync";
 import { useTasks } from "../hooks/useTasks";
+import { TasksAssistant } from "./TasksAssistant";
 import { TasksSidebar } from "./TasksSidebar";
 
 /** Phones: a labelled button opens the Tasks menu. Desktop: reopens a closed sidebar. */
@@ -57,6 +58,7 @@ export function TasksWorkspace({ children }: { children: React.ReactNode }) {
           <Suspense fallback={null}>{children}</Suspense>
         </div>
       </SidebarProvider>
+      <TasksAssistant />
     </TasksStoreProvider>
   );
 }

@@ -19,9 +19,10 @@ import { CategoryCards } from "@/features/dashboard/components/CategoryCards";
 import { ContinueSection } from "@/features/dashboard/components/ContinueSection";
 import { DashboardNotices } from "@/features/dashboard/components/DashboardNotices";
 import { DailyQuote, DailyQuoteSkeleton } from "@/features/dashboard/components/DailyQuote";
+import { DailyScheduleCard } from "@/features/dashboard/components/DailyScheduleCard";
 import { PendingTasksSection } from "@/features/dashboard/components/PendingTasksSection";
-import { PromisesSection } from "@/features/dashboard/components/PromisesSection";
 import { QuickActions } from "@/features/dashboard/components/QuickActions";
+import { RandomPromiseCard } from "@/features/dashboard/components/RandomPromiseCard";
 import { SkillStatusPanel } from "@/features/dashboard/components/SkillStatusPanel";
 import { PLACES, SETTINGS_LINKS } from "@/features/dashboard/lib/hubs";
 import { HowNow } from "@/features/gym/feel/components/HowNow";
@@ -31,10 +32,11 @@ import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
 import { loadDashboardPromises, loadDashboardTasks } from "@/features/promise-land/lib/dashboard-data";
 import { loadCatalogue, sectionOf } from "@/features/dashboard/lib/catalogue";
 import { skillRows } from "@/features/skill-workspace/lib/skill-overview";
-import { TodayPanel } from "@/features/today/components/TodayPanel";
 import { loadToday } from "@/features/today/lib/data";
-import { buildToday } from "@/features/today/lib/today";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
+import { dateKey as scheduleDateKey } from "@/features/tools/daily-schedule/lib/dates";
+import { HABIT_NAMESPACE, normalizeHabitData } from "@/features/tools/daily-schedule/lib/habits";
+import { readUserData } from "@/features/user-data/lib/user-data-store";
 import { cn } from "@/lib/utils";
 
 const CARD = "rounded-2xl border border-border bg-card p-4 sm:p-5";
@@ -54,7 +56,7 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
   const today = dateKey(now);
   const scope = await getMasterSubjectScope(identity.username);
   // A failed read shows as missing data on the dashboard, not as a broken page.
-  const [day, promises, tasks, announcement, account, aiProfile, users, subjects, log, questSettings] = await Promise.all([
+  const [day, promises, tasks, announcement, account, aiProfile, users, subjects, log, questSettings, habitStored] = await Promise.all([
     loadToday(identity.username, now),
     loadDashboardPromises(identity.username),
     loadDashboardTasks(identity.username, Number.MAX_SAFE_INTEGER),
@@ -71,9 +73,10 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
       },
     ),
     readQuestSettings(identity.username),
+    readUserData<unknown>(identity.username, HABIT_NAMESPACE, null),
   ]);
-  const { items, next } = buildToday(day.signals);
   const { goal } = day;
+  const schedule = normalizeHabitData(habitStored);
   const needsGoal = goal !== null && goal.value === null;
   const quest = questSettings.system;
   const skills = skillRows(subjects.subjects, log.entries, scope.legacyId, today);
@@ -93,7 +96,7 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
       </p>
 
       {/* Own boundary: the external quote call must not hold back the rest of the page.
-          One quiet line under the greeting; the next step follows it. */}
+          One quiet line under the greeting; the promise and task cards follow it. */}
       <Suspense fallback={<DailyQuoteSkeleton />}>
         <DailyQuote />
       </Suspense>
@@ -116,7 +119,7 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* Main column: the goal, then the next step and today's list, then the assistant. */}
+        {/* Main column: the goal, then a random promise and pending tasks, the daily schedule, then the assistant. */}
         <div className="min-w-0 space-y-4">
           {goal === null && (
             <p role="alert" className="text-sm text-destructive">
@@ -151,7 +154,11 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
             </section>
           )}
 
-          <TodayPanel items={items} next={next} week={day.week} quest={quest} secondary={needsGoal} />
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <RandomPromiseCard open={promises.open} doneCount={promises.doneCount} today={today} />
+            <PendingTasksSection items={tasks.items.slice(0, 3)} openCount={tasks.openCount} today={today} />
+          </div>
+          <DailyScheduleCard data={schedule} today={scheduleDateKey(now)} />
           <section aria-labelledby="today-ask" className={`${CARD} space-y-2`}>
             <h2 id="today-ask" className="text-lg font-semibold">What do you want to do?</h2>
             <AssistantBox />
@@ -163,11 +170,6 @@ export async function OverviewDashboard({ denied }: { denied: boolean }) {
           <HowNow />
           <BodyTodayCard username={identity.username} />
         </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <PendingTasksSection items={tasks.items.slice(0, 5)} openCount={tasks.openCount} today={today} />
-        <PromisesSection open={promises.open} doneCount={promises.doneCount} today={today} />
       </div>
 
       <ContinueSection />

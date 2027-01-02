@@ -16,6 +16,7 @@ export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error:
 
 const addSchema = z.object({
   text: z.string().trim().min(1, "Write what you are aiming for.").max(300, "Keep it under 300 characters."),
+  description: z.string().trim().max(1000, "Keep the description under 1000 characters.").optional(),
   kind: z.enum(["goal", "promise"]),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
 });

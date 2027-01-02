@@ -22,6 +22,7 @@ export const HABIT_NAMESPACE = "tools-habit-tracker";
 export const NAME_MAX = 80;
 export const UNIT_MAX = 20;
 export const NOTE_MAX = 120;
+export const LINK_MAX = 300;
 export const MAX_HABITS = 50;
 export const MAX_TARGET = 100_000;
 const ID_MAX = 64;
@@ -44,6 +45,33 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(max, Math.max(min, Math.round(value)))
     : fallback;
+}
+
+/**
+ * A link to open from a task: a page in this app ("/tasks/promises") or a web address (https or http).
+ * Returns the trimmed link, or null when it is empty, too long, or not one of those two kinds.
+ */
+export function cleanLink(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text || text.length > LINK_MAX) return null;
+  if (text.startsWith("/")) return text.startsWith("//") || /\s/.test(text) ? null : text;
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" || url.protocol === "http:" ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Short words for the link's target, such as "the page in this app" or "example.com". */
+export function linkLabel(link: string): string {
+  if (link.startsWith("/")) return "the page in this app";
+  try {
+    return new URL(link).hostname;
+  } catch {
+    return "link";
+  }
 }
 
 /** Optional short text, left out when empty so older saved habits are unchanged. */
@@ -98,6 +126,7 @@ function normalizeHabit(item: unknown, sections: Section[]): Habit[] {
       ...note("cue", raw.cue),
       ...note("tiny", raw.tiny),
       ...note("why", raw.why),
+      ...(cleanLink(raw.link) ? { link: cleanLink(raw.link) as string } : {}),
       archivedAt:
         typeof raw.archivedAt === "string" && !Number.isNaN(Date.parse(raw.archivedAt)) ? raw.archivedAt : null,
     },

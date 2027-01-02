@@ -8,6 +8,7 @@ const TODAY = "2026-12-30";
 const item = (over: Partial<PromiseItem> = {}): PromiseItem => ({
   id: "a",
   text: "Walk the dog",
+  description: "",
   kind: "goal",
   dueDate: null,
   completed: false,

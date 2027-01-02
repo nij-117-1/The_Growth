@@ -58,6 +58,7 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
   async function handleAdd(draft: PromiseDraft): Promise<boolean> {
     const result = await addPromise({
       text: draft.text,
+      description: draft.description,
       kind: draft.kind as PromiseKind,
       dueDate: draft.dueDate || null,
     });
@@ -132,6 +133,7 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
     setBusyId(id);
     const result = await updatePromise(id, {
       text: draft.text,
+      description: draft.description,
       kind: draft.kind as PromiseKind,
       dueDate: draft.dueDate || null,
     });
@@ -202,7 +204,7 @@ export function PromiseLandPage({ initialItems, today, path = null }: PromiseLan
             <PathGoals
               path={path}
               existing={items.map((item) => item.text)}
-              onAdd={(text) => handleAdd({ text, kind: "goal", dueDate: "" })}
+              onAdd={(text) => handleAdd({ text, description: "", kind: "goal", dueDate: "" })}
             />
           ) : null}
         </div>

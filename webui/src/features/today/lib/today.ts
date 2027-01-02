@@ -127,7 +127,7 @@ export function buildToday(s: TodaySignals): { items: TodayItem[]; next: NextSte
     add({ id: "weekly-review", status: "todo", title: "Weekly review", detail: "Due now.", href: "/personal/review" }, step("weekly-review"));
   }
 
-  if (s.goals === null) add(unknown("goals", "Open goals", "/tasks/promise-land"));
+  if (s.goals === null) add(unknown("goals", "Open goals", "/tasks/promises"));
   else if (s.goals.open > 0) {
     add(
       {
@@ -135,7 +135,7 @@ export function buildToday(s: TodaySignals): { items: TodayItem[]; next: NextSte
         status: s.goals.overdue > 0 ? "todo" : "info",
         title: "Open goals",
         detail: `${s.goals.open} open${s.goals.overdue > 0 ? `, ${s.goals.overdue} past the date` : ""}`,
-        href: "/tasks/promise-land",
+        href: "/tasks/promises",
       },
       step("goals"),
     );

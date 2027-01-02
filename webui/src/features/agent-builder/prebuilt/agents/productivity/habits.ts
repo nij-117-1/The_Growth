@@ -43,7 +43,7 @@ import { clip, dateInput, requireDate, todayKey } from "./shared";
 
 const HABITS_LINK = "/tasks/daily-schedule";
 const COUNTERS_LINK = "/tasks/counters";
-const PROMISE_LINK = "/tasks/promise-land";
+const PROMISE_LINK = "/tasks/promises";
 
 const readHabits = async (username: string) =>
   normalizeHabitData(await readUserData<unknown>(username, HABIT_NAMESPACE, null));
