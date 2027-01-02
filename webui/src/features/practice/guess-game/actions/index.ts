@@ -8,6 +8,9 @@
 
 import type { z } from "zod";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { resolveLogicContext } from "../../logic-games/lib/place.server";
+import type { LogicWhere } from "../../logic-games/lib/place";
 import { generate } from "../lib/generate";
 import { DEFAULT_MAX_GUESSES, MAX_GUESSES_BY_DIFFICULTY } from "../lib/options";
 import { isExactMatch, redactAnswer } from "../lib/game-state";
@@ -73,12 +76,22 @@ function resolveDifficulty(value: GameDifficulty | typeof RANDOM_CHOICE): GameDi
   return value;
 }
 
-export async function startGameAction(input: GameStartFormValues, avoid: string[] = []): Promise<ActionResult<GameStartResponse>> {
+export async function startGameAction(
+  input: GameStartFormValues,
+  avoid: string[] = [],
+  /** The session's skill and subskill. Null for General. The server checks it belongs to the person. */
+  where: LogicWhere | null = null,
+): Promise<ActionResult<GameStartResponse>> {
   return safeAction(async () => {
     assertValid(GameStartFormSchema, input, "Invalid game start request");
 
+    const { username } = await validateIdentity();
+    // In a subskill session the subskill is the category. Otherwise the chosen category (or a random one) is used.
+    const typedCategory = input.category === RANDOM_CHOICE ? "" : input.category;
+    const context = await resolveLogicContext(username, where, typedCategory);
+    const fromPlace = context.topic;
     const payload: GameStartRequest = {
-      category: resolveCategory(input.category),
+      category: fromPlace || resolveCategory(input.category),
       difficulty: resolveDifficulty(input.difficulty),
     };
     if (input.vocabulary_theme.trim()) payload.vocabulary_theme = input.vocabulary_theme.trim();
@@ -88,6 +101,8 @@ export async function startGameAction(input: GameStartFormValues, avoid: string[
     const setup = await generate({
       instructions: SETUP_INSTRUCTIONS,
       sections: [
+        { label: "Skill", value: context.skill ?? "None (General)" },
+        { label: "Subskill", value: context.subskill ?? "None" },
         { label: "Category", value: payload.category },
         { label: "Difficulty", value: payload.difficulty },
         { label: "Vocabulary theme", value: payload.vocabulary_theme ?? "" },

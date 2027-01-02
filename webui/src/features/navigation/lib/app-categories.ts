@@ -23,11 +23,11 @@ export const APP_CATEGORIES: readonly Category[] = [
     title: "Think",
     about: "Logic, patterns, focus and judgement",
     apps: {
-      "Start here": [["/think", "Think Drills"], "/think/puzzle", "/think/bias"],
+      "Start here": [["/think", "Think Drills"], ["/think/logic", "Logic Games"], "/think/bias"],
       Learn: ["/think/maths", ["/think/coach", "Maths Coach"]],
       Practise: [
-        "/think/session", "/think/riddle", "/think/codes", "/think/codes/signals", "/think/codes/stego", "/think/observation-trainer",
-        "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/guess-game", "/think/focus-session",
+        "/think/session", "/think/codes", "/think/codes/signals", "/think/codes/stego", "/think/observation-trainer",
+        "/think/foresight-trainer", "/think/battleground", "/think/simulator", "/think/focus-session",
         "/think/deduction", "/think/cross-examine",
       ],
     },
@@ -288,15 +288,20 @@ export const OTHER_CATEGORY = "Other";
 
 /**
  * Categories for the Dashboard only. The By skill board and its app manager leave them out, because
- * these apps are not tied to one skill. They stay in the catalogue, search and the Dashboard.
+ * these apps are not tied to one skill. Logic Games is its own app: it picks its skill or subskill in its
+ * own session bar, not from a skill board. They stay in the catalogue, search and the Dashboard.
  */
-export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General"]);
+export const GENERAL_CATEGORIES: ReadonlySet<string> = new Set(["Personal", "General", "Logic Games"]);
 
 /**
  * Tabs and set-up screens of another app. The catalogue offers only the parent; search still
  * finds both. A board that saved one of these shows the parent.
  */
 export const FOLDED_APPS: Record<string, string> = {
+  // Logic Games: its modes keep their addresses, and boards that saved them show the one app.
+  "/think/puzzle": "/think/logic",
+  "/think/riddle": "/think/logic",
+  "/think/guess-game": "/think/logic",
   "/learn/knowledge-map?tool=skills": "/learn/knowledge-map",
   "/learn/tasks?tool=guide": "/learn/tasks",
   "/learn/roadmap?tool=daily-plan": "/learn/roadmap",

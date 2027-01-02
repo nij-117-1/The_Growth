@@ -14,7 +14,7 @@ Fill the fields in this order:
 
 Every clue must be literally true of the answer (check spellings and letters one by one). If a clue does not hold, choose a simpler clue. Never write drafts, doubts, or corrections in any field.
 
-Use "Field of interest" as the topic, "Riddle type" as the format, "Target cognitive domain" as the skill to exercise, and "Difficulty level" as the tier. When the topic is "Not chosen", pick any theme that suits the riddle.`;
+A "Skill", when given, is the learner's course: keep the riddle within it. Use "Field of interest" as the topic, "Riddle type" as the format, "Target cognitive domain" as the skill to exercise, and "Difficulty level" as the tier. When the topic is "Not chosen", pick any theme that suits the riddle.`;
 
 export const RIDDLE_HINT_INSTRUCTIONS = `You give a hint to a user who is stuck on a riddle. The "Official solution" section is for your reference only: never state the answer, the final value, or the key step that gives it away.
 

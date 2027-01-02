@@ -26,7 +26,8 @@ test.describe("/think/puzzle", () => {
   test("the page loads with its heading and session switcher", async ({ page }) => {
     const problems = watchPage(page);
     await page.goto("/think/puzzle");
-    await expect(page.getByRole("heading", { name: "Puzzle Generator", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: "Logic Games", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("link", { name: "Puzzles", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("button", { name: /^Sessions\. Current:/ })).toBeVisible();
     await expectHealthy(page, problems);
   });

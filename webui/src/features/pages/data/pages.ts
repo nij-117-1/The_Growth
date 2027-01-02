@@ -208,11 +208,19 @@ export const pages: Page[] = [
     tags: ["practice", "assessment", "grading", "feedback", "education"]
   },
   {
+    id: "logic-games",
+    title: "Logic Games",
+    description: "Choose a puzzle, a riddle or the guess game. Each one can be for a skill, a subskill or General.",
+    href: "/think/logic",
+    category: "Logic Games",
+    tags: ["practice", "puzzle", "riddle", "guess", "logic", "reasoning", "education"]
+  },
+  {
     id: "puzzle",
     title: "Puzzle Generator",
     description: "Sharpen your reasoning with a fresh puzzle, hints when you are stuck, and feedback on your logic.",
     href: "/think/puzzle",
-    category: "Practice",
+    category: "Logic Games",
     tags: ["practice", "puzzle", "logic", "reasoning", "education"]
   },
   {
@@ -220,7 +228,7 @@ export const pages: Page[] = [
     title: "Riddle Generator",
     description: "Practise thinking sideways with riddles, hints when you are stuck, and feedback on every guess.",
     href: "/think/riddle",
-    category: "Practice",
+    category: "Logic Games",
     tags: ["practice", "riddle", "brain-teaser", "reasoning", "education"]
   },
   {
@@ -308,7 +316,7 @@ export const pages: Page[] = [
     title: "Guess Game",
     description: "Train deductive thinking: narrow down a hidden answer with yes/no questions and clues.",
     href: "/think/guess-game",
-    category: "Practice",
+    category: "Logic Games",
     tags: ["practice", "game", "guessing", "trivia", "education"]
   },
   {

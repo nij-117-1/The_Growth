@@ -1,7 +1,8 @@
 // src/features/practice/puzzle/components/pages/PuzzlePage.tsx
-// Adopted design (design-lab, 2026-12-30). Differs on purpose: no session list landing and no
-// form/result split. A "puzzle desk": a staircase of levels starts a puzzle in one tap; the open
-// puzzle sits beside its hints and scratchpad; sessions are a switcher in the header.
+// Adopted design (design-lab, 2026-12-30), kept as the working area: a staircase of levels starts a puzzle
+// in one tap, and the open puzzle sits beside its hints. Changed for docs/v3.2 (design_standard.md, section 5
+// "Stage"): the frame gives the title, mode switch and sessions; the page has one scrolling work panel, the
+// setup form and record on the left, the puzzle on the right, and a footer. Each finished puzzle is written to the activity log.
 /**
  * Puzzle Generator page: pick a level, solve the puzzle, take hints as needed,
  * reveal the solution when you choose, and reopen past puzzles.
@@ -9,11 +10,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Loader2, Plus } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SessionBar } from "@/features/sessions/components/session-bar";
-import { trackSessionWork } from "@/features/sessions/components/tool-sessions";
-import { DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
+import type { Difficulty } from "@/features/activity-log/types";
+import { trackSessionWork, useSessions } from "@/features/sessions/components/tool-sessions";
+import { difficultyFor, logicWhere, THINK_DIFFICULTY_FOR_LEVEL, type LogicWhere } from "@/features/practice/logic-games/lib/place";
+import { difficultyPoint } from "@/features/practice/logic-games/lib/record";
+import { recordLogicRoundAction } from "@/features/practice/logic-games/actions/round";
+import { LogicStage } from "@/features/practice/logic-games/components/LogicStage";
+import { LogicTopicNote } from "@/features/practice/logic-games/components/LogicTopicNote";
+import { DraftPlacement, DraftStatus } from "@/features/learning/explainer/components/DraftStatus";
 import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersistedForm";
 import { usePersistedState } from "@/features/learning/explainer/hooks/usePersistedState";
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
@@ -72,6 +78,14 @@ const DEFAULTS: PuzzleFormValues = {
 /** Result of a hint or reveal request, tagged with the round it belongs to. */
 type RoundScoped<T> = T & { roundId: string };
 
+/** What the page knows about a round, sent with a request so a finished round can be logged. */
+interface RoundContext {
+  roundId: string;
+  hints: number;
+  difficulty: Difficulty;
+  where: LogicWhere | null;
+}
+
 export function PuzzlePage() {
   const persisted = usePersistedForm<PuzzleFormValues, PuzzleResponse>({
     schema: PuzzleFormSchema,
@@ -88,7 +102,6 @@ export function PuzzlePage() {
   });
 
   // The open puzzle stays open while the learner looks at the levels; nothing moves until a new one arrives.
-  const [choosing, setChoosing] = useState(false);
   const [stopped, setStopped] = useState(false);
 
   /** Keeps a finished or abandoned round in the history, so replacing it never loses it. */
@@ -96,15 +109,46 @@ export function PuzzlePage() {
     if (previous) history.setValue((list) => upsertRound(list, previous));
   };
 
+  // The session's skill and subskill. The server takes the topic from a subskill itself; the level sets difficulty.
+  const session = useSessions();
+  const places = session?.places ?? [];
+  const place = session?.active.place ?? null;
+  const where = logicWhere(place);
+  const stageDifficulty = difficultyFor(place, places, THINK_DIFFICULTY_FOR_LEVEL);
+  const withPlace = (values: PuzzleFormValues): PuzzleFormValues =>
+    stageDifficulty ? { ...values, difficulty_level: stageDifficulty } : values;
+
+  // The last round the log took, shown in the footer. Failures are said out loud, not hidden.
+  const [saved, setSaved] = useState<{ roundId: string; xp: number } | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  /** Writes a finished round to the activity log. The server writes it once per round. */
+  const recordRound = (context: RoundContext, solved: boolean) => {
+    void recordLogicRoundAction({
+      game: "puzzle",
+      roundId: context.roundId,
+      solved,
+      hints: context.hints,
+      difficulty: context.difficulty,
+      where: context.where,
+    }).then((result) => {
+      if (!result.ok) {
+        setSaveFailed(true);
+        return;
+      }
+      setSaveFailed(false);
+      if (result.data.recorded) setSaved({ roundId: context.roundId, xp: result.data.xp });
+    });
+  };
+
   const generate = useToolRequest<PuzzleFormValues, PuzzleResponse>({
-    run: async (values) => unwrapAction(await tracked(generatePuzzleAction(values))),
+    run: async (values) => unwrapAction(await tracked(generatePuzzleAction(withPlace(values), where))),
     onSuccess: (result) => {
       const values = persisted.form.getValues();
       evaluate.reset();
       hint.reset();
       reveal.reset();
       archive(round.value);
-      setChoosing(false);
       round.setValue({
         id: globalThis.crypto.randomUUID(),
         createdAt: new Date().toISOString(),
@@ -125,12 +169,13 @@ export function PuzzlePage() {
   // Each request carries the round id and answer it was made for, so a late reply
   // (for an earlier puzzle, or after "Stop waiting") is dropped instead of applied to the current one.
   const evaluate = useToolRequest<
-    PuzzleEvaluationRequest & { roundId: string; answer: string },
-    RoundScoped<{ answer: string; evaluation: PuzzleEvaluationResponse }>
+    PuzzleEvaluationRequest & { roundId: string; answer: string; context: RoundContext },
+    RoundScoped<{ answer: string; evaluation: PuzzleEvaluationResponse; context: RoundContext }>
   >({
-    run: async ({ roundId, answer, ...request }) => ({
+    run: async ({ roundId, answer, context, ...request }) => ({
       roundId,
       answer,
+      context,
       evaluation: unwrapAction(await tracked(evaluatePuzzleAction(request))),
     }),
     onSuccess: (result) => {
@@ -142,6 +187,8 @@ export function PuzzlePage() {
           userAnswer: "",
         };
       });
+      // A right answer ends the puzzle: write it to the log.
+      if (result.evaluation.is_correct) recordRound(result.context, true);
     },
   });
   // Each request carries the round id it was made for, so a late response
@@ -155,8 +202,16 @@ export function PuzzlePage() {
       });
     },
   });
-  const reveal = useToolRequest<PuzzleRevealRequest & { roundId: string }, RoundScoped<PuzzleRevealResponse>>({
-    run: async ({ roundId, ...request }) => ({ ...unwrapAction(await tracked(revealPuzzleSolutionAction(request))), roundId }),
+  const reveal = useToolRequest<
+    PuzzleRevealRequest & { roundId: string; context: RoundContext; solvedBefore: boolean },
+    RoundScoped<PuzzleRevealResponse & { context: RoundContext; solvedBefore: boolean }>
+  >({
+    run: async ({ roundId, context, solvedBefore, ...request }) => ({
+      ...unwrapAction(await tracked(revealPuzzleSolutionAction(request))),
+      roundId,
+      context,
+      solvedBefore,
+    }),
     onSuccess: (result) => {
       round.setValue((current) => {
         if (!current || current.id !== result.roundId) return current;
@@ -166,12 +221,13 @@ export function PuzzlePage() {
           gaveUp: current.gaveUp || !current.attempts.some((attempt) => attempt.evaluation.is_correct),
         };
       });
+      // Showing the answer before a correct one ends the puzzle as not solved.
+      if (!result.solvedBefore) recordRound(result.context, false);
     },
   });
 
   const pageTop = useRef<HTMLDivElement>(null);
   const current = round.value;
-  const showBoard = !current || choosing;
 
   const busy = generate.isPending || evaluate.isPending || hint.isPending || reveal.isPending;
   const busyLabel = generate.isPending
@@ -191,6 +247,14 @@ export function PuzzlePage() {
     reveal.cancel();
   };
 
+  /** The round's facts as they are now. */
+  const contextOf = (round: PuzzleRound): RoundContext => ({
+    roundId: round.id,
+    hints: round.hints.length,
+    difficulty: difficultyPoint("puzzle", round.puzzle.difficulty_level ?? round.settings.difficulty_level) ?? 2,
+    where,
+  });
+
   const handleEvaluate = (answer: string) => {
     if (!current || !answer.trim()) return;
     const trimmed = answer.trim();
@@ -199,6 +263,7 @@ export function PuzzlePage() {
     evaluate.execute({
       roundId: current.id,
       answer: trimmed,
+      context: contextOf(current),
       puzzle_context: current.puzzle.puzzle_text,
       puzzle_type: puzzleTypeOf(current),
       sealed_solution: current.puzzle.sealed_solution,
@@ -220,7 +285,12 @@ export function PuzzlePage() {
 
   const handleReveal = () => {
     if (!current) return;
-    reveal.execute({ roundId: current.id, sealed_solution: current.puzzle.sealed_solution });
+    reveal.execute({
+      roundId: current.id,
+      context: contextOf(current),
+      solvedBefore: current.attempts.some((attempt) => attempt.evaluation.is_correct),
+      sealed_solution: current.puzzle.sealed_solution,
+    });
   };
 
   const handleNewPuzzle = () => {
@@ -229,7 +299,6 @@ export function PuzzlePage() {
     reveal.reset();
     archive(current);
     round.setValue(null);
-    setChoosing(false);
     persisted.resetDraft();
   };
 
@@ -243,7 +312,7 @@ export function PuzzlePage() {
 
   /** Brings a past puzzle back. The open one moves to the history, so nothing is lost. */
   const handleResume = (id: string) => {
-    if (id === current?.id) return setChoosing(false);
+    if (id === current?.id) return;
     const past = history.value.find((item) => item.id === id);
     if (!past || busy) return;
     evaluate.reset();
@@ -254,7 +323,6 @@ export function PuzzlePage() {
       return current ? upsertRound(rest, current) : rest;
     });
     round.setValue(past);
-    setChoosing(false);
     pageTop.current?.scrollIntoView({ block: "start" });
   };
 
@@ -269,96 +337,102 @@ export function PuzzlePage() {
   // A different puzzle or view starts at the top of the page.
   useEffect(() => {
     pageTop.current?.scrollIntoView({ block: "nearest" });
-  }, [current?.id, showBoard]);
+  }, [current?.id]);
+
+  const savedNow = current && saved?.roundId === current.id ? saved : null;
+  const solvedNow = current ? current.attempts.some((attempt) => attempt.evaluation.is_correct) : false;
 
   return (
-    <div ref={pageTop} className="mx-auto w-full max-w-5xl scroll-mt-24 space-y-5">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className={showBoard ? "min-w-0 flex-1 basis-40" : "min-w-0 flex-1 max-sm:flex-none"}>
-          <h1 className={showBoard ? "text-xl font-bold tracking-tight sm:text-2xl" : "text-2xl font-bold tracking-tight max-sm:sr-only"}>Puzzle Generator</h1>
-          {showBoard && <p className="text-sm text-muted-foreground">One puzzle, your own logic, hints only if you want them.</p>}
-        </div>
-        <SessionBar inline />
-        {!showBoard && (
-          <Button type="button" variant="outline" className="h-11 gap-2 max-sm:w-11 max-sm:px-0 sm:h-11 lg:h-9" disabled={busy} onClick={() => setChoosing(true)}>
-            <Plus className="h-4 w-4" aria-hidden />
-            <span className="max-sm:sr-only">New puzzle</span>
-          </Button>
-        )}
-        <DraftStatus status={persisted.status} onReset={handleNewPuzzle} onClear={handleNewPuzzle} confirmReset disabled={busy} />
-      </header>
-
-      {showBoard ? (
+    <LogicStage
+      form={
         <>
-          {current && (
-            <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" onClick={() => setChoosing(false)}>
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              Back to your open puzzle
-            </Button>
-          )}
+          <LogicTopicNote />
           <LevelBoard
             form={persisted.form}
             rounds={rounds}
             suggested={suggestedLevel(rounds)}
             isPending={generate.isPending}
             disabled={busy}
-            error={generate.error}
+            // With a puzzle open, the error shows beside it instead.
+            error={current ? null : generate.error}
             onStart={startPuzzle}
           />
-          {rounds.length === 0 && <WarmUp />}
         </>
-      ) : (
+      }
+      side={<PuzzleHistory past={pastRounds} current={current} disabled={busy} onResume={handleResume} />}
+      footer={
         <>
-          {generate.error && (
-            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-              {generate.error}
+          <div className="flex min-w-0 flex-col" aria-live="polite">
+            <p className="text-muted-foreground">
+              {current
+                ? `Attempts ${current.attempts.length} · Hints ${current.hints.length}${solvedNow ? " · Solved" : ""}`
+                : "Pick a level to start."}
             </p>
-          )}
-          <PuzzleResult
-            key={current.id}
-            puzzle={current.puzzle}
-            attempts={current.attempts}
-            userAnswer={current.userAnswer}
-            hints={current.hints}
-            notes={current.notes ?? ""}
-            revealedSolution={current.revealedSolution}
-            gaveUp={Boolean(current.gaveUp)}
-            isPending={evaluate.isPending}
-            error={evaluate.error}
-            isHintPending={hint.isPending}
-            hintError={hint.error}
-            isRevealPending={reveal.isPending}
-            revealError={reveal.error}
-            isGenerating={generate.isPending}
-            onAnswerChange={handleAnswerChange}
-            onNotesChange={(notes) => round.setValue({ ...current, notes })}
-            onEvaluate={handleEvaluate}
-            onRequestHint={handleHint}
-            onRevealSolution={handleReveal}
-            onNextPuzzle={startPuzzle}
-          />
+            {savedNow && <p className="text-xs text-muted-foreground">Saved to your log: up to +{savedNow.xp} XP, before the daily cap.</p>}
+            {saveFailed && (
+              <p role="alert" className="text-xs text-destructive">
+                This puzzle could not be saved to your log, so it will not count yet.
+              </p>
+            )}
+          </div>
+          <DraftPlacement value={{ inline: true, focused: false }}>
+            <DraftStatus status={persisted.status} onReset={handleNewPuzzle} onClear={handleNewPuzzle} confirmReset disabled={busy} />
+          </DraftPlacement>
         </>
-      )}
+      }
+    >
+      <div ref={pageTop} className="scroll-mt-24 space-y-4">
+        {!current ? (
+          <>
+            <p className="text-sm text-muted-foreground">Pick a level and your puzzle appears here.</p>
+            <WarmUp />
+          </>
+        ) : (
+          <>
+            {generate.error && (
+              <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                {generate.error}
+              </p>
+            )}
+            <PuzzleResult
+              key={current.id}
+              puzzle={current.puzzle}
+              attempts={current.attempts}
+              userAnswer={current.userAnswer}
+              hints={current.hints}
+              notes={current.notes ?? ""}
+              revealedSolution={current.revealedSolution}
+              gaveUp={Boolean(current.gaveUp)}
+              isPending={evaluate.isPending}
+              error={evaluate.error}
+              isHintPending={hint.isPending}
+              hintError={hint.error}
+              isRevealPending={reveal.isPending}
+              revealError={reveal.error}
+              isGenerating={generate.isPending}
+              onAnswerChange={handleAnswerChange}
+              onNotesChange={(notes) => round.setValue({ ...current, notes })}
+              onEvaluate={handleEvaluate}
+              onRequestHint={handleHint}
+              onRevealSolution={handleReveal}
+              onNextPuzzle={startPuzzle}
+            />
+          </>
+        )}
 
-      <PuzzleHistory
-        past={showBoard ? rounds : pastRounds}
-        current={showBoard ? null : current}
-        disabled={busy}
-        onResume={handleResume}
-      />
-
-      {(busy || stopped) && (
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-card p-3 text-sm font-medium shadow-lg">
-          {busy && <Loader2 className="h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden />}
-          <p role="status" className="min-w-0 flex-1">
-            {busy ? busyLabel : "Stopped waiting. The server may still finish, and nothing new is shown."}
-          </p>
-          <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={busy ? stopWaiting : () => setStopped(false)}>
-            {busy ? "Stop waiting" : "Dismiss"}
-          </Button>
-        </div>
-      )}
-    </div>
+        {(busy || stopped) && (
+          <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-card p-3 text-sm font-medium shadow-lg">
+            {busy && <Loader2 className="h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden />}
+            <p role="status" className="min-w-0 flex-1">
+              {busy ? busyLabel : "Stopped waiting. The server may still finish, and nothing new is shown."}
+            </p>
+            <Button type="button" variant="outline" className="h-11 sm:h-11 lg:h-9" onClick={busy ? stopWaiting : () => setStopped(false)}>
+              {busy ? "Stop waiting" : "Dismiss"}
+            </Button>
+          </div>
+        )}
+      </div>
+    </LogicStage>
   );
 }
 

@@ -10,6 +10,9 @@ import { getLlmForCurrentUser } from "@/features/ai/lib/llm";
 import type { ModelTier } from "@/features/ai/types";
 import { runStructured, type StructuredInput } from "@/features/ai/lib/structured";
 import { safeAction, UserFacingError, type ActionResult } from "@/lib/action-result";
+import { validateIdentity } from "@/features/identity/lib/auth-guard";
+import { resolveLogicContext } from "../../logic-games/lib/place.server";
+import type { LogicWhere } from "../../logic-games/lib/place";
 import { RIDDLE_EVALUATOR_INSTRUCTIONS, RIDDLE_HINT_INSTRUCTIONS, RIDDLE_INSTRUCTIONS } from "../lib/prompts";
 import {
   riddleEvaluationOrder,
@@ -65,17 +68,24 @@ function resolveDifficulty(value: DifficultyLevel | typeof RANDOM_CHOICE): Diffi
   return value;
 }
 
-export async function generateRiddleAction(input: RiddleFormValues): Promise<ActionResult<RiddleResponse>> {
+export async function generateRiddleAction(
+  input: RiddleFormValues,
+  /** The session's skill and subskill. Null for General. The server checks it belongs to the person. */
+  where: LogicWhere | null = null,
+): Promise<ActionResult<RiddleResponse>> {
   return safeAction(async () => {
     const form = RiddleFormSchema.safeParse(input);
     if (!form.success) throw new UserFacingError("Invalid riddle request");
 
+    const { username } = await validateIdentity();
+    const context = await resolveLogicContext(username, where, form.data.field_of_interest);
+    const topic = context.topic;
     const riddleType = resolveChoice(form.data.riddle_type, riddleTypes);
     const targetDomain = resolveChoice(form.data.target_domain, cognitiveDomains);
     const difficulty = resolveDifficulty(form.data.difficulty_level);
 
     const payload: RiddleRequest = {
-      field_of_interest: form.data.field_of_interest,
+      field_of_interest: topic,
       riddle_type: riddleType,
       target_domain: targetDomain,
       difficulty_level: difficulty,
@@ -83,12 +93,12 @@ export async function generateRiddleAction(input: RiddleFormValues): Promise<Act
     const request = RiddleRequestSchema.safeParse(payload);
     if (!request.success) throw new UserFacingError("Invalid riddle payload");
 
-    const topic = request.data.field_of_interest;
-
     const output = await runModel(
       {
         instructions: RIDDLE_INSTRUCTIONS,
         sections: [
+          { label: "Skill", value: context.skill ?? "None (General)" },
+          { label: "Subskill", value: context.subskill ?? "None" },
           {
             label: "Field of interest",
             value: topic || "Not chosen: pick any theme that suits the riddle.",

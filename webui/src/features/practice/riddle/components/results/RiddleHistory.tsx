@@ -85,7 +85,7 @@ export function RiddleHistory({ entries, disabled, onResume, onClear }: RiddleHi
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 sm:h-11 lg:h-8"
+                    className="h-11 sm:h-11 lg:h-9"
                     disabled={disabled}
                     onClick={() => onResume(entry.id)}
                   >
@@ -100,7 +100,7 @@ export function RiddleHistory({ entries, disabled, onResume, onClear }: RiddleHi
       <Button
         type="button"
         variant={confirmingClear ? "destructive" : "ghost"}
-        className="h-11 gap-1.5 sm:h-11 lg:h-8"
+        className="h-11 gap-1.5 sm:h-11 lg:h-9"
         onClick={handleClear}
       >
         <Trash2 className="h-4 w-4" aria-hidden />

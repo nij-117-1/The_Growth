@@ -19,9 +19,6 @@ const EXTRAS: ToolLink[] = [
   { title: "Case File", blurb: "Work out what cluttered evidence really shows.", href: "/think/deduction", group: "Reason it out" },
   { title: "Cross-Examine", blurb: "One witness is lying. Question them and prove it.", href: "/think/cross-examine", group: "Reason it out" },
   { title: "Codebreaker", blurb: "Spot concealed messages, name the method and decode them.", href: "/think/codes", group: "Reason it out" },
-  { title: "Puzzle", blurb: "Solve a puzzle, with hints when you need them.", href: "/think/puzzle", group: MORE },
-  { title: "Riddle", blurb: "Work out a riddle step by step.", href: "/think/riddle", group: MORE },
-  { title: "Guess Game", blurb: "Find the hidden answer by asking questions.", href: "/think/guess-game", group: MORE },
   { title: "Observation", blurb: "Practise noticing details in pictures.", href: "/think/observation-trainer", group: MORE },
   { title: "Foresight", blurb: "Think ahead about what a choice leads to.", href: "/think/foresight-trainer", group: MORE },
 ];

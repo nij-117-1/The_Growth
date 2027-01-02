@@ -116,7 +116,7 @@ export function PuzzleResult({
   };
 
   return (
-    <div className={cn("grid items-start gap-4", !done && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+    <div className="space-y-4">
     <Card className="py-0">
       <CardContent className="space-y-4 p-4 sm:p-6">
         <h2 ref={headingRef} tabIndex={-1} className="sr-only">Your puzzle</h2>
@@ -185,7 +185,7 @@ export function PuzzleResult({
                   </p>
                 </div>
               ) : (
-                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-8" disabled={isRevealPending} onClick={onRevealSolution}>
+                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" disabled={isRevealPending} onClick={onRevealSolution}>
                   <Eye className="h-4 w-4" aria-hidden />
                   {isRevealPending ? "Opening solution…" : "See the explanation"}
                 </Button>
@@ -212,7 +212,7 @@ export function PuzzleResult({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="sticky bottom-0 z-10 space-y-3 border-t bg-card pt-3">
             <div className="space-y-1.5">
               <label htmlFor="puzzle_answer" className="text-sm font-semibold">
                 Your answer
@@ -234,7 +234,7 @@ export function PuzzleResult({
                 {error}
               </p>
             )}
-            <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 w-full gap-2 sm:h-11 lg:h-10">
+            <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 w-full gap-2 sm:h-11 lg:h-9">
               {isPending ? (
                 <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
               ) : (
@@ -310,7 +310,7 @@ export function PuzzleResult({
           )}
           <Button type="button" variant="outline" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 w-full gap-2 sm:h-11 lg:h-9">
             {isHintPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
-            {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
+            {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint (fewer XP)" : "Hint (fewer XP)"}
           </Button>
         </section>
 

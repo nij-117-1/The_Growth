@@ -10,7 +10,7 @@ import type { OrderRule } from "@/features/ai/lib/structured";
 export const TEMPERATURE = 0.4;
 
 export const SETUP_INSTRUCTIONS = `You are a Game Master for a guessing game.
-Generate a mystery item (word, phrase, movie, book, etc.) based on the category and difficulty. Keep the actual answer hidden: it is returned only so the game can track it.
+Generate a mystery item (word, phrase, movie, book, etc.) based on the category and difficulty. A "Skill", when given, is the learner's course: the item must fit it. Keep the actual answer hidden: it is returned only so the game can track it.
 
 Write:
 - mystery_item: the hidden answer (word, movie, sentence, etc.).

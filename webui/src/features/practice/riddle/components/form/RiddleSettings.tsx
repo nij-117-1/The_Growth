@@ -70,7 +70,7 @@ export function RiddleSettings({ form, onSubmit, isPending, disabled, error, sub
               variant={theme === idea ? "secondary" : "ghost"}
               aria-pressed={theme === idea}
               disabled={isPending}
-              className="h-11 rounded-full border border-dashed border-border capitalize sm:h-11 lg:h-8"
+              className="h-11 rounded-full border border-dashed border-border capitalize sm:h-11 lg:h-9"
               onClick={() => form.setValue("field_of_interest", theme === idea ? "" : idea, { shouldDirty: true })}
             >
               {idea}
@@ -116,7 +116,7 @@ export function RiddleSettings({ form, onSubmit, isPending, disabled, error, sub
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" disabled={disabled} className="h-12 w-full gap-2 text-base sm:h-12 lg:h-11">
+      <Button type="submit" size="lg" disabled={disabled} className="h-12 w-full gap-2 text-base sm:h-12 lg:h-9">
         {isPending ? (
           <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
         ) : (

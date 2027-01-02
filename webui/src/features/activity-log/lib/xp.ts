@@ -66,7 +66,8 @@ function takeSelf(entry: ActivityEntry, selfUsed: Map<string, number>, want: num
 /** XP for one entry under the v2 rules. */
 function v2Xp(entry: ActivityEntry, selfUsed: Map<string, number>, repeats: Map<string, number>): number {
   if (entry.proof === "self") return takeSelf(entry, selfUsed, XP.self);
-  const key = `${entry.day}|${entry.source}|${entry.label}`;
+  // Apps in one cap group (such as the three logic games) share the count. Others count per source and label.
+  const key = `${entry.day}|${entry.capGroup ? `group:${entry.capGroup}` : `${entry.source}|${entry.label}`}`;
   const seen = (repeats.get(key) ?? 0) + 1;
   repeats.set(key, seen);
   if (seen > REPEAT_FULL_XP) return 0;

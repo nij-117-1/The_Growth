@@ -120,6 +120,8 @@ export type CoachResponse = z.infer<typeof CoachResponseSchema>;
 
 /** Persisted client-side session state for a running game. */
 export interface GuessGameSession {
+  /** Unique per game, so its result is logged once. Games saved before the log existed have none. */
+  roundId?: string;
   category: GameCategory;
   difficulty: GameDifficulty;
   mystery_item: string;

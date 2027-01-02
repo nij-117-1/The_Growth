@@ -186,7 +186,7 @@ export function RiddleResult({
                   </p>
                 </div>
               ) : (
-                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-8" onClick={onToggleSolution}>
+                <Button type="button" variant="ghost" className="h-11 gap-2 sm:h-11 lg:h-9" onClick={onToggleSolution}>
                   <Eye className="h-4 w-4" aria-hidden />
                   See the explanation
                 </Button>
@@ -214,7 +214,7 @@ export function RiddleResult({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="sticky bottom-0 z-10 space-y-3 border-t bg-card pt-3">
             <div className="space-y-1.5">
               <label htmlFor="riddle_answer" className="text-sm font-semibold">
                 Your answer
@@ -240,7 +240,7 @@ export function RiddleResult({
               </p>
             )}
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-10">
+              <Button type="button" size="lg" disabled={!userAnswer.trim() || busy} onClick={() => onEvaluate(userAnswer)} className="h-11 gap-2 sm:h-11 sm:flex-1 lg:h-9">
                 {isPending ? (
                   <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
                 ) : (
@@ -248,24 +248,24 @@ export function RiddleResult({
                 )}
                 {isPending ? "Checking answer…" : "Check answer"}
               </Button>
-              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2 sm:h-11 lg:h-10">
+              <Button type="button" variant="outline" size="lg" disabled={isHintPending || busy} onClick={onRequestHint} className="h-11 gap-2 sm:h-11 lg:h-9">
                 {isHintPending ? (
                   <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
                 ) : (
                   <Lightbulb className="h-4 w-4" aria-hidden />
                 )}
-                {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint" : "Get a hint"}
+                {isHintPending ? "Finding a hint…" : hints.length > 0 ? "Another hint (fewer XP)" : "Hint (fewer XP)"}
               </Button>
               <Button
                 type="button"
                 variant={confirmingGiveUp ? "destructive" : "ghost"}
                 size="lg"
                 disabled={busy}
-                className={cn("h-11 gap-2 sm:h-11 lg:h-10", !confirmingGiveUp && "text-muted-foreground")}
+                className={cn("h-11 gap-2 sm:h-11 lg:h-9", !confirmingGiveUp && "text-muted-foreground")}
                 onClick={() => (confirmingGiveUp ? onToggleSolution() : setConfirmingGiveUp(true))}
               >
                 <Eye className="h-4 w-4" aria-hidden />
-                {confirmingGiveUp ? "Tap again to reveal" : "Give up"}
+                {confirmingGiveUp ? "Tap again to reveal" : "Show the answer"}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground" aria-live="polite">

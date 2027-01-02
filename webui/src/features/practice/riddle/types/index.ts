@@ -99,6 +99,8 @@ export interface RiddleAttempt {
 
 /** Persisted state for an in-progress riddle round (the guess-until-correct game). */
 export interface RiddleRound {
+  /** Unique per round, so its result is logged once. Rounds saved before the log existed have none. */
+  id?: string;
   riddle: RiddleResponse;
   attempts: RiddleAttempt[];
   userAnswer: string;

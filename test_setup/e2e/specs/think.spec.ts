@@ -44,7 +44,7 @@ test.describe("/think", () => {
     }
     await expect(page.getByRole("link", { name: /^Bias Trainer Spot/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /^Case File Work out/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Guess Game Find/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Logic Games/ })).toBeVisible();
     await expectHealthy(page, problems);
   });
 

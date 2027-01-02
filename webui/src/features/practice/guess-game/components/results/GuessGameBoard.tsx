@@ -92,7 +92,7 @@ export function GuessGameBoard({
   const facts = session.facts ?? [];
   // Starter questions are for the opening moves only; once a question is asked they get out of the way.
   const starters = progress.questions === 0 ? pickStarterQuestions([], 3) : [];
-  const helperClass = "min-h-11 gap-2 sm:h-11 lg:h-8 lg:min-h-9";
+  const helperClass = "min-h-11 gap-2 sm:h-11 lg:h-9 lg:min-h-9";
 
   return (
     <div className="space-y-4">
@@ -170,7 +170,7 @@ export function GuessGameBoard({
             <p className="mt-2 text-xs tabular-nums text-muted-foreground">{gameSummary(session)}</p>
             <Button
               type="button"
-              className="mt-3 min-h-11 gap-2 whitespace-normal sm:h-11 lg:h-8 lg:min-h-9"
+              className="mt-3 min-h-11 gap-2 whitespace-normal sm:h-11 lg:h-9 lg:min-h-9"
               onClick={onPlayAgain}
               disabled={isPending}
             >
@@ -187,7 +187,7 @@ export function GuessGameBoard({
             messages={session.log}
             isPending={isPending}
             emptyDescription="Your clues and guesses will appear here."
-            className="h-[min(40dvh,20rem)]"
+            className="h-auto min-h-0"
           />
           {isPending && (
             <div className="flex flex-wrap items-center gap-2 border-t p-3 text-sm">
@@ -195,7 +195,7 @@ export function GuessGameBoard({
               <p role="status" className="min-w-0 flex-1 font-medium">
                 {pendingLabel ?? "Working…"}
               </p>
-              <Button type="button" variant="outline" size="sm" className="min-h-11 lg:min-h-8" onClick={onStop}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11 lg:min-h-9" onClick={onStop}>
                 Stop waiting
               </Button>
             </div>
@@ -208,7 +208,7 @@ export function GuessGameBoard({
             </div>
           )}
           {!over && (
-            <div className="space-y-3 border-t p-3">
+            <div className="sticky bottom-0 z-10 space-y-3 border-t bg-card p-3">
               {starters.length > 0 && !isPending && (
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground">Not sure where to start? Tap a question. Asking is free.</p>
@@ -219,7 +219,7 @@ export function GuessGameBoard({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="min-h-11 whitespace-normal text-left lg:min-h-8"
+                        className="min-h-11 whitespace-normal text-left lg:min-h-9"
                         onClick={() => onPlay("ask", question)}
                       >
                         {question}
@@ -235,7 +235,7 @@ export function GuessGameBoard({
                   variant={mode === "ask" ? "secondary" : "ghost"}
                   size="sm"
                   aria-pressed={mode === "ask"}
-                  className="min-h-11 lg:min-h-8"
+                  className="min-h-11 lg:min-h-9"
                   onClick={() => setMode("ask")}
                 >
                   Ask · free
@@ -245,7 +245,7 @@ export function GuessGameBoard({
                   variant={mode === "guess" ? "secondary" : "ghost"}
                   size="sm"
                   aria-pressed={mode === "guess"}
-                  className="min-h-11 lg:min-h-8"
+                  className="min-h-11 lg:min-h-9"
                   onClick={() => setMode("guess")}
                 >
                   Guess · uses a try
@@ -268,7 +268,7 @@ export function GuessGameBoard({
                   aria-label={mode === "ask" ? "Your yes/no question" : "Your guess"}
                   aria-describedby="guess-help"
                   wrapperClassName="flex-1"
-                  className="h-11 w-full bg-transparent md:max-lg:h-11 md:max-lg:text-base"
+                  className="h-11 w-full bg-transparent md:max-lg:h-9 md:max-lg:text-base"
                 />
                 <Button
                   type="button"
@@ -290,7 +290,7 @@ export function GuessGameBoard({
               <div className="flex flex-wrap items-center gap-1 border-t pt-2">
                 <Button type="button" variant="ghost" className={helperClass} disabled={isPending} onClick={() => onPlay("hint")}>
                   <Sparkles className="h-4 w-4" aria-hidden />
-                  Hint
+                  Hint (fewer XP)
                 </Button>
                 <Button type="button" variant="ghost" className={helperClass} disabled={isPending} onClick={() => onPlay("coach")}>
                   <LifeBuoy className="h-4 w-4" aria-hidden />

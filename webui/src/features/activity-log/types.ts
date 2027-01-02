@@ -57,6 +57,11 @@ export interface ActivityEntry {
   help?: number;
   /** v2: false for work that is logged but earns no XP, such as sleep or a feeling. Missing counts as true. */
   scored?: boolean;
+  /**
+   * v2: apps that share one daily repeat cap (docs/GAME_RULES.md, "Games share one cap"). Missing means the
+   * cap is per source and label, as before.
+   */
+  capGroup?: string;
 }
 
 export const DIFFICULTIES = [1, 2, 3, 4] as const;

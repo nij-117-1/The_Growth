@@ -12,7 +12,8 @@ test.describe("/think/riddle", () => {
   test("the page opens straight on the riddle, with a session switcher", async ({ page }) => {
     const problems = watchPage(page);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Riddle Generator", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Logic Games", level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Riddles", exact: true })).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: /^Sessions\./ }).click();
     await expect(page.getByRole("heading", { name: "Your riddles" })).toBeVisible();
     await expectHealthy(page, problems);

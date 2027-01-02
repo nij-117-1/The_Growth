@@ -1,6 +1,6 @@
 /**
  * The start of a puzzle: an optional theme, then one tap on a level writes the puzzle.
- * The levels stand as a staircase, with the learner's record on each step.
+ * The levels are a two by two grid, with the learner's record on each step.
  */
 "use client";
 
@@ -15,11 +15,11 @@ import { cognitiveDomainOptions, puzzleTypeOptions } from "../../lib/options";
 import { levelRecord } from "../../lib/progress";
 import { difficultyLevels, RANDOM_CHOICE, type DifficultyLevel, type PuzzleFormValues, type PuzzleRound } from "../../types";
 
-const LEVELS: Record<DifficultyLevel, { blurb: string; step: string }> = {
-  novice: { blurb: "One idea to spot. A warm-up.", step: "lg:min-h-32" },
-  intermediate: { blurb: "A few steps of reasoning.", step: "lg:min-h-40" },
-  expert: { blurb: "Traps and longer chains.", step: "lg:min-h-48" },
-  genius: { blurb: "Bring a pencil and patience.", step: "lg:min-h-56" },
+const LEVELS: Record<DifficultyLevel, { blurb: string }> = {
+  novice: { blurb: "One idea to spot. A warm-up." },
+  intermediate: { blurb: "A few steps of reasoning." },
+  expert: { blurb: "Traps and longer chains." },
+  genius: { blurb: "Bring a pencil and patience." },
 };
 
 interface LevelBoardProps {
@@ -52,7 +52,7 @@ export function LevelBoard({ form, rounds, suggested, isPending, disabled, error
       <InputField
         label="Theme (optional)"
         htmlFor="puzzle_topic"
-        className="h-11 text-base sm:h-11 lg:h-10"
+        className="h-11 text-base sm:h-11 lg:h-9"
         placeholder="e.g. Ancient Egypt, space travel"
         disabled={isPending}
         hint="Leave blank for a surprise."
@@ -62,7 +62,7 @@ export function LevelBoard({ form, rounds, suggested, isPending, disabled, error
 
       <fieldset disabled={disabled} className="space-y-2">
         <legend className="mb-2 text-base font-semibold">Pick a level to start</legend>
-        <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:items-end">
+        <ul className="grid grid-cols-2 gap-2">
           {difficultyLevels.map((name, index) => {
             const record = levelRecord(rounds, name);
             const isSuggested = name === suggested;
@@ -73,7 +73,6 @@ export function LevelBoard({ form, rounds, suggested, isPending, disabled, error
                   onClick={() => onStart(name)}
                   className={cn(
                     "flex h-full w-full flex-col items-start justify-between gap-2 rounded-xl border p-3 sm:p-4 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60 motion-reduce:transition-none",
-                    LEVELS[name].step,
                     isSuggested ? "border-primary bg-primary/10 hover:bg-primary/20" : "border-border bg-card hover:border-primary/60 hover:bg-muted",
                   )}
                 >
@@ -120,7 +119,7 @@ export function LevelBoard({ form, rounds, suggested, isPending, disabled, error
         </p>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start lg:flex-col lg:items-stretch">
         <Button type="button" variant="outline" className="h-11 gap-2 sm:h-11 lg:h-9" disabled={disabled} onClick={() => onStart(RANDOM_CHOICE)}>
           <Shuffle className="h-4 w-4" aria-hidden />
           Surprise me with any level
@@ -135,7 +134,7 @@ export function LevelBoard({ form, rounds, suggested, isPending, disabled, error
             </span>
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <CustomSelectField
               label="Puzzle Type"
               name="puzzle_type"

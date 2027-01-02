@@ -37,6 +37,7 @@ export function toEntry(value: unknown): ActivityEntry | null {
   }
   if (DIFFICULTIES.includes(raw.difficulty as Difficulty)) entry.difficulty = raw.difficulty as Difficulty;
   if (raw.scored === false) entry.scored = false;
+  if (typeof raw.capGroup === "string" && raw.capGroup && raw.capGroup.length <= 40) entry.capGroup = raw.capGroup;
   return entry;
 }
 

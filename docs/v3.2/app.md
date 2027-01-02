@@ -21,7 +21,7 @@ Names in brackets become modes. An app without brackets does not change.
 ### Think: 18 to 8
 
 - [ ] **Think Drills** `/think` (Think Drills, Bias Trainer `/think/bias`)
-- [ ] **Logic Games** `/think/puzzle` (Puzzles, Riddles `/think/riddle`, Guess Game `/think/guess-game`)
+- [ ] **Logic Games** `/think/logic` start page with cards (Puzzles `/think/puzzle`, Riddles `/think/riddle`, Guess Game `/think/guess-game`). Each mode keeps its own address; the start page is the one the catalogue and the Think hub link to.
 - [ ] **Maths** `/think/maths` (Maths track, Maths Coach `/think/coach`)
 - [ ] **Codes** `/think/codes` (Codebreaker, Signal Desk `/think/codes/signals`, Steganography Lab `/think/codes/stego`)
 - [ ] **Detective** `/think/deduction` (Case File, Cross-Examine `/think/cross-examine`)
