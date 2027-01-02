@@ -1,11 +1,13 @@
 /**
- * Dashboard v2 (docs/v3.2/dashboard.md). Lives at /dashboardv2, beside the current dashboard,
- * which it does not change. Desktop first: the level card on top, then Today and My skills side by
+ * Dashboard v2 (docs/v3.2/dashboard.md). It is the main dashboard at /dashboard. Desktop first: the level card on top, then Today and My skills side by
  * side, then the apps from the same catalogue. Numbers come from the activity log through score(),
  * and skill rows use the same code as the Overview.
  */
 import Link from "next/link";
+import { Suspense } from "react";
+import { MotivationQuote, MotivationQuoteSkeleton } from "@/features/dashboard/components/MotivationQuote";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import { resolveProfile } from "@/features/ai/lib/llm";
 import { readActivity } from "@/features/activity-log/lib/store";
 import { score } from "@/features/activity-log/lib/xp";
@@ -28,7 +30,7 @@ const CARD = "rounded-2xl border border-border bg-card p-4 sm:p-5";
 const LINK =
   "inline-flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
-export async function DashboardV2() {
+export async function DashboardV2({ denied = false }: { denied?: boolean }) {
   const identity = await validateIdentity();
   const now = new Date();
   const today = dateKey(now);
@@ -64,7 +66,7 @@ export async function DashboardV2() {
       <h1 className="sr-only">Dashboard</h1>
 
       <DashboardNotices
-        denied={false}
+        denied={denied}
         mustChangePassword={Boolean(account?.mustChangePassword)}
         announcement={announcement?.markdown ?? null}
       />
@@ -122,6 +124,12 @@ export async function DashboardV2() {
         )}
       </section>
 
+      <div>
+        <Button asChild className="min-h-11 sm:min-h-9">
+          <Link href="/tasks">Tasks</Link>
+        </Button>
+      </div>
+
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <TodayPanel items={items} next={next} week={day.week} quest secondary={goal !== null && goal.value === null} />
         {skills === null ? (
@@ -131,13 +139,15 @@ export async function DashboardV2() {
         )}
       </div>
 
+      {/* The same motivation card as inside a skill. It has its own boundary, so a slow quote does not hold the page. */}
+      <Suspense fallback={<MotivationQuoteSkeleton />}>
+        <MotivationQuote />
+      </Suspense>
+
       {/* Apps: the same catalogue as the current dashboard. Each category opens its own page. */}
       <section aria-labelledby="v2-apps" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 id="v2-apps" className="text-lg font-semibold">Apps</h2>
-          <Link href="/dashboard" className="text-sm font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
-            Current dashboard
-          </Link>
         </div>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {catalogue.categories.map((category) => (

@@ -25,7 +25,7 @@ export function CategoryDashboard({ category }: { category: CategorySection }) {
         {about && <p className="text-muted-foreground">{about}</p>}
         <p className="text-sm text-muted-foreground">
           {category.count} {category.count === 1 ? "app" : "apps"} ·{" "}
-          <Link href="/dashboard?view=overview" className="font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+          <Link href="/dashboard" className="font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
             Back to Overview
           </Link>
         </p>

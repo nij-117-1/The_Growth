@@ -25,7 +25,7 @@ export function SkillStatusPanel({ rows, logFailed }: { rows: SkillRow[]; logFai
           <Target className="size-5 text-muted-foreground" aria-hidden="true" />
           My skills
         </h2>
-        <Link href="/dashboard?view=skill" className="text-sm font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+        <Link href="/dashboard" className="text-sm font-medium text-primary underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
           Open a skill board
         </Link>
       </div>

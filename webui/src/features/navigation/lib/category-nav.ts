@@ -117,10 +117,27 @@ export function categoryOf(pathname: string): string | null {
   return href ? (APP_PLACES.get(RELATED.get(href) ?? href)?.category ?? null) : null;
 }
 
-/** Each category's own dashboard. Personal and General have one; skill categories live on the By skill view. */
-const CATEGORY_HOME: Record<string, string> = { Personal: "/personal", General: "/general" };
+/** Each category's own home. Personal and General have one; skill categories open the main dashboard. */
+const CATEGORY_HOME: Record<string, string> = {
+  Personal: "/personal",
+  General: "/general",
+  Wellbeing: "/wellbeing",
+  Communicate: "/communicate",
+  Remember: "/remember",
+  "Test yourself": "/test-yourself",
+  "Work and money": "/work",
+  Organise: "/organise",
+};
 
-export const categoryHref = (title: string) => CATEGORY_HOME[title] ?? "/dashboard?view=skill";
+/** Where a dashboard card opens for a category whose own page already sets its sidebar (so the sidebar is unchanged). */
+const CATEGORY_PAGE: Record<string, string> = {
+  Think: "/think",
+  Create: "/create",
+  Language: "/linguistic",
+  Learn: "/learn",
+};
+
+export const categoryHref = (title: string) => CATEGORY_HOME[title] ?? CATEGORY_PAGE[title] ?? "/dashboard";
 
 let cached: Map<string, AreaDefinition> | null = null;
 

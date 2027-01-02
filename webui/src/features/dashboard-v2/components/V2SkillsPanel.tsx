@@ -56,7 +56,7 @@ export function V2SkillsPanel({ skills, log, today }: { skills: SkillIndex[]; lo
               return (
                 <li key={row.id} className="min-w-0">
                   <Link
-                    href={`/dashboardv2/skills/${row.id}`}
+                    href={`/dashboard/skills/${row.id}`}
                     className="group flex h-full min-h-11 flex-col gap-2 rounded-xl border border-border bg-card p-4 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="flex items-start justify-between gap-2">
@@ -94,7 +94,7 @@ export function V2SkillsPanel({ skills, log, today }: { skills: SkillIndex[]; lo
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
           Archived:
           {archived.map((skill) => (
-            <Link key={skill.id} href={`/dashboardv2/skills/${skill.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground lg:min-h-9">
+            <Link key={skill.id} href={`/dashboard/skills/${skill.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground lg:min-h-9">
               {skill.name}
             </Link>
           ))}

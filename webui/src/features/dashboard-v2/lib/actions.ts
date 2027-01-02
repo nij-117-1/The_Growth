@@ -32,7 +32,7 @@ export async function createSkillV2(input: { name: unknown; kind: unknown }): Pr
   if (!isKind(input.kind)) return fail("Choose what kind of skill this is.");
   try {
     const skill = await createSkill(username, { name, kind: input.kind });
-    revalidatePath("/dashboardv2");
+    revalidatePath("/dashboard");
     return { ok: true, id: skill.id };
   } catch (error) {
     console.error("[dashboard-v2] Could not create a skill:", error);
@@ -46,8 +46,8 @@ export async function addSubskillV2(skillId: string, name: unknown): Promise<V2A
   if (!clean) return fail(`Give the subskill a name of 1 to ${SUBSKILL_NAME_MAX} characters.`);
   try {
     await updateSkill(username, skillId, (skill) => withNewSubskill(skill, clean, randomUUID()));
-    revalidatePath(`/dashboardv2/skills/${skillId}`);
-    revalidatePath("/dashboardv2");
+    revalidatePath(`/dashboard/skills/${skillId}`);
+    revalidatePath("/dashboard");
     return { ok: true };
   } catch (error) {
     console.error("[dashboard-v2] Could not add a subskill:", error);
@@ -61,7 +61,7 @@ export async function renameSubskillV2(skillId: string, subskillId: string, name
   if (!clean) return fail(`Give the subskill a name of 1 to ${SUBSKILL_NAME_MAX} characters.`);
   try {
     await updateSkill(username, skillId, (skill) => withRenamed(skill, subskillId, clean));
-    revalidatePath(`/dashboardv2/skills/${skillId}`);
+    revalidatePath(`/dashboard/skills/${skillId}`);
     return { ok: true };
   } catch (error) {
     console.error("[dashboard-v2] Could not rename a subskill:", error);
@@ -74,7 +74,7 @@ export async function setSubskillArchivedV2(skillId: string, subskillId: string,
   const { username } = await validateIdentity();
   try {
     await updateSkill(username, skillId, (skill) => withArchived(skill, subskillId, archived === true));
-    revalidatePath(`/dashboardv2/skills/${skillId}`);
+    revalidatePath(`/dashboard/skills/${skillId}`);
     return { ok: true };
   } catch (error) {
     console.error("[dashboard-v2] Could not change a subskill:", error);
@@ -89,7 +89,7 @@ export async function setSubskillLevelV2(skillId: string, subskillId: string, le
   if (level !== null && !chosen) return fail("Choose a level from the list.");
   try {
     await updateSkill(username, skillId, (skill) => withLevel(skill, subskillId, chosen, "you"));
-    revalidatePath(`/dashboardv2/skills/${skillId}`);
+    revalidatePath(`/dashboard/skills/${skillId}`);
     return { ok: true };
   } catch (error) {
     console.error("[dashboard-v2] Could not set a level:", error);

@@ -336,7 +336,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents, places }:
             parentTitle={parentThread ? parentThread.title : undefined}
             onOpenParent={parentThread ? () => selectThread(parentThread.id) : undefined}
             onAgentChange={selectAgent}
-            place={place && { label: placeLabel(place, places), href: `/dashboardv2/skills/${place.skillId}?tab=agents` }}
+            place={place && { label: placeLabel(place, places), href: `/dashboard/skills/${place.skillId}?tab=agents` }}
             onLeavePlace={() => goTo(chatUrl(agentId))}
             onOpenHistory={openHistory}
             onNewThread={newThread}

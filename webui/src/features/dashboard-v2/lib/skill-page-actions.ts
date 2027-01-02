@@ -20,8 +20,8 @@ type Result = { ok: true } | { ok: false; error: string };
 const FAILED: Result = { ok: false, error: "Could not save. Please try again." };
 
 function refresh(skillId: string) {
-  revalidatePath(`/dashboardv2/skills/${skillId}`);
-  revalidatePath("/dashboardv2");
+  revalidatePath(`/dashboard/skills/${skillId}`);
+  revalidatePath("/dashboard");
 }
 
 async function changeBoard(skillId: string, change: (board: SkillBoardData) => SkillBoardData): Promise<Result> {

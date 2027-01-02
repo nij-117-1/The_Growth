@@ -33,7 +33,7 @@ export function SkillFocusBar() {
         onClick={() =>
           startTransition(async () => {
             await endSkillFocus();
-            router.push("/dashboard?view=skill");
+            router.push("/dashboard");
           })
         }
       >

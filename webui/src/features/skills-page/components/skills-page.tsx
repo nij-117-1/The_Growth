@@ -124,7 +124,7 @@ export function SkillsPage({ state }: { state: MasterSubjectsState }) {
           {list.inUse.description && <p className="mt-1 line-clamp-2 text-sm break-words text-muted-foreground">{list.inUse.description}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button className={ROW_BUTTON} asChild>
-              <Link href="/dashboard?view=skill">Open its board</Link>
+              <Link href={`/dashboard/skills/${list.inUse.id}`}>Open this skill</Link>
             </Button>
             <Button variant="outline" className={ROW_BUTTON} asChild>
               <Link href="/learn/knowledge-map">

@@ -52,7 +52,7 @@ export function SkillHeaderActions({ skill, others, tab }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {others.length > 1 && (
-        <Select value={skill.id} onValueChange={(id) => router.push(`/dashboardv2/skills/${id}${tab === "overview" ? "" : `?tab=${tab}`}`)}>
+        <Select value={skill.id} onValueChange={(id) => router.push(`/dashboard/skills/${id}${tab === "overview" ? "" : `?tab=${tab}`}`)}>
           <SelectTrigger aria-label="Switch skill" className="h-11 w-48 lg:h-9">
             <SelectValue />
           </SelectTrigger>

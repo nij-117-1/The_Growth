@@ -2,5 +2,5 @@
 import { redirect } from "next/navigation";
 
 export default function SkillPreviewRedirect() {
-  redirect("/dashboard?view=skill");
+  redirect("/dashboard");
 }

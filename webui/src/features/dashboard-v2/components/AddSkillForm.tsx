@@ -27,7 +27,7 @@ export function AddSkillForm() {
         return;
       }
       setName("");
-      router.push(`/dashboardv2/skills/${result.id}`);
+      router.push(`/dashboard/skills/${result.id}`);
     });
   }
 

@@ -210,7 +210,7 @@ export function SkillCoach({ skillId, coach, subskills }: Props) {
           </ul>
         )}
         <p className="text-xs text-muted-foreground">The level sets the starting difficulty of a new practice session. It gives no XP.</p>
-        <Link href={`/dashboardv2/skills/${skillId}?tab=subskills`} className={`${LINK} text-sm`}>Rename or archive subskills</Link>
+        <Link href={`/dashboard/skills/${skillId}?tab=subskills`} className={`${LINK} text-sm`}>Rename or archive subskills</Link>
       </section>
     </div>
   );

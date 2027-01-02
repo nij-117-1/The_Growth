@@ -69,7 +69,13 @@ test("every category has a sidebar, and detail pages keep their app marked", () 
 test("Personal and General open their own dashboards, and keep their own sidebar there", () => {
   assert.equal(categoryHref("Personal"), "/personal");
   assert.equal(categoryHref("General"), "/general");
-  assert.equal(categoryHref("Think"), "/dashboard?view=skill");
+  assert.equal(categoryHref("Think"), "/think");
+  assert.equal(categoryHref("Language"), "/linguistic");
+  assert.equal(categoryHref("Work and money"), "/work");
+  assert.equal(categoryHref("Organise"), "/organise");
+  assert.equal(categoryHref("Nonexistent"), "/dashboard");
+  assert.equal(categoryHref("Wellbeing"), "/wellbeing");
+  assert.equal(categoryOf("/wellbeing"), "Wellbeing");
   assert.equal(categoryOf("/personal"), "Personal");
   assert.equal(categoryOf("/general"), "General");
 });

@@ -75,7 +75,7 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
   const right = mine ? accuracy(mine) : null;
   const active = skill.subskills.filter((item) => !item.archived && !item.mergedInto);
   const stats = mine ? subskillStats(active, mine) : null;
-  const href = `/dashboardv2/skills/${skill.id}`;
+  const href = `/dashboard/skills/${skill.id}`;
 
   const tiles: [string, string][] = [
     ["This week", status ? `${status.week} done` : "—"],
@@ -88,7 +88,7 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Link href="/dashboardv2" className={`${LINK} gap-1 text-sm`}>
+          <Link href="/dashboard" className={`${LINK} gap-1 text-sm`}>
             <ArrowLeft className="size-4" aria-hidden="true" />
             Dashboard
           </Link>
@@ -256,7 +256,7 @@ function Overview({
               {next ? next.reason : "Add subskills to get a suggestion for what to practise."}
             </p>
             {!next && (
-              <Link href={`/dashboardv2/skills/${skill.id}?tab=subskills`} className={`${LINK} text-sm`}>Add subskills</Link>
+              <Link href={`/dashboard/skills/${skill.id}?tab=subskills`} className={`${LINK} text-sm`}>Add subskills</Link>
             )}
           </div>
           <PracticeLinks skillId={skill.id} subskillId={next?.subskill.id} name={next ? next.subskill.name : skill.name} primary />

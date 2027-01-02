@@ -1,5 +1,7 @@
 # v3.2 dashboard
 
+Status: this is the main dashboard at `/dashboard`. `/dashboardv2` redirects there, and `/dashboard/skills/<id>` is one skill. The old "By skill" view is no longer routed.
+
 The first screen built in v3.2. A proposal. Desktop only, and it must fit 1366 by 768 without scrolling the page. Phone layouts keep working.
 
 ## What it answers

@@ -27,10 +27,10 @@ export function CategoryHub({ hubId, category }: { hubId: string; category: Cate
         description={about ?? `${category.title} apps`}
         actions={
           <Link
-            href="/dashboard?view=overview"
+            href="/dashboard"
             className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
           >
-            Back to Overview
+            Back to dashboard
           </Link>
         }
       />
@@ -44,10 +44,10 @@ export function CategoryHub({ hubId, category }: { hubId: string; category: Cate
           <div className="space-y-3 rounded-xl border border-dashed border-border p-6 text-center">
             <p className="text-sm">No apps here yet.</p>
             <Link
-              href="/dashboard?view=overview"
+              href="/dashboard"
               className="inline-flex min-h-11 items-center justify-center font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
             >
-              Add apps from Overview
+              Add apps from the dashboard
             </Link>
           </div>
         }

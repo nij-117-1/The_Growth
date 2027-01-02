@@ -104,7 +104,7 @@ export function SkillManager({ state }: { state: MasterSubjectsState }) {
                   )}
                   {active && (
                     <Button variant="outline" className={ROW_BUTTON} asChild>
-                      <Link href="/dashboard?view=skill">Open its board</Link>
+                      <Link href={`/dashboard/skills/${subject.id}`}>Open this skill</Link>
                     </Button>
                   )}
                   <Button variant="ghost" className={ROW_BUTTON} asChild>

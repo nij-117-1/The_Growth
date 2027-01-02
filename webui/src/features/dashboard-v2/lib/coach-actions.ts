@@ -44,8 +44,8 @@ const INSTRUCTIONS = `You are the coach for one skill. You help the person split
 - Stay on this skill.`;
 
 function refresh(skillId: string) {
-  revalidatePath(`/dashboardv2/skills/${skillId}`);
-  revalidatePath("/dashboardv2");
+  revalidatePath(`/dashboard/skills/${skillId}`);
+  revalidatePath("/dashboard");
 }
 
 const coachPlace = (skillId: string) => ({ area: "skill", skillId }) as const;
