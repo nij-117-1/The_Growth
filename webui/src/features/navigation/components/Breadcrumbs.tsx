@@ -21,9 +21,13 @@ const LAST_SEGMENT_LABELS: Record<string, string> = {
 
 const LINK = "inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
+/** Logic Games has its own title and mode switch at the top, so the trail is not shown there. */
+const OWN_HEADER_PATHS = ["/think/logic", "/think/puzzle", "/think/riddle", "/think/guess-game"];
+
 export function Breadcrumbs() {
   const pathname = usePathname();
   const { title } = usePageTitle();
+  if (OWN_HEADER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return null;
   // Admin-only entries are only matched on admin URLs, which the server already guards.
   const { area, item } = locatePage(pathname, true);
   if (!area || !item || pathname === item.href) return null;

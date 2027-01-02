@@ -21,7 +21,7 @@ Names in brackets become modes. An app without brackets does not change.
 ### Think: 18 to 8
 
 - [ ] **Think Drills** `/think` (Think Drills, Bias Trainer `/think/bias`)
-- [ ] **Logic Games** `/think/logic` start page with cards (Puzzles `/think/puzzle`, Riddles `/think/riddle`, Guess Game `/think/guess-game`). Each mode keeps its own address; the start page is the one the catalogue and the Think hub link to.
+- [x] **Logic Games** `/think/logic` start page with cards (Puzzles `/think/puzzle`, Riddles `/think/riddle`, Guess Game `/think/guess-game`). Built; see "Logic Games as built" below.
 - [ ] **Maths** `/think/maths` (Maths track, Maths Coach `/think/coach`)
 - [ ] **Codes** `/think/codes` (Codebreaker, Signal Desk `/think/codes/signals`, Steganography Lab `/think/codes/stego`)
 - [ ] **Detective** `/think/deduction` (Case File, Cross-Examine `/think/cross-examine`)
@@ -124,6 +124,24 @@ Names in brackets become modes. An app without brackets does not change.
 - **Milestones and Scoreboard.** One is "I can do this", the other is a number over time.
 - **Memory Drills and Review.** One trains memory itself, the other keeps what you learned.
 
+## Logic Games as built
+
+One app, separate from Think Drills and from the skill board.
+
+- **Start page** `/think/logic` with three cards. Each mode keeps its own address: `/think/puzzle`, `/think/riddle`, `/think/guess-game`. Old addresses are folded into the start page (`FOLDED_APPS`).
+- **Category:** its own "Logic Games" category in `pages.ts`. It is in `GENERAL_CATEGORIES`, so the skill board does not offer it. It is not a tile on Think Drills. It stays in the Think sidebar and in search.
+- **Layout:** two columns on desktop. Setup and the record on the left, the question and replies on the right, one footer row. Each column scrolls on its own. No breadcrumb trail, because the page has its own title and mode switch.
+- **Skill and subskill:** chosen in the game's own session bar, not from a skill board. The server checks the place belongs to the person, then sends the **Skill** and **Subskill** names to the model when it writes a riddle, puzzle or guess item. In a subskill session the subskill name is the topic. A skill name typed as the topic is refused.
+- **XP and log:** each finished round is written once, as a `measured` Mind entry keyed `<game>:<roundId>`, with `capGroup: "logic-games"` so the three games share one daily cap of 3 rounds. Hints count as help. Games never count as a trial.
+
+Still open:
+- The solve verdict comes from the browser. The server verifies nothing in the solve, so the round can be claimed solved. Decide how the server should hold the verdict.
+- "Show the answer" with no real try should earn 10 XP. It currently earns 20.
+- Stage and trial code must skip these entries (they carry `subskillId`).
+- Riddle and guess rounds saved before the round id existed cannot be logged.
+- The follow-up calls (riddle checking and hints, the guess game's questions, hints and coaching) do not send the skill names yet.
+- Layout is not checked in a browser at 1366×768 or 1920×1080.
+
 ## Rules that must survive a merge
 
 - **Different apps for a trial.** `GAME_RULES.md` asks for up to 5 different apps. Merging makes that harder. My suggestion: each mode counts as its own kind of practice, except Logic Games, which counts once. Needs your decision.
@@ -142,7 +160,7 @@ Names in brackets become modes. An app without brackets does not change.
 ## Order
 
 1. **Already close in the code:** Language Quiz, Test, Money, Codes, Craft Studios, Memory Drills.
-2. **Same goal, separate pages:** Logic Games, Learn a topic, What to learn next, Sources, Review, Food, Tasks.
+2. **Same goal, separate pages:** Learn a topic, What to learn next, Sources, Review, Food, Tasks.
 3. **Largest screens, one at a time:** Conversations, Scenarios, Speaking.
 
 Start with **Test** as the model app. It is central to the game rules, and it will show whether the layout works before the others follow.
