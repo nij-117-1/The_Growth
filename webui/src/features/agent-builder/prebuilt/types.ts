@@ -22,6 +22,8 @@ export interface ChatSettingField {
   placeholder?: string;
   maxLength: number;
   multiline?: boolean;
+  /** Shown as a dropdown with these choices. */
+  options?: string[];
 }
 
 /** A one-tap request offered under the latest reply. */
@@ -52,6 +54,8 @@ export interface PrebuiltAgent {
   memory?: boolean;
   /** New chats start with the canvas on. */
   canvas?: boolean;
+  /** New chats start with diagrams on. Each chat can switch them. */
+  diagram?: boolean;
   settings?: ChatSettingField[];
   /** Asked before a new chat starts. */
   form?: FormField[];

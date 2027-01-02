@@ -2,6 +2,7 @@
 import "server-only";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
+import { readChoices } from "./memory-store";
 import { isAgentInSkill, memoryId, setSelectedOnly, setSkill, type SkillRules } from "./skill-scope";
 
 const OFF = "agent-builder.skills-off";
@@ -46,8 +47,8 @@ export async function agentsInSkill(username: string, subjectId?: string): Promi
   return (agentId) => isAgentInSkill(agentId, skill, off, only);
 }
 
-/** The agent's memory folder in the user's active skill. */
+/** The agent's memory folder in the user's active skill, or its one folder if the user shares it across skills. */
 export async function activeMemoryId(username: string, agentId: string): Promise<string> {
-  const { activeId, legacyId } = await getMasterSubjectScope(username);
-  return memoryId(agentId, activeId, legacyId);
+  const [{ activeId, legacyId }, choices] = await Promise.all([getMasterSubjectScope(username), readChoices(username)]);
+  return memoryId(agentId, activeId, legacyId, choices[agentId]?.everywhere);
 }

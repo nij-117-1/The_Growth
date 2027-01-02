@@ -123,6 +123,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const [profile, setProfile] = useState(agent?.profileEnabled ?? false);
   const [dashboard, setDashboard] = useState(agent?.dashboardEnabled ?? false);
   const [canvas, setCanvas] = useState(agent?.canvasEnabled ?? false);
+  const [diagrams, setDiagrams] = useState(agent?.diagramEnabled ?? false);
   const [cardsOn, setCardsOn] = useState(agent?.cardsEnabled ?? false);
   const [persona, setPersona] = useState(agent?.persona ?? false);
   const [chatRoomEligible, setChatRoomEligible] = useState(agent?.chatRoomEligible ?? false);
@@ -204,6 +205,8 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
     else formData.delete("dashboardEnabled");
     if (canvas) formData.set("canvasEnabled", "on");
     else formData.delete("canvasEnabled");
+    if (diagrams) formData.set("diagramEnabled", "on");
+    else formData.delete("diagramEnabled");
     if (persona) formData.set("persona", "on");
     else formData.delete("persona");
     if (chatRoomEligible || persona) formData.set("chatRoomEligible", "on");
@@ -239,7 +242,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
   const counts: Record<SectionId, number> = {
     setup: 0,
     opening: starterList(starters).length + startForm.length,
-    abilities: (persona ? [persona] : [memory, profile, dashboard, canvas, cardsOn, chatRoomEligible]).filter(Boolean).length,
+    abilities: (persona ? [persona] : [memory, profile, dashboard, canvas, diagrams, cardsOn, chatRoomEligible]).filter(Boolean).length,
     tools: persona ? 0 : serverCount + skills.length + subAgentIds.length,
   };
 
@@ -423,6 +426,7 @@ export function AgentEditor({ agent, seed, candidates, models, prompts, skillLib
                   { label: "Profile", help: "Reads and updates the user's shared profile, which can reach this agent's tools.", on: profile, set: setProfile },
                   { label: "Dashboard", help: "Posts topics to the user's shared dashboard and acts on them.", on: dashboard, set: setDashboard },
                   { label: "Canvas", help: "A document beside the chat that you both edit. Needs a model with tool calling.", on: canvas, set: setCanvas },
+                  { label: "Diagrams", help: "Flowcharts and mind maps beside the chat. Needs a model with tool calling.", on: diagrams, set: setDiagrams },
                   { label: "Cards", help: "Shows answers as cards you define. Needs a model with tool calling.", on: cardsOn, set: setCardsOn },
                 ].map((ability) => <SwitchRow key={ability.label} label={ability.label} help={ability.help} checked={ability.on} onChange={edit(ability.set)} />)}
             </div>

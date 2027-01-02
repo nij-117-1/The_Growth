@@ -4,7 +4,8 @@
 /**
  * Server actions for the chat page: list, create, delete and load the
  * conversations of one agent. Every action runs under the signed-in user.
- */
+ */import { checkPlace } from "@/features/sessions/lib/place-check";
+import type { SessionPlace } from "@/features/sessions/lib/session-place";
 import { toAISdkMessages } from "@mastra/ai-sdk/ui";
 import type { UIMessage } from "ai";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
@@ -22,6 +23,7 @@ import {
   type ChatThread,
 } from "../lib/chat-threads";
 import { canvasOn } from "../lib/canvas-text";
+import { diagramOn } from "../lib/diagram";
 import { messageText } from "../lib/chat-export";
 import { readConcepts, readSettings, replyKey, type KeyConcept } from "../lib/chat-extras";
 import {
@@ -38,6 +40,7 @@ import { enabledPrebuiltIds } from "../lib/prebuilt-store";
 import { agentsInSkill } from "../lib/skill-scope-store";
 import { resolveAgent } from "../lib/resolve-agent";
 import { summariseConversation } from "../lib/summarise";
+import { readQuizAnswers, type QuizAnswers } from "../lib/workspace";
 import {
   isFeedbackReason,
   listFeedback,
@@ -67,6 +70,9 @@ export interface ChatHistory {
   concepts: Record<string, KeyConcept[]>;
   /** Whether the canvas is on for this chat. Null for remote agents, which cannot use it. */
   canvas: boolean | null;
+  /** The same for diagrams. */
+  diagram: boolean | null;
+  quizAnswers: QuizAnswers;
 }
 
 export interface ChatContext extends ContextStats {
@@ -89,7 +95,7 @@ export async function listChatThreads(agentId: string): Promise<ChatThread[]> {
   return listOwnedThreads(agentId, await currentUser());
 }
 
-export async function createChatThread(agentId: string): Promise<ChatThread> {
+export async function createChatThread(agentId: string, place?: SessionPlace): Promise<ChatThread> {
   const username = await currentUser();
   const config = await resolveAgent(agentId, username);
   if (!config && !(await getA2AAgent(agentId))) throw new Error("This agent no longer exists.");
@@ -97,7 +103,8 @@ export async function createChatThread(agentId: string): Promise<ChatThread> {
     throw new Error("This agent is turned off. Turn it on to start a chat.");
   }
   if (!(await agentsInSkill(username))(agentId)) throw new Error("This agent is turned off for this skill.");
-  return createOwnedThread(agentId, username);
+  // A remote agent cannot be told the place, so its chats have none.
+  return createOwnedThread(agentId, username, config ? await checkPlace(username, place ?? null) : null);
 }
 
 /**
@@ -239,7 +246,7 @@ function applyPausedToolCalls(messages: UIMessage[], paused: PausedToolCall[]) {
 
 export async function loadChatMessages(agentId: string, threadId: string): Promise<ChatHistory> {
   const resourceId = await currentUser();
-  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null, settings: {}, concepts: {}, canvas: null };
+  const empty: ChatHistory = { messages: [], adminPendingToolCallIds: [], feedback: {}, feedbackReasons: {}, context: null, settings: {}, concepts: {}, canvas: null, diagram: null, quizAnswers: {} };
 
   const config = await resolveAgent(agentId, resourceId);
   const remote = config ? undefined : await getA2AAgent(agentId);
@@ -274,7 +281,7 @@ export async function loadChatMessages(agentId: string, threadId: string): Promi
   };
 
   const paused = await listPausedToolCalls(config, threadId, memoryResource);
-  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context, settings, concepts, canvas: canvasOn(thread?.metadata, config.canvasEnabled) };
+  return { ...applyPausedToolCalls(history, paused), feedback, feedbackReasons, context, settings, concepts, canvas: canvasOn(thread?.metadata, config.canvasEnabled), diagram: diagramOn(thread?.metadata, config.diagramEnabled), quizAnswers: readQuizAnswers(thread?.metadata) };
 }
 
 /** The signed-in user's conversation with a saved agent, or an error to show. */

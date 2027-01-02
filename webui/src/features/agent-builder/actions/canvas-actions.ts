@@ -1,10 +1,11 @@
 "use server";
 
-/** The canvas of the signed-in user's own conversations. */
+/** What sits beside the signed-in user's own conversations: the canvas, the on/off switches and quiz answers. */
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { CanvasConflictError, changeCanvas, readCanvas, readCanvasVersion } from "../lib/canvas-store";
 import type { CanvasView } from "../lib/canvas-text";
-import { findOwnedThread, saveThreadCanvas } from "../lib/chat-threads";
+import { findOwnedThread, saveThreadCanvas, saveThreadDiagram, saveThreadQuizAnswer } from "../lib/chat-threads";
+import { validAnswer } from "../lib/workspace";
 
 export type CanvasResult = { ok: true; canvas: CanvasView } | { ok: false; error: string; conflict?: boolean };
 
@@ -70,5 +71,30 @@ export async function setChatCanvas(agentId: string, threadId: string, enabled: 
   } catch (error) {
     console.error("Could not switch the canvas", error);
     return { ok: false, error: "Could not save. Try again." };
+  }
+}
+
+/** Turns diagrams, and the agent's diagram tool, on or off for one conversation. */
+export async function setChatDiagram(agentId: string, threadId: string, enabled: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await owner(agentId, threadId))) return { ok: false, error: GONE };
+  try {
+    await saveThreadDiagram(threadId, enabled === true);
+    return { ok: true };
+  } catch (error) {
+    console.error("Could not switch diagrams", error);
+    return { ok: false, error: "Could not save. Try again." };
+  }
+}
+
+/** Keeps a quiz choice with the conversation, so it is still there after closing the panel or reloading. */
+export async function saveQuizAnswer(agentId: string, threadId: string, key: string, question: number, choice: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await owner(agentId, threadId))) return { ok: false, error: GONE };
+  if (!validAnswer(key, question, choice)) return { ok: false, error: "Invalid answer." };
+  try {
+    await saveThreadQuizAnswer(threadId, key, question, choice);
+    return { ok: true };
+  } catch (error) {
+    console.error("Could not save a quiz answer", error);
+    return { ok: false, error: "Could not save your answer." };
   }
 }

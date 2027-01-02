@@ -5,7 +5,8 @@ import { listAgents } from "@/features/agent-builder/lib/agent-store";
 import { personalState } from "@/features/agent-builder/lib/personal-store";
 import { enabledPrebuiltIds } from "@/features/agent-builder/lib/prebuilt-store";
 import { agentsInSkill } from "@/features/agent-builder/lib/skill-scope-store";
-import { PREBUILT_AGENTS } from "@/features/agent-builder/prebuilt/registry";
+import { coachSubjectId } from "@/features/agent-builder/lib/coach-id";
+import { userAgentDefinitions } from "@/features/agent-builder/lib/definitions";
 import type { WorkspaceAgent } from "./catalog";
 
 /** Those in one skill: the active one unless `subjectId` is given. */
@@ -16,7 +17,9 @@ export async function listWorkspaceAgents(username: string, subjectId?: string):
 
 /** Every one, whatever skill it is switched on in. Coaches are not included. */
 export async function listAllAgents(username: string): Promise<WorkspaceAgent[]> {
-  const [enabled, personal, shared, remote] = await Promise.all([
+  const [definitions, enabled, personal, shared, remote] = await Promise.all([
+    // With this user's own names and descriptions.
+    userAgentDefinitions(username),
     enabledPrebuiltIds(username),
     personalState(username),
     listAgents(),
@@ -24,7 +27,7 @@ export async function listAllAgents(username: string): Promise<WorkspaceAgent[]>
   ]);
   const all: WorkspaceAgent[] = [
     ...personal.agents.map((a) => ({ id: a.id, name: `${a.avatar} ${a.name}`, description: a.description ?? "", source: "Yours" })),
-    ...PREBUILT_AGENTS.filter((a) => enabled.has(a.id)).map((a) => ({ id: a.id, name: a.name, description: a.description ?? "", source: "Built in" })),
+    ...definitions.filter((a) => !coachSubjectId(a.id) && enabled.has(a.id)).map((a) => ({ id: a.id, name: a.name, description: a.description ?? "", source: "Built in" })),
     ...shared.map((a) => ({ id: a.id, name: a.name, description: a.description ?? "", source: "Shared" })),
     ...remote.map((a) => ({ id: a.id, name: a.name, description: a.description ?? "", source: "Remote" })),
   ];

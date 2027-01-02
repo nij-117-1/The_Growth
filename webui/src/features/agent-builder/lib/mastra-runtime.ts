@@ -110,7 +110,7 @@ function settingsProcessors(fields: ReturnType<typeof chatFields>) {
 async function memoryParts(config: AgentConfig, username: string | undefined, choices: Record<string, AbilityChoices>, subjectId: string | null) {
   const on: Abilities = abilitiesFor(config, choices[config.id]).on;
   if (!username || !(on.memory || on.profile || on.dashboard)) return { tools: {}, processors: [] };
-  const folder = memoryId(config.id, subjectId, (await getMasterSubjectScope(username)).legacyId);
+  const folder = memoryId(config.id, subjectId, (await getMasterSubjectScope(username)).legacyId, choices[config.id]?.everywhere);
   if (on.memory) await prepareMemory(folder, username);
   // A coach belongs to one skill, whichever is active.
   const context = { username, agentId: folder, agentName: config.name, on, skillId: coachSubjectId(config.id) ?? subjectId };

@@ -8,6 +8,8 @@ import { resolveProfile, resolveProfileById } from "@/features/ai/lib/llm";
 import { revealApiKey } from "@/features/ai/lib/store";
 import type { PrebuiltAgent } from "../prebuilt/types";
 import { getAgent, type AgentConfig } from "./agent-store";
+import { toolNote } from "./agent-edits";
+import { cardsGuide } from "./custom-cards";
 import { findAgentDefinition } from "./definitions";
 import type { PersonalAgent } from "./personal-model";
 import { findPersonal } from "./personal-store";
@@ -33,7 +35,7 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     owner: username,
     name: agent.name,
     description: agent.description,
-    instructions: own.instructions || agent.instructions,
+    instructions: [(own.instructions || agent.instructions) + toolNote(own.edits ?? {}), cardsGuide(own.edits?.custom ?? [])].filter(Boolean).join("\n\n"),
     baseUrl,
     model,
     apiKey: profile ? revealApiKey(profile).trim() : "",
@@ -41,6 +43,9 @@ export async function prebuiltConfig(agent: PrebuiltAgent, username: string): Pr
     subAgentIds: [],
     memoryEnabled: agent.memory ?? false,
     canvasEnabled: agent.canvas ?? false,
+    diagramEnabled: agent.diagram ?? false,
+    cardsEnabled: Boolean(own.edits?.custom?.length),
+    cards: own.edits?.custom,
     skills: [],
     starters: agent.starters,
     startForm: agent.form,

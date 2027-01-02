@@ -69,6 +69,12 @@ export function MemoryDialog({ agentId, agentName, personal, open, onOpenChange 
                   allowed={data.allowed}
                   on={data.on}
                   onChanged={(ability, value) => setData((current) => current && { ...current, on: { ...current.on, [ability]: value } })}
+                  everywhere={data.everywhere}
+                  beforeScopeChange={() => confirmDiscard(draft)}
+                  onScopeChanged={() => {
+                    setDraft(null);
+                    reload();
+                  }}
                 />
                 {index && (
                   <MemoryFileEditor

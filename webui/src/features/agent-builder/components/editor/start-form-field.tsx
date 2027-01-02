@@ -21,7 +21,15 @@ function Check({ label, checked, onChange, disabled }: { label: string; checked:
   );
 }
 
-export function StartFormField({ value, onChange }: { value: FormField[]; onChange: (fields: FormField[]) => void }) {
+interface StartFormFieldProps {
+  value: FormField[];
+  onChange: (fields: FormField[]) => void;
+  maxFields?: number;
+  /** For a place that has its own heading. */
+  hideHeading?: boolean;
+}
+
+export function StartFormField({ value, onChange, maxFields = FORM_LIMITS.fields, hideHeading }: StartFormFieldProps) {
   // A new field gets no key until it is saved, so the rows need ids of their own.
   const ids = useRef<string[]>([]);
   while (ids.current.length < value.length) ids.current.push(crypto.randomUUID());
@@ -42,15 +50,22 @@ export function StartFormField({ value, onChange }: { value: FormField[]; onChan
 
   return (
     <div className="space-y-2">
-      <div>
-        <h3 className="text-sm font-medium">Start form (optional)</h3>
-        <p className="text-xs text-muted-foreground">Asked before a new chat. The answers are sent as the first message.</p>
-      </div>
+      {!hideHeading && (
+        <div>
+          <h3 className="text-sm font-medium">Start form (optional)</h3>
+          <p className="text-xs text-muted-foreground">Asked before a new chat. The answers are sent as the first message.</p>
+        </div>
+      )}
       {value.map((field, index) => {
         const id = ids.current[index];
         return (
           <fieldset key={id} className="space-y-3 rounded-md border p-3">
             <legend className="px-1 text-xs text-muted-foreground">Field {index + 1}</legend>
+            {field.when && (
+              <p className="text-xs text-muted-foreground">
+                Shown only when “{value.find((other) => other.key === field.when?.key)?.label}” is “{field.when.is}”.
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
               <div className="space-y-1.5">
                 <Label htmlFor={`${id}-label`}>Label</Label>
@@ -92,7 +107,7 @@ export function StartFormField({ value, onChange }: { value: FormField[]; onChan
           </fieldset>
         );
       })}
-      <Button type="button" variant="outline" className="h-11 md:h-9" disabled={value.length >= FORM_LIMITS.fields} onClick={() => onChange([...value, { key: "", label: "", type: "short" }])}>
+      <Button type="button" variant="outline" className="h-11 md:h-9" disabled={value.length >= maxFields} onClick={() => onChange([...value, { key: "", label: "", type: "short" }])}>
         <Plus aria-hidden="true" /> Add field
       </Button>
     </div>

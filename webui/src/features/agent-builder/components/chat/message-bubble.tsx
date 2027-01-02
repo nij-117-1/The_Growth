@@ -10,7 +10,7 @@
 
 import { useState } from "react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { Bot, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Pencil, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Bot, Check, ChevronLeft, ChevronRight, Copy, FileText, LayoutGrid, Workflow, Pencil, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/features/voice";
@@ -19,8 +19,10 @@ import { cn } from "@/lib/utils";
 import type { ChatThread } from "../../lib/chat-threads";
 import { FEEDBACK_REASONS, type FeedbackReason } from "../../lib/feedback-reasons";
 import type { FeedbackRating } from "../../lib/message-feedback";
-import { isCardTool, readCard } from "../../lib/cards";
-import { CUSTOM_CARD_PREFIX, readCustomCard } from "../../lib/custom-cards";
+import { DIAGRAM_TOOL } from "../../lib/diagram";
+import { isCardTool } from "../../lib/cards";
+import { CUSTOM_CARD_PREFIX } from "../../lib/custom-cards";
+import { canvasChange, itemName, readItem } from "../../lib/workspace";
 import { KeyConcepts, type ConceptsState } from "./cards/key-concepts";
 import { ToolCallCard } from "./tool-call-card";
 
@@ -34,8 +36,9 @@ interface MessageBubbleProps {
   agentName: string;
   adminPending: readonly string[];
   onApproval: (approvalId: string, approved: boolean) => void;
-  /** Opens the panel holding the custom cards. */
-  onOpenCards: () => void;
+  /** Shows one card or diagram in the workspace. */
+  onOpenItem: (id: string) => void;
+  onOpenCanvas: () => void;
   /** False while the agent is busy or waiting for an approval, and for remote agents. */
   canBranch: boolean;
   /** User messages: resend the edited text as a new branch. */
@@ -133,7 +136,8 @@ export function MessageBubble({
   agentName,
   adminPending,
   onApproval,
-  onOpenCards,
+  onOpenItem,
+  onOpenCanvas,
   canBranch,
   onEdit,
   onRegenerate,
@@ -278,26 +282,25 @@ export function MessageBubble({
         </p>
         {message.parts.map((part, index) => {
           if (isToolUIPart(part)) {
-            const custom = readCustomCard(part);
-            if (custom) {
+            const item = readItem(part);
+            const canvas = item ? null : canvasChange(part);
+            if (item || canvas) {
+              const { label, title } = item ? itemName(item) : { label: "Canvas", title: canvas!.title };
+              const Icon = !item ? FileText : item.kind === "diagram" ? Workflow : LayoutGrid;
               return (
-                <Button key={`tool-${part.toolCallId}`} type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-left md:min-h-9" onClick={onOpenCards}>
-                  <LayoutGrid aria-hidden="true" />
+                <Button key={`tool-${part.toolCallId}`} type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-left md:min-h-9" onClick={() => (item ? onOpenItem(item.id) : onOpenCanvas())}>
+                  <Icon aria-hidden="true" />
                   <span className="min-w-0 [overflow-wrap:anywhere]">
-                    {custom.kind}: {custom.title}
+                    <span className="text-muted-foreground">{label}:</span> {title}
                   </span>
                 </Button>
               );
             }
-            const card = readCard(getToolName(part), part.input);
-            if (card && part.state !== "input-streaming") {
-              // The card itself opens in the Cards panel beside the chat, like the canvas.
-              const label = card.name.replace(/^show_/, "").replace(/_/g, " ");
+            if (getToolName(part) === DIAGRAM_TOOL && (part.state === "input-streaming" || part.state === "input-available")) {
               return (
-                <Button key={`tool-${part.toolCallId}`} type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-left md:min-h-9" onClick={onOpenCards}>
-                  <LayoutGrid aria-hidden="true" />
-                  <span className="min-w-0 capitalize [overflow-wrap:anywhere]">{label} card: open in Cards</span>
-                </Button>
+                <p key={`tool-${part.toolCallId}`} role="status" className="text-xs text-muted-foreground">
+                  Drawing a diagram...
+                </p>
               );
             }
             // A card's input holds quiz answers, so it is never shown as raw text while it arrives.

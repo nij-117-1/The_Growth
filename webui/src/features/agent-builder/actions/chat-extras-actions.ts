@@ -5,13 +5,14 @@ import { toAISdkMessages } from "@mastra/ai-sdk/ui";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { memoryResourceId } from "../lib/agent-store";
 import { messageText } from "../lib/chat-export";
-import { cleanSettings, readConcepts, replyKey, type KeyConcept } from "../lib/chat-extras";
+import { cleanSettings, readConcepts, readSettings, replyKey, type KeyConcept } from "../lib/chat-extras";
 import { findOwnedThread, saveThreadConcepts, saveThreadSettings } from "../lib/chat-threads";
+import { findAgentDefinition } from "../lib/definitions";
 import { extractKeyConcepts } from "../lib/key-concepts";
 import { getThreadMemory } from "../lib/mastra-runtime";
 import { resolveAgent } from "../lib/resolve-agent";
 import { chatFields } from "../lib/start-form";
-import { findPrebuilt } from "../prebuilt/registry";
+import { QUESTIONS_MODE } from "../prebuilt/agents/learning/tutor";
 
 export async function saveChatSettings(
   agentId: string,
@@ -20,7 +21,7 @@ export async function saveChatSettings(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { username } = await validateIdentity();
   const config = await resolveAgent(agentId, username);
-  const fields = chatFields(findPrebuilt(agentId)?.settings, config?.startForm);
+  const fields = chatFields((await findAgentDefinition(agentId, username))?.settings, config?.startForm);
   if (!fields) return { ok: false, error: "This agent has no chat settings." };
   if (!(await findOwnedThread(agentId, threadId, username))) return { ok: false, error: "This conversation no longer exists." };
   try {
@@ -39,10 +40,12 @@ export async function makeKeyConcepts(
   messageId: string,
 ): Promise<{ ok: true; concepts: KeyConcept[] } | { ok: false }> {
   const { username } = await validateIdentity();
-  if (!findPrebuilt(agentId)?.keyConcepts) return { ok: false };
+  if (!(await findAgentDefinition(agentId, username))?.keyConcepts) return { ok: false };
   const thread = await findOwnedThread(agentId, threadId, username);
   const config = await resolveAgent(agentId, username);
   if (!thread || !config) return { ok: false };
+  // A list of key concepts would hand over the answer the questions are leading to.
+  if (readSettings(thread.metadata).mode === QUESTIONS_MODE) return { ok: true, concepts: [] };
 
   try {
     const { messages } = await getThreadMemory().recall({ threadId, resourceId: memoryResourceId(agentId, username), perPage: false });

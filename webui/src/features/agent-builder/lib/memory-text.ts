@@ -207,7 +207,8 @@ export function lineDiff(before: string, after: string): DiffLine[] {
 export const ABILITIES = ["memory", "profile", "dashboard"] as const;
 export type Ability = (typeof ABILITIES)[number];
 export type Abilities = Record<Ability, boolean>;
-export type AbilityChoices = Partial<Abilities>;
+/** `everywhere` keeps one memory for all skills, in place of one per skill. */
+export type AbilityChoices = Partial<Abilities> & { everywhere?: boolean };
 
 export interface AbilityConfig {
   owner?: string;

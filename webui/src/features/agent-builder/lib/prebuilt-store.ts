@@ -9,6 +9,7 @@ import "server-only";
 import { readUserData, updateUserData } from "@/features/user-data/lib/user-data-store";
 import { coachSubjectId } from "../lib/coach-id";
 import { isReplaced } from "./replaced-agents";
+import type { AgentEdits } from "./agent-edits";
 import { ALWAYS_ON_IDS } from "../prebuilt/types";
 import { PREBUILT_AGENTS } from "../prebuilt/registry";
 
@@ -65,16 +66,33 @@ export interface PrebuiltSettings {
   /** Empty keeps the app's own system prompt. */
   instructions: string;
   updatedAt: string;
+  /** Their other changes, already cleaned when saved. */
+  edits?: AgentEdits;
 }
 
 function normalizeSettings(value: unknown): PrebuiltSettings {
   const raw = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof PrebuiltSettings, unknown>>;
   const text = (field: unknown) => (typeof field === "string" ? field : "");
-  return { profileId: text(raw.profileId), instructions: text(raw.instructions), updatedAt: text(raw.updatedAt) };
+  const edits = (value as Partial<PrebuiltSettings> | null)?.edits;
+  return {
+    profileId: text(raw.profileId),
+    instructions: text(raw.instructions),
+    updatedAt: text(raw.updatedAt),
+    ...(edits && typeof edits === "object" ? { edits } : {}),
+  };
 }
 
 export async function prebuiltSettings(username: string, id: string): Promise<PrebuiltSettings> {
   return normalizeSettings((await readUserData<Record<string, unknown>>(username, SETTINGS, {}))[id]);
+}
+
+/** Every agent's edits, for lists. */
+export async function allPrebuiltEdits(username: string): Promise<Record<string, AgentEdits>> {
+  const stored = await readUserData<Record<string, unknown>>(username, SETTINGS, {});
+  return Object.fromEntries(Object.entries(stored).flatMap(([id, value]) => {
+    const { edits } = normalizeSettings(value);
+    return edits ? [[id, edits] as const] : [];
+  }));
 }
 
 export async function setPrebuiltSettings(username: string, id: string, settings: PrebuiltSettings): Promise<void> {

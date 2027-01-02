@@ -1,6 +1,6 @@
 /**
  * One skill on Dashboard v2: a header, the numbers that matter, and three tabs (Overview, Subskills,
- * Apps), each with its own address. Server component. The skill must belong to the signed-in person.
+ * Coach, Apps, Agents), each with its own address. Server component. The skill must belong to the signed-in person.
  */
 import { Suspense } from "react";
 import Link from "next/link";
@@ -20,32 +20,26 @@ import { skillEntries } from "@/features/skill-workspace/lib/progress";
 import { skillStatus, STATE_LABEL } from "@/features/skill-workspace/lib/skill-status";
 import type { SkillNote } from "@/features/skill-workspace/components/NotesBox";
 import { dateKey } from "@/features/tools/tasks/lib/dates";
-import { listSkills, readAppData, readAppInSkill, readSkill } from "@/features/user-data/lib/skill-store";
+import { listSkills, readAppData, readSkill } from "@/features/user-data/lib/skill-store";
 import { cn } from "@/lib/utils";
+import { normalizeCoach } from "../lib/coach-rules";
 import { KIND_LABEL } from "../lib/labels";
 import { normalizeBoard } from "../lib/skill-board-rules";
+import { withSubskills } from "../lib/skill-entries";
 import { accuracy, dailyCounts, streak, subskillStats, suggestNext } from "../lib/skill-stats";
 import { SkillApps } from "./SkillApps";
+import { SkillCoach } from "./SkillCoach";
 import { SkillGoal } from "./SkillGoal";
 import { SkillHeaderActions } from "./SkillHeaderActions";
 import { SkillNotes, SkillTasks } from "./SkillBoxes";
 import { SubskillManager } from "./SubskillManager";
 import { CARD, LINK, PracticeLinks } from "./skill-ui";
 
-export const SKILL_TABS = ["overview", "subskills", "apps"] as const;
+export const SKILL_TABS = ["overview", "subskills", "coach", "apps", "agents"] as const;
 export type SkillTab = (typeof SKILL_TABS)[number];
-const TAB_LABEL: Record<SkillTab, string> = { overview: "Overview", subskills: "Subskills", apps: "Apps" };
+const TAB_LABEL: Record<SkillTab, string> = { overview: "Overview", subskills: "Subskills", coach: "Coach", apps: "Apps", agents: "Agents" };
 
 const RECENT = 6;
-
-/** Logs from before entries carried a subskill: MCQ results are matched to it by the set they came from. */
-async function withSubskills(username: string, skillId: string, entries: ActivityEntry[]): Promise<ActivityEntry[]> {
-  const files = await readAppInSkill<{ id: string }[]>(username, skillId, "mcq-sets").catch(() => []);
-  const bySet = new Map<string, string>(
-    files.flatMap(({ subskillId, data }) => (subskillId ? data.map((set) => [`mcq:${set.id}`, subskillId] as const) : [])),
-  );
-  return entries.map((entry) => (entry.subskillId || !bySet.has(entry.key) ? entry : { ...entry, subskillId: bySet.get(entry.key) }));
-}
 
 async function notesIn(folder: string | undefined): Promise<SkillNote[]> {
   if (!folder) return [];
@@ -65,12 +59,14 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
   const skill = await readSkill(username, skillId).catch(() => null);
   if (!skill) notFound();
 
-  const [log, skills, stored] = await Promise.all([
+  const [log, skills, stored, coachStored] = await Promise.all([
     readActivity(username).catch(logError("the activity log")),
     listSkills(username).catch(logError("the skills")),
     readAppData<unknown>(username, { area: "skill", skillId: skill.id }, "board", {}).catch(logError("the skill page")),
+    readAppData<unknown>(username, { area: "skill", skillId: skill.id }, "coach", {}).catch(logError("the coach")),
   ]);
   const board = stored === null ? null : normalizeBoard(stored);
+  const coach = coachStored === null ? null : normalizeCoach(coachStored);
   // Null legacyId: older entries belong to the first skill of the old layout, not to this one.
   const mine = log ? await withSubskills(username, skill.id, skillEntries(log, skill.id, null)) : null;
   const today = dateKey(new Date());
@@ -154,8 +150,13 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
             )}
           >
             {TAB_LABEL[item]}
+            {item === "coach" && coach?.on && <span className="ml-1.5 text-xs text-primary">On</span>}
             {item === "subskills" && <span className="ml-1.5 text-muted-foreground tabular-nums">{active.length}</span>}
-            {item === "apps" && board && <span className="ml-1.5 text-muted-foreground tabular-nums">{board.items.length}</span>}
+            {(item === "apps" || item === "agents") && board && (
+              <span className="ml-1.5 text-muted-foreground tabular-nums">
+                {board.items.filter((key) => key.startsWith("agent:") === (item === "agents")).length}
+              </span>
+            )}
           </Link>
         ))}
       </nav>
@@ -175,24 +176,51 @@ export async function SkillPageV2({ skillId, tab }: { skillId: string; tab: Skil
         <section aria-label="Subskills">
           <SubskillManager
             skillId={skill.id}
-            subskills={skill.subskills.filter((item) => !item.mergedInto).map(({ id, name, archived }) => ({ id, name, archived }))}
+            subskills={skill.subskills
+              .filter((item) => !item.mergedInto)
+              .map(({ id, name, archived, stage }) => ({ id, name, archived, level: stage ?? null }))}
             stats={stats ?? []}
           />
         </section>
       )}
-      {tab === "apps" &&
+      {tab === "coach" &&
+        (coach === null ? (
+          <p role="alert" className="text-sm text-destructive">The coach could not be loaded. Nothing was changed.</p>
+        ) : (
+          <SkillCoach skillId={skill.id} coach={coach} subskills={active.map(({ id, name, stage }) => ({ id, name, level: stage ?? null }))} />
+        ))}
+      {(tab === "apps" || tab === "agents") &&
         (board === null ? (
           <p role="alert" className="text-sm text-destructive">The apps for this skill could not be loaded. Nothing was changed.</p>
         ) : (
-          <AppsTab username={username} skill={{ id: skill.id, name: skill.name, kind: skill.kind }} items={board.items} />
+          <AppsTab
+            key={tab}
+            kind={tab}
+            username={username}
+            skill={{ id: skill.id, name: skill.name, kind: skill.kind }}
+            subskills={active.map(({ id, name }) => ({ id, name }))}
+            items={board.items}
+          />
         ))}
     </div>
   );
 }
 
-async function AppsTab({ username, skill, items }: { username: string; skill: { id: string; name: string; kind: "knowledge" | "physical" | "creative" | "mixed" }; items: string[] }) {
+async function AppsTab({
+  username,
+  skill,
+  subskills,
+  items,
+  kind,
+}: {
+  kind: "apps" | "agents";
+  username: string;
+  skill: { id: string; name: string; kind: "knowledge" | "physical" | "creative" | "mixed" };
+  subskills: { id: string; name: string }[];
+  items: string[];
+}) {
   const [pages, agents] = await Promise.all([getPages(), listWorkspaceAgents(username).catch(logError("the agents"))]);
-  return <SkillApps skill={skill} items={items} agents={agents} pages={pages.map(({ title, href, description }) => ({ title, href, description }))} />;
+  return <SkillApps kind={kind} skill={skill} subskills={subskills} items={items} agents={agents} pages={pages.map(({ title, href, description }) => ({ title, href, description }))} />;
 }
 
 function Overview({

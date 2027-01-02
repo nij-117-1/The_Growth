@@ -18,6 +18,7 @@ import { importTutorSessions } from "@/features/agent-builder/lib/tutor-import";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
 import { SetPageTitle } from "@/features/navigation/components/SetPageTitle";
+import { listSkills } from "@/features/user-data/lib/skill-store";
 
 export const dynamic = "force-dynamic";
 
@@ -55,11 +56,17 @@ export default async function AgentChatPage({ searchParams }: { searchParams: Pr
     redirect(`/chat/agents?agent=${REPLACED_AGENTS[asked].id}`);
   }
 
+  const places = (await listSkills(identity.username).catch(() => [])).map((item) => ({
+    skillId: item.id,
+    name: item.name,
+    subskills: item.subskills.map(({ id, name, archived }) => ({ id, name, archived })),
+  }));
+
   // The authenticated layout pads <main>; cancel that so the chat fills the window.
   return (
     <div className="-mx-4 -my-6 h-[calc(100svh-var(--navbar-height)-var(--chat-bar,0px))] max-md:h-[calc(100dvh-var(--navbar-height)-var(--chat-bar,0px)-1px)] sm:-mx-6 sm:-my-8 md:-mx-8 lg:-mx-12">
       <SetPageTitle title="Chat" />
-      <ChatWorkspace key={activeId ?? "none"} agents={options} defaultAgentId={personal.defaultAgentId} canEditAgents={identity.groups?.includes("admin") ?? false} />
+      <ChatWorkspace key={activeId ?? "none"} places={places} agents={options} defaultAgentId={personal.defaultAgentId} canEditAgents={identity.groups?.includes("admin") ?? false} />
     </div>
   );
 }

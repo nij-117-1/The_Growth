@@ -5,15 +5,18 @@
  * A branch is a thread copied from another one up to a user message, which is
  * then edited or resent. Only the server touches these; the browser sees ChatThread.
  */
-
 import { randomUUID } from "node:crypto";
 import { getMasterSubjectScope } from "@/features/master-subject/lib/context";
+import type { SessionPlace } from "@/features/sessions/lib/session-place";
+import { PLACE_KEY, readPlace } from "./chat-place";
 import { memoryResourceId } from "./agent-store";
 import { copyCanvas, deleteCanvas } from "./canvas-store";
 import { CANVAS_KEY } from "./canvas-text";
+import { DIAGRAM_KEY } from "./diagram";
 import { coachSubjectId } from "./coach-id";
 import { CONCEPTS_KEY, readConcepts, readSettings, SETTINGS_KEY, withConcepts, type KeyConcept } from "./chat-extras";
 import { COMPRESSION_KEY, readCompression, type Compression } from "./compression";
+import { QUIZ_ANSWERS_KEY, readQuizAnswers, withAnswer } from "./workspace";
 import { getThreadMemory } from "./mastra-runtime";
 import { isThreadInSkill } from "./skill-scope";
 
@@ -31,6 +34,8 @@ export interface ChatThread {
   rootThreadId: string;
   /** Which user message this branch changes: its 0-based position among the user messages. */
   forkOrdinal?: number;
+  /** The skill and subskill it was started for, from a skill page. */
+  place?: SessionPlace;
 }
 
 /** Builds a conversation title from the first user message. */
@@ -64,6 +69,7 @@ function toChatThread(thread: StoredThread): ChatThread {
     parentThreadId,
     rootThreadId,
     forkOrdinal,
+    place: readPlace(meta),
   };
 }
 
@@ -76,19 +82,21 @@ export async function listOwnedThreads(agentId: string, username: string, { allS
   const scope = allSkills ? null : await getMasterSubjectScope(username);
   return threads
     .filter((thread) => thread.metadata?.agentId === agentId)
-    .filter((thread) => !scope || isThreadInSkill(agentId, thread.metadata?.masterSubjectId, scope))
+    // A conversation started from a skill page does not depend on the selected skill.
+    .filter((thread) => !scope || readPlace(thread.metadata) || isThreadInSkill(agentId, thread.metadata?.masterSubjectId, scope))
     .map((thread) => toChatThread(thread as StoredThread))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function createOwnedThread(agentId: string, username: string): Promise<ChatThread> {
+/** `place` must already be checked to be this user's own. */
+export async function createOwnedThread(agentId: string, username: string, place?: SessionPlace | null): Promise<ChatThread> {
   const threadId = randomUUID();
-  const subjectId = coachSubjectId(agentId) ? null : (await getMasterSubjectScope(username)).activeId;
+  const subjectId = coachSubjectId(agentId) || place ? null : (await getMasterSubjectScope(username)).activeId;
   const thread = await getThreadMemory().createThread({
     threadId,
     resourceId: memoryResourceId(agentId, username),
     title: DEFAULT_THREAD_TITLE,
-    metadata: { agentId, rootThreadId: threadId, ...(subjectId ? { masterSubjectId: subjectId } : {}) },
+    metadata: { agentId, rootThreadId: threadId, ...(subjectId ? { masterSubjectId: subjectId } : {}), ...(place ? { [PLACE_KEY]: place } : {}) },
   });
   return toChatThread(thread as StoredThread);
 }
@@ -157,7 +165,18 @@ export async function saveThreadCanvas(threadId: string, enabled: boolean) {
   await writeThread(threadId, () => ({ metadata: { [CANVAS_KEY]: enabled } }));
 }
 
+/** Saves the user's diagram switch for a conversation. The caller has checked ownership. */
+export async function saveThreadDiagram(threadId: string, enabled: boolean) {
+  await writeThread(threadId, () => ({ metadata: { [DIAGRAM_KEY]: enabled } }));
+}
+
 /** Saves the key concepts of one reply. The caller has checked ownership. */
+export async function saveThreadQuizAnswer(threadId: string, key: string, question: number, choice: number) {
+  await writeThread(threadId, (metadata) => ({
+    metadata: { [QUIZ_ANSWERS_KEY]: withAnswer(readQuizAnswers(metadata), key, question, choice) },
+  }));
+}
+
 export async function saveThreadConcepts(threadId: string, key: string, concepts: KeyConcept[]) {
   await writeThread(threadId, (metadata) => ({
     metadata: { [CONCEPTS_KEY]: withConcepts(readConcepts(metadata), key, concepts) },
@@ -206,9 +225,12 @@ export async function branchOwnedThread(
     forkOrdinal: userOrdinal,
     // A branch stays in its source's subject.
     ...(source.metadata?.masterSubjectId ? { masterSubjectId: source.metadata.masterSubjectId } : {}),
+    ...(readPlace(source.metadata) ? { [PLACE_KEY]: readPlace(source.metadata) } : {}),
     [SETTINGS_KEY]: readSettings(source.metadata),
     ...(typeof source.metadata?.[CANVAS_KEY] === "boolean" ? { [CANVAS_KEY]: source.metadata[CANVAS_KEY] } : {}),
+    ...(typeof source.metadata?.[DIAGRAM_KEY] === "boolean" ? { [DIAGRAM_KEY]: source.metadata[DIAGRAM_KEY] } : {}),
     [CONCEPTS_KEY]: readConcepts(source.metadata),
+    [QUIZ_ANSWERS_KEY]: readQuizAnswers(source.metadata),
     // Always set, so a copy of the source metadata cannot carry a summary past the branch point.
     [COMPRESSION_KEY]: keepCompression ? compression : null,
   };

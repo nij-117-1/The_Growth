@@ -69,6 +69,8 @@ export interface AgentConfig {
   skills: SkillConfig[];
   /** New chats start with the canvas on. Each chat can switch it. */
   canvasEnabled?: boolean;
+  /** New chats start with diagrams on. */
+  diagramEnabled?: boolean;
   /** Custom cards the agent can show beside the chat. Kept while switched off. */
   cardsEnabled?: boolean;
   cards?: CardDefinition[];
@@ -97,7 +99,7 @@ export type PublicAgent = Omit<AgentConfig, "apiKey" | "mcpServers"> & {
 
 export type AgentInput = Pick<
   AgentConfig,
-  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "cardsEnabled" | "cards" | "chatRoomEligible" | "persona" | "skills" | "starters" | "startForm" | "profileId" | "profileUpdatedAt"
+  "name" | "description" | "instructions" | "baseUrl" | "model" | "apiKey" | "mcpServers" | "subAgentIds" | "memoryEnabled" | "profileEnabled" | "dashboardEnabled" | "canvasEnabled" | "diagramEnabled" | "cardsEnabled" | "cards" | "chatRoomEligible" | "persona" | "skills" | "starters" | "startForm" | "profileId" | "profileUpdatedAt"
 >;
 
 export function toPublicAgent(agent: AgentConfig): PublicAgent {
@@ -153,6 +155,7 @@ async function readAll(): Promise<AgentConfig[]> {
       dashboardEnabled: agent.dashboardEnabled ?? false,
       skills: agent.skills ?? [],
       canvasEnabled: agent.canvasEnabled ?? false,
+      diagramEnabled: agent.diagramEnabled ?? false,
       cardsEnabled: agent.cardsEnabled ?? false,
       cards: agent.cards ?? [],
       chatRoomEligible: agent.chatRoomEligible ?? false,

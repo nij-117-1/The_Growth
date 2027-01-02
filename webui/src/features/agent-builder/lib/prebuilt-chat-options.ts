@@ -11,7 +11,7 @@ import { userAgentDefinitions } from "./definitions";
 import { coachSubjectId } from "./coach-id";
 import { agentsInSkill } from "./skill-scope-store";
 import { DEFAULT_AGENT_ID } from "../prebuilt/types";
-import { chatFields } from "./start-form";
+import { agentForm, chatFields } from "./start-form";
 import { personalState } from "./personal-store";
 import { REPLACED_AGENTS } from "./replaced-agents";
 import { enabledPrebuiltIds } from "./prebuilt-store";
@@ -34,7 +34,7 @@ export async function loadPrebuiltChatOptions(username: string): Promise<ChatAge
         description: agent.description,
         starters: agent.starters,
         settings: chatFields(agent.settings, agent.form),
-        startForm: agent.form,
+        startForm: agentForm(agent),
         followUps: agent.followUps,
         keyConcepts: agent.keyConcepts,
         math: agent.math,

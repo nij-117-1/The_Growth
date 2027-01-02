@@ -9,8 +9,9 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { validateIdentity } from "@/features/identity/lib/auth-guard";
 import { MASTER_SUBJECT_KINDS, type MasterSubjectKind } from "@/features/master-subject/types";
+import { SUBSKILL_LEVELS } from "@/features/user-data/lib/skill-index";
 import { createSkill, updateSkill } from "@/features/user-data/lib/skill-store";
-import { cleanSubskillName, withArchived, withNewSubskill, withRenamed, SUBSKILL_NAME_MAX } from "./subskill-edit";
+import { cleanSubskillName, withArchived, withLevel, withNewSubskill, withRenamed, SUBSKILL_NAME_MAX } from "./subskill-edit";
 
 export type V2ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -77,6 +78,21 @@ export async function setSubskillArchivedV2(skillId: string, subskillId: string,
     return { ok: true };
   } catch (error) {
     console.error("[dashboard-v2] Could not change a subskill:", error);
+    return fail(messageOf(error));
+  }
+}
+
+/** The person's own choice of level. It gives no XP. */
+export async function setSubskillLevelV2(skillId: string, subskillId: string, level: string | null): Promise<V2ActionResult> {
+  const { username } = await validateIdentity();
+  const chosen = SUBSKILL_LEVELS.find((item) => item === level) ?? null;
+  if (level !== null && !chosen) return fail("Choose a level from the list.");
+  try {
+    await updateSkill(username, skillId, (skill) => withLevel(skill, subskillId, chosen, "you"));
+    revalidatePath(`/dashboardv2/skills/${skillId}`);
+    return { ok: true };
+  } catch (error) {
+    console.error("[dashboard-v2] Could not set a level:", error);
     return fail(messageOf(error));
   }
 }

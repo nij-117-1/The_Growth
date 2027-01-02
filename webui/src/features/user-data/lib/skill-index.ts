@@ -8,6 +8,10 @@ import { isSafeId } from "./skill-paths";
 
 const id = z.string().refine(isSafeId, "Invalid id");
 
+/** The difficulty to practise next (docs/GAME_RULES.md calls it the stage). */
+export const SUBSKILL_LEVELS = ["easy", "normal", "hard", "expert"] as const;
+export type SubskillLevel = (typeof SUBSKILL_LEVELS)[number];
+
 const subskillSchema = z.looseObject({
   /** Fixed. Also the name of the subskill's folder. */
   id,
@@ -15,6 +19,9 @@ const subskillSchema = z.looseObject({
   archived: z.boolean().default(false),
   /** Set when this subskill was merged. Its files stay; its work counts for the other one. */
   mergedInto: id.nullable().default(null),
+  /** Missing until the person or an approved coach suggestion sets it. An unknown value reads as not set. */
+  stage: z.enum(SUBSKILL_LEVELS).optional().catch(undefined),
+  stageBy: z.enum(["you", "coach"]).optional().catch(undefined),
 });
 
 export const skillIndexSchema = z

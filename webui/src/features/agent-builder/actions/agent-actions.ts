@@ -86,6 +86,7 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   const profileEnabled = !persona && formData.get("profileEnabled") === "on";
   const dashboardEnabled = !persona && formData.get("dashboardEnabled") === "on";
   const canvasEnabled = !persona && formData.get("canvasEnabled") === "on";
+  const diagramEnabled = !persona && formData.get("diagramEnabled") === "on";
   const cardsEnabled = !persona && formData.get("cardsEnabled") === "on";
   // While cards are off, an unfinished definition must not block saving, so only valid ones are kept.
   const cardTexts = formData.getAll("cards").map(String).filter((text) => text.trim());
@@ -114,9 +115,9 @@ function parseInput(formData: FormData): Omit<AgentInput, keyof ModelFields> | s
   const startForm = cleanStartForm(rawForm);
 
   if (persona) {
-    return { name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters, startForm };
+    return { name, description, instructions, mcpServers: [], subAgentIds: [], memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, diagramEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills: [], starters, startForm };
   }
-  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters, startForm };
+  return { name, description, instructions, mcpServers, subAgentIds, memoryEnabled, profileEnabled, dashboardEnabled, canvasEnabled, diagramEnabled, cardsEnabled, cards, chatRoomEligible, persona, skills, starters, startForm };
 }
 
 async function checkSubAgents(id: string, subAgentIds: string[]): Promise<string | null> {

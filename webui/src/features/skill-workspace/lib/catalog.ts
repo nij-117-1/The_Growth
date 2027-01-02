@@ -124,8 +124,8 @@ export function byCategory(apps: CatalogEntry[]): CategorySection[] {
  * the agent), and a board that saved it shows the agent instead, while that agent is switched on.
  */
 const REPLACED_BY_AGENT: Record<string, string> = {
-  "/tools/social-posts": "builtin-social-posts",
-  "/tools/creative-assets": "builtin-creative-assets",
+  "/tools/social-posts": "builtin-writer",
+  "/tools/creative-assets": "builtin-writer",
   "/tools/prompt-generator": "builtin-prompt-engineer",
   "/tools/prompt-refiner": "builtin-prompt-engineer",
   "/tools/message-refiner": "builtin-writer",

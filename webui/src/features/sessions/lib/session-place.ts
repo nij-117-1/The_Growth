@@ -3,6 +3,8 @@
  * The server checks that a place is the person's own before it is saved (place-check.ts).
  */
 
+import type { SubskillLevel } from "@/features/user-data/lib/skill-index";
+
 export interface SessionPlace {
   skillId: string;
   /** Null when the session is for the whole skill. */
@@ -13,6 +15,8 @@ export interface PlaceSubskill {
   id: string;
   name: string;
   archived: boolean;
+  /** The subskill's level, when one is set. */
+  level?: SubskillLevel;
 }
 
 /** One skill and its subskills, for labels and the place picker. */
@@ -41,6 +45,13 @@ export function placeSubskillName(place: SessionPlace | null | undefined, option
   if (!place?.subskillId) return "";
   const skill = options.find((item) => item.skillId === place.skillId);
   return skill?.subskills.find((item) => item.id === place.subskillId)?.name ?? "";
+}
+
+/** The level of the place's subskill, or undefined when there is none. */
+export function placeLevel(place: SessionPlace | null | undefined, options: readonly PlaceOption[]): SubskillLevel | undefined {
+  if (!place?.subskillId) return undefined;
+  const skill = options.find((item) => item.skillId === place.skillId);
+  return skill?.subskills.find((item) => item.id === place.subskillId)?.level;
 }
 
 /** The value a picker option carries: "general", "skill:<id>" or "sub:<skillId>:<subskillId>". */

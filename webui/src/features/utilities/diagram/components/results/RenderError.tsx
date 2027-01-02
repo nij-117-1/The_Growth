@@ -8,7 +8,8 @@ interface RenderErrorProps {
   summary: string;
   detail: string;
   line?: { number: number; text: string };
-  onFix: () => void;
+  /** Left out where nothing can repair the code. */
+  onFix?: () => void;
   busy: boolean;
 }
 
@@ -26,10 +27,12 @@ export function RenderError({ summary, detail, line, onFix, busy }: RenderErrorP
         <summary className="flex min-h-11 cursor-pointer items-center lg:min-h-6">Technical details</summary>
         <p className="whitespace-pre-wrap break-words font-mono">{detail}</p>
       </details>
-      <Button size="sm" className="h-11 gap-1.5 lg:h-8" onClick={onFix} disabled={busy}>
-        <Wrench className="h-3.5 w-3.5" aria-hidden />
-        Fix with AI
-      </Button>
+      {onFix && (
+        <Button size="sm" className="h-11 gap-1.5 lg:h-8" onClick={onFix} disabled={busy}>
+          <Wrench className="h-3.5 w-3.5" aria-hidden />
+          Fix with AI
+        </Button>
+      )}
     </div>
   );
 }

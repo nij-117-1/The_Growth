@@ -20,11 +20,14 @@ const validCards = (texts: readonly string[]) => texts.map(parseCardDefinition).
 interface CardsFieldProps {
   value: string[];
   onChange: (value: string[]) => void;
-  instructions: string;
-  onInstructionsChange: (value: string) => void;
+  /** Left out where the card guide is added for the agent, not written into its instructions. */
+  instructions?: string;
+  onInstructionsChange?: (value: string) => void;
+  /** Writing schemas with AI is for administrators. */
+  canGenerate?: boolean;
 }
 
-export function CardsField({ value, onChange, instructions, onInstructionsChange }: CardsFieldProps) {
+export function CardsField({ value, onChange, instructions, onInstructionsChange, canGenerate = true }: CardsFieldProps) {
   const [request, setRequest] = useState("");
   const [error, setError] = useState("");
   const [writing, startWriting] = useTransition();
@@ -34,10 +37,10 @@ export function CardsField({ value, onChange, instructions, onInstructionsChange
   useEffect(() => {
     latest.current = { value, instructions };
   });
-  const guideStale = validCards(value).length > 0 && withCardGuide(instructions, validCards(value)) !== instructions.trim();
+  const guideStale = instructions !== undefined && validCards(value).length > 0 && withCardGuide(instructions, validCards(value)) !== instructions.trim();
 
   function updateGuide(texts: readonly string[]) {
-    onInstructionsChange(withCardGuide(latest.current.instructions, validCards(texts)));
+    if (latest.current.instructions !== undefined) onInstructionsChange?.(withCardGuide(latest.current.instructions, validCards(texts)));
   }
 
   /** Adds cards and brings the instructions in line. The untouched example makes way. */
@@ -48,7 +51,7 @@ export function CardsField({ value, onChange, instructions, onInstructionsChange
     latest.current = { ...latest.current, value: next };
     onChange(next);
     updateGuide(next);
-    toast.success("Cards added. Check them and the Card guide in the instructions, then save.");
+    toast.success("Cards added. Check them, then save.");
   }
 
   async function attach(files: File[]) {
@@ -84,6 +87,7 @@ export function CardsField({ value, onChange, instructions, onInstructionsChange
         Each card is a tool: <code>name</code>, a <code>description</code> saying when to show it, and <code>parameters</code> (JSON Schema).
         The values the agent fills in are shown as a card beside the chat.
       </p>
+      {canGenerate && (
       <div className="space-y-2 rounded-md border bg-muted/30 p-3">
         <label htmlFor="agent-card-request" className="block text-sm font-medium">
           Not sure how to write a schema? Describe it
@@ -121,6 +125,7 @@ export function CardsField({ value, onChange, instructions, onInstructionsChange
         <p className="text-xs text-muted-foreground">Your description is sent to your AI model. Check what it writes before saving.</p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
+      )}
       {value.map((text, index) => {
         const parsed = parseCardDefinition(text);
         const id = `agent-card-${index}`;
@@ -143,7 +148,7 @@ export function CardsField({ value, onChange, instructions, onInstructionsChange
                   if (text.trim() && !window.confirm(`Remove ${typeof parsed === "string" ? `card ${index + 1}` : `the card "${parsed.name}"`}?`)) return;
                   const next = value.filter((_, i) => i !== index);
                   onChange(next);
-                  if (instructions.includes(CARD_GUIDE_HEADING)) updateGuide(next);
+                  if (instructions?.includes(CARD_GUIDE_HEADING)) updateGuide(next);
                 }}
               >
                 <Trash2 aria-hidden="true" />

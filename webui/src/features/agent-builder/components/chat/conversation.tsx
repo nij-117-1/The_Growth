@@ -13,22 +13,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useIsPhone } from "@/hooks/usePhoneViewport";
-import { setChatCanvas } from "../../actions/canvas-actions";
+import { saveQuizAnswer, setChatCanvas, setChatDiagram } from "../../actions/canvas-actions";
 import { loadChatMessages, setMessageFeedback, type ChatContext, type ChatHistory } from "../../actions/chat-actions";
 import type { VersionSet } from "../../lib/chat-branches";
-import { readCard } from "../../lib/cards";
-import { readCustomCard } from "../../lib/custom-cards";
+import { canvasChange, mergeAnswers, readItems, withAnswer, type QuizAnswers } from "../../lib/workspace";
 import type { FormField } from "../../lib/start-form";
 import type { FeedbackReason, FeedbackRating } from "../../lib/message-feedback";
 import { makeKeyConcepts, saveChatSettings } from "../../actions/chat-extras-actions";
 import type { ChatSettingField, FollowUp } from "../../prebuilt/types";
 import type { ConceptsState } from "./cards/key-concepts";
 import { createPortal } from "react-dom";
-import { CanvasBar } from "./canvas-bar";
 import { CanvasPanel } from "./canvas-panel";
-import { CardsPanel } from "./cards-panel";
+import { ChatTools } from "./chat-tools";
 import { ChatInput } from "./chat-input";
 import { isNoModel } from "./chat-model";
 import { ChatSettingsBar } from "./chat-settings-bar";
@@ -37,6 +36,8 @@ import { ChatMessages } from "./chat-messages";
 import { ContextBar } from "./context-bar";
 import { TurnOnButton } from "./turn-on-button";
 import { ReplacedLink } from "./replaced-link";
+import { WorkspaceAside } from "./workspace-aside";
+import { WorkspacePanel, type WorkspaceTab } from "./workspace-panel";
 
 const ADMIN_POLL_MS = 5000;
 
@@ -73,9 +74,11 @@ interface ConversationProps {
   replacedBy?: { id: string; name: string };
   /** The agent was edited after this conversation started. */
   updatedNote?: boolean;
-  /** The canvas was opened, so the page can make room for it. */
-  onCanvasOpen?: () => void;
-  /** The top bar's slot for the canvas controls. They are drawn there, not above the composer. */
+  /** The workspace was opened, so the page can make room for it. */
+  onWorkspaceOpen?: () => void;
+  /** Opens the Memory dialog. Omitted for agents without memory. */
+  onOpenMemory?: () => void;
+  /** The top bar's slot for the Tools and Workspace buttons. */
   controlsSlot?: HTMLElement | null;
 }
 
@@ -102,7 +105,8 @@ export function Conversation({
   turnedOff,
   replacedBy,
   updatedNote,
-  onCanvasOpen,
+  onWorkspaceOpen,
+  onOpenMemory,
   controlsSlot,
 }: ConversationProps) {
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -118,8 +122,13 @@ export function Conversation({
   const [concepts, setConcepts] = useState<Record<string, ConceptsState>>({});
   // Null until loaded, and for remote agents.
   const [canvas, setCanvas] = useState<boolean | null>(null);
-  // One side panel at a time.
-  const [side, setSide] = useState<"canvas" | "cards" | null>(null);
+  const [diagramsOn, setDiagramsOn] = useState<boolean | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [tab, setTab] = useState<WorkspaceTab>("all");
+  // Rows the user or a reply has opened or closed. The newest is open otherwise.
+  const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
+  const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
+  const [quizAnswers, setQuizAnswers] = useState<QuizAnswers>({});
   const [canvasSaving, setCanvasSaving] = useState(false);
   const isPhone = useIsPhone();
   // A settings save still running, so the next message waits for it.
@@ -158,49 +167,70 @@ export function Conversation({
       setContext(history.context);
       setSettings(history.settings);
       setCanvas(history.canvas);
+      setDiagramsOn(history.diagram);
+      setQuizAnswers((current) => mergeAnswers(history.quizAnswers, current));
       // Keeps "loading" and "failed" for replies that have nothing saved yet.
       setConcepts((current) => ({ ...current, ...history.concepts }));
     },
     [setMessages],
   );
 
-  // Finished canvas changes by the agent. The panel reloads when this grows.
-  const canvasWrites = messages
-    .flatMap((message) => message.parts)
-    .filter((part) => isToolUIPart(part) && part.state === "output-available" && ["canvas_edit", "canvas_write"].includes(getToolName(part))).length;
-  const cards = messages.flatMap((message) => message.parts.flatMap((part) => readCustomCard(part) ?? []));
-  // Built-in cards (quiz, table, steps, posts, ideas) also live in the Cards panel, not in the chat.
-  const displayCards = messages.flatMap((message) =>
-    message.parts.flatMap((part) => {
-      if (!isToolUIPart(part) || part.state === "input-streaming") return [];
-      const card = readCard(getToolName(part), part.input);
-      return card ? [{ id: part.toolCallId, card }] : [];
-    }),
-  );
-  const panelCount = cards.length + displayCards.length;
-  // Something made while replying opens its panel. Loading an old chat does not.
-  const [seen, setSeen] = useState({ canvas: canvasWrites, cards: panelCount });
-  if (canvasWrites !== seen.canvas || panelCount !== seen.cards) {
-    setSeen({ canvas: canvasWrites, cards: panelCount });
+  // Finished canvas changes by the agent. The canvas reloads when this grows.
+  const canvasWrites = messages.flatMap((message) => message.parts).filter((part) => canvasChange(part)).length;
+  const items = readItems(messages);
+  const newest = items.at(-1)?.id;
+  const isRowOpen = (id: string) => openRows[id] ?? id === newest;
+
+  function showItem(id: string) {
+    const kind = items.find((item) => item.id === id)?.kind;
+    // One thing at a time: the others fold away, and quiz choices are kept.
+    setOpenRows(Object.fromEntries(items.map((item) => [item.id, item.id === id])));
+    // Stay on a tab that lists it.
+    setTab((current) => (current === (kind === "diagram" ? "diagrams" : "cards") ? current : "all"));
+    setPanelOpen(true);
+    setFocus((current) => ({ id, at: (current?.at ?? 0) + 1 }));
+  }
+
+  function showCanvas() {
+    if (canvas !== true) {
+      toast.message("The canvas is off for this chat. Turn it on under Tools.");
+      return;
+    }
+    setTab("canvas");
+    setPanelOpen(true);
+  }
+
+  // Something made while replying opens the workspace on it. Loading an old chat does not.
+  const [seen, setSeen] = useState({ canvas: canvasWrites, items: items.length });
+  if (canvasWrites !== seen.canvas || items.length !== seen.items) {
+    setSeen({ canvas: canvasWrites, items: items.length });
     // A phone would cover the reply, so there the user opens it.
     if (busy && !isPhone) {
-      if (canvasWrites > seen.canvas) setSide("canvas");
-      else if (panelCount > seen.cards) setSide("cards");
+      if (canvasWrites > seen.canvas) {
+        setTab("canvas");
+        setPanelOpen(true);
+      } else if (items.length > seen.items && newest) showItem(newest);
     }
   }
-  const canvasOpen = side === "canvas";
-  const shown = turnedOff ? null : side === "canvas" ? (canvas === true ? side : null) : side;
-  const setCanvasOpen = (open: boolean) => setSide((current) => (open ? "canvas" : current === "canvas" ? null : current));
+  const shown = panelOpen && !turnedOff;
 
   useEffect(() => {
-    if (shown && !isPhone) onCanvasOpen?.();
+    if (shown && !isPhone) onWorkspaceOpen?.();
     // Only when it opens, so the user can bring the chat list back.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
 
+  function answerQuiz(key: string, question: number, choice: number) {
+    setQuizAnswers((current) => withAnswer(current, key, question, choice));
+    saveQuizAnswer(agentId, threadId, key, question, choice)
+      .then((result) => {
+        if (!result.ok) toast.error(result.error);
+      })
+      .catch(() => toast.error("Could not save your answer."));
+  }
+
   function toggleCanvas(on: boolean) {
     setCanvas(on);
-    setCanvasOpen(on);
     setCanvasSaving(true);
     // The next message waits for the switch, so it runs with the right tools.
     settingsSave.current = setChatCanvas(agentId, threadId, on)
@@ -214,6 +244,21 @@ export function Conversation({
         toast.error("Could not switch the canvas. Try again.");
       })
       .finally(() => setCanvasSaving(false));
+  }
+
+  function toggleDiagrams(on: boolean) {
+    setDiagramsOn(on);
+    // The next message waits for the switch, like the canvas.
+    settingsSave.current = setChatDiagram(agentId, threadId, on)
+      .then((result) => {
+        if (result.ok) return;
+        setDiagramsOn(!on);
+        toast.error(result.error);
+      })
+      .catch(() => {
+        setDiagramsOn(!on);
+        toast.error("Could not switch diagrams. Try again.");
+      });
   }
 
   // Tell the user when an admin's decision arrives, since the paused reply then carries on by itself.
@@ -380,8 +425,10 @@ export function Conversation({
   }
 
   const empty = !loadingHistory && messages.length === 0 && !pendingText && !turnedOff;
-  const form = empty && startForm?.length ? startForm : null;
-  const mustFill = form?.some((field) => field.required) ?? false;
+  const [skippedForm, setSkippedForm] = useState(false);
+  const hasForm = empty && Boolean(startForm?.length);
+  // The form comes first. Skipping it brings the examples and the message box.
+  const form = (hasForm && !skippedForm && startForm) || null;
 
   // While the form already asks for every setting, the settings bar would only repeat it.
   const formCoversSettings = form !== null && (settingFields ?? []).every((field) => form.some((asked) => asked.keep && asked.key === field.key));
@@ -401,13 +448,22 @@ export function Conversation({
     [addToolApprovalResponse],
   );
 
-  const panelName = shown === "cards" ? "Cards" : "Canvas";
-  const panel =
-    shown === "cards" ? (
-      <CardsPanel cards={cards} displayCards={displayCards} onSend={handleSend} onClose={() => setSide(null)} />
-    ) : shown === "canvas" ? (
-      <CanvasPanel agentId={agentId} threadId={threadId} refreshKey={canvasWrites} busy={busy} onClose={() => setSide(null)} />
-    ) : null;
+  const panel = shown && (
+    <WorkspacePanel
+      items={items}
+      canvas={canvas === true && <CanvasPanel agentId={agentId} threadId={threadId} refreshKey={canvasWrites} busy={busy} onClose={() => setPanelOpen(false)} embedded />}
+      canvasUsed={canvasWrites > 0}
+      tab={tab}
+      onTab={setTab}
+      isOpen={isRowOpen}
+      onToggle={(id) => setOpenRows((current) => ({ ...current, [id]: !isRowOpen(id) }))}
+      focus={focus}
+      quizAnswers={quizAnswers}
+      onQuizAnswer={answerQuiz}
+      onSend={handleSend}
+      onClose={() => setPanelOpen(false)}
+    />
+  );
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -438,15 +494,22 @@ export function Conversation({
         loadingHistory={loadingHistory}
         agentName={agentName}
         agentDescription={agentDescription}
-        starters={mustFill || isNoModel(agentModel) ? undefined : starters}
-        startForm={form && <StartForm agentId={agentId} fields={form} onStart={startFromForm} />}
+        starters={form || isNoModel(agentModel) ? undefined : starters}
+        startForm={
+          form ? (
+            <StartForm agentId={agentId} fields={form} onStart={startFromForm} onSkip={() => setSkippedForm(true)} />
+          ) : hasForm ? (
+            <Button variant="link" className="h-11 md:h-8" onClick={() => setSkippedForm(false)}>Use the form instead</Button>
+          ) : null
+        }
         feedback={feedback}
         feedbackReasons={feedbackReasons}
         onRate={rateReply}
         onRateReason={rateReason}
         adminPending={adminPending}
         onApproval={handleApproval}
-        onOpenCards={() => setSide("cards")}
+        onOpenItem={showItem}
+        onOpenCanvas={showCanvas}
         canBranch={canBranch}
         onBranch={handleBranch}
         versionsFor={versionsFor}
@@ -469,17 +532,18 @@ export function Conversation({
           onPendingChange={setCompressing}
         />
       )}
-      {controlsSlot && (canvas !== null || panelCount > 0) && !turnedOff &&
+      {controlsSlot && !turnedOff &&
         createPortal(
-          <CanvasBar
-            on={canvas}
-            open={canvasOpen}
+          <ChatTools
+            onOpenMemory={onOpenMemory}
+            canvas={canvas}
+            onToggleCanvas={toggleCanvas}
+            diagrams={diagramsOn}
+            onToggleDiagrams={toggleDiagrams}
             disabled={busy || canvasSaving || awaitingApproval}
-            onToggle={toggleCanvas}
-            onOpenChange={setCanvasOpen}
-            cardCount={panelCount}
-            cardsOpen={side === "cards"}
-            onCardsOpenChange={(open) => setSide(open ? "cards" : null)}
+            count={items.length + (canvasWrites > 0 ? 1 : 0)}
+            open={panelOpen}
+            onOpenChange={setPanelOpen}
           />,
           controlsSlot,
         )}
@@ -488,19 +552,15 @@ export function Conversation({
           <p>{replacedBy ? `${agentName} is now part of ${replacedBy.name}.` : `${agentName} is turned off.`}</p>
           {replacedBy ? <ReplacedLink agent={replacedBy} /> : <TurnOnButton agentId={agentId} />}
         </div>
-      ) : mustFill ? null : (
+      ) : form ? null : (
         <ChatInput draftKey={`agent-chat.draft.${threadId}`} onSend={handleSend} busy={busy} loadingHistory={loadingHistory || compressing} onStop={stop} modelLabel={agentModel} />
       )}
       </div>
-      {shown && !isPhone && (
-        <aside aria-label={panelName} className="min-h-0 w-1/2 min-w-80 shrink-0 border-l">
-          {panel}
-        </aside>
-      )}
+      {shown && !isPhone && <WorkspaceAside>{panel}</WorkspaceAside>}
       {isPhone && (
-        <Sheet open={shown !== null} onOpenChange={(open) => !open && setSide(null)}>
+        <Sheet open={shown} onOpenChange={(open) => !open && setPanelOpen(false)}>
           <SheetContent side="right" showCloseButton={false} className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none">
-            <SheetTitle className="sr-only">{panelName}</SheetTitle>
+            <SheetTitle className="sr-only">Workspace</SheetTitle>
             <SheetDescription className="sr-only">Beside the chat.</SheetDescription>
             <div className="min-h-0 flex-1">{panel}</div>
           </SheetContent>

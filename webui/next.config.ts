@@ -131,11 +131,11 @@ const nextConfig: NextConfig = {
       { source: "/tools/flexible-writer", destination: "/agent-builder/setup", permanent: false },
       // The Explain app is now prebuilt agents. Old links go to the matching agent.
       { source: "/learning/explainer/feynman", destination: "/chat/agents?agent=builtin-feynman", permanent: false },
-      { source: "/learning/explainer/socratic", destination: "/chat/agents?agent=builtin-socratic", permanent: false },
+      { source: "/learning/explainer/socratic", destination: "/chat/agents?agent=builtin-explainer", permanent: false },
       { source: "/learning/explainer/explain", destination: "/chat/agents?agent=builtin-explain", permanent: false },
       { source: "/learning/explainer/atoz", destination: "/learn/course-builder", permanent: false },
       { source: "/learning/explainer/atozpointer", destination: "/learn/key-points", permanent: false },
-      { source: "/learning/conceptual-bridge", destination: "/chat/agents?agent=builtin-bridge", permanent: false },
+      { source: "/learning/conceptual-bridge", destination: "/chat/agents?agent=builtin-explainer", permanent: false },
       {
         source: "/learning/explainer",
         has: [{ type: "query", key: "tool", value: "feynman" }],
@@ -145,13 +145,13 @@ const nextConfig: NextConfig = {
       {
         source: "/learning/explainer",
         has: [{ type: "query", key: "tool", value: "socratic" }],
-        destination: "/chat/agents?agent=builtin-socratic",
+        destination: "/chat/agents?agent=builtin-explainer",
         permanent: false,
       },
       {
         source: "/learning/explainer",
         has: [{ type: "query", key: "tool", value: "conceptual-bridge" }],
-        destination: "/chat/agents?agent=builtin-bridge",
+        destination: "/chat/agents?agent=builtin-explainer",
         permanent: false,
       },
       { source: "/learning/explainer", destination: "/chat/agents?agent=builtin-explain", permanent: false },

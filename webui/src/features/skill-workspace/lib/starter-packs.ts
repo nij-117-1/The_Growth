@@ -37,7 +37,7 @@ export const STARTER_PACKS: readonly StarterPack[] = [
     name: "Study and knowledge",
     description: "Plan what to study, understand it and remember it.",
     apps: ["/learn/roadmap", "/learn/key-points", "/learn/knowledge-map", "/remember/memory-revision", "/test-yourself/mcq"],
-    agents: ["builtin-explainer", "builtin-quiz-master", "builtin-reading-companion"],
+    agents: ["builtin-explainer", "builtin-quiz-master"],
   },
   {
     id: "physical",

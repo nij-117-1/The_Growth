@@ -23,8 +23,8 @@ const quiz = z.object({
 
 const table = z.object({
   title: z.string().max(200),
-  columns: z.array(z.string().max(100)).min(2).max(5),
-  rows: z.array(z.array(z.string().max(500)).max(5)).min(1).max(20),
+  columns: z.array(z.string().max(100)).min(2).max(8),
+  rows: z.array(z.array(z.string().max(500)).max(8)).min(1).max(50),
 });
 
 const steps = z.object({
@@ -63,13 +63,25 @@ export const CARD_TOOLS = {
     schema: quiz,
     description: "Show a multiple-choice quiz as an interactive card. The learner sees the answers only after choosing.",
   },
-  show_table: { schema: table, description: "Show a comparison as a table card. Each row has one cell per column." },
+  show_table: {
+    schema: table,
+    description: "Show data as a table: records, facts, a schedule, or things side by side. Each row has one cell per column.",
+  },
   show_steps: { schema: steps, description: "Show a plan or process as a numbered steps card." },
   show_posts: { schema: posts, description: "Show social media post drafts as cards the user can copy." },
   show_ideas: { schema: ideas, description: "Show names, titles, hashtags or marketing lines as a list the user can copy." },
 } as const;
 
 export type CardToolName = keyof typeof CARD_TOOLS;
+
+/** How each card is named to people, and what it is for. */
+export const CARD_INFO: Record<CardToolName, { label: string; shows: string }> = {
+  show_table: { label: "Table", shows: "Any rows and columns of data." },
+  show_steps: { label: "Steps", shows: "A numbered plan or process." },
+  show_quiz: { label: "Quiz", shows: "Multiple-choice questions, answered in the card." },
+  show_ideas: { label: "List", shows: "Names, titles or lines to copy." },
+  show_posts: { label: "Posts", shows: "Post drafts with a character count." },
+};
 export type QuizCardData = z.infer<typeof quiz>;
 export type TableCardData = z.infer<typeof table>;
 export type StepsCardData = z.infer<typeof steps>;

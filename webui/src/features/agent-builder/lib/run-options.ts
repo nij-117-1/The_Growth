@@ -4,6 +4,7 @@ import { createTool, type Tool } from "@mastra/core/tools";
 import type { AgentConfig } from "./agent-store";
 import { canvasRunOptions } from "./canvas-tools";
 import { CUSTOM_CARD_PREFIX } from "./custom-cards";
+import { diagramRunOptions } from "./diagram-tools";
 
 const CARD_INSTRUCTIONS = `## Cards
 The user sees cards in a panel beside this chat. When a card tool's description fits, call it with the data instead of writing that data in the reply, then add only a short line. If a card has a list field, put every entry in one call. Otherwise call it once for each item.`;
@@ -24,10 +25,12 @@ export async function runOptions(
   thread: { id: string; metadata?: Record<string, unknown> | null },
 ) {
   const canvas = await canvasRunOptions(config, username, thread);
+  const diagram = diagramRunOptions(config, thread.metadata);
   const cards = cardTools(config);
-  if (!Object.keys(cards).length) return canvas;
+  const hasCards = Object.keys(cards).length > 0;
+  if (!diagram && !hasCards) return canvas;
   return {
-    toolsets: { ...canvas.toolsets, cards },
-    system: [canvas.system, CARD_INSTRUCTIONS].filter(Boolean).join("\n\n"),
+    toolsets: { ...canvas.toolsets, ...diagram?.toolsets, ...(hasCards ? { cards } : {}) },
+    system: [canvas.system, diagram?.system, hasCards ? CARD_INSTRUCTIONS : ""].filter(Boolean).join("\n\n"),
   };
 }

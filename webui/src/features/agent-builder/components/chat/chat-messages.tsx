@@ -36,7 +36,8 @@ interface ChatMessagesProps {
   onRateReason: (messageId: string, reason: FeedbackReason) => void;
   adminPending: string[];
   onApproval: (approvalId: string, approved: boolean) => void;
-  onOpenCards: () => void;
+  onOpenItem: (id: string) => void;
+  onOpenCanvas: () => void;
   canBranch: boolean;
   /** Sends an edited message (ordinal of the user message, new text) as a branch. */
   onBranch: (userOrdinal: number, text: string) => void;
@@ -66,7 +67,8 @@ export function ChatMessages({
   onRateReason,
   adminPending,
   onApproval,
-  onOpenCards,
+  onOpenItem,
+  onOpenCanvas,
   canBranch,
   onBranch,
   versionsFor,
@@ -168,7 +170,8 @@ export function ChatMessages({
                 agentName={agentName}
                 adminPending={adminPending}
                 onApproval={onApproval}
-              onOpenCards={onOpenCards}
+                onOpenItem={onOpenItem}
+                onOpenCanvas={onOpenCanvas}
                 canBranch={canBranch}
                 onEdit={
                   message.role === "user"

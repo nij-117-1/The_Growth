@@ -7,8 +7,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ImageDown, Loader2, Maximize2, Minus, Plus, FileDown } from "lucide-react";
+import { Expand, ImageDown, Loader2, Maximize2, Minus, Plus, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { explainMermaidError, stripCodeFence } from "../../lib/code";
 import { RenderError } from "./RenderError";
@@ -75,11 +76,17 @@ interface ViewState {
 interface MermaidPreviewProps {
   code: string;
   /** Ask the model to repair code that failed with this error. */
-  onFix: (error: string) => void;
+  onFix?: (error: string) => void;
   busy: boolean;
+  /** Inside a scrolling list: a shorter box. */
+  compact?: boolean;
+  /** Inside the enlarged dialog: fills the space it is given. */
+  fill?: boolean;
+  /** Name for the enlarged dialog. */
+  title?: string;
 }
 
-export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
+export function MermaidPreview({ code, onFix, busy, compact = false, fill = false, title = "Diagram" }: MermaidPreviewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const svgContainerRef = useRef<HTMLDivElement>(null);
   const renderCounter = useRef(0);
@@ -89,6 +96,12 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
   const [renderState, setRenderState] = useState<RenderState>({ code: "", status: "ready" });
   const [view, setView] = useState<ViewState>({ x: 0, y: 0, scale: 1 });
   const [exportError, setExportError] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
+  // The wheel handler reads the latest zoom without re-attaching on every change.
+  const viewRef = useRef(view);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
 
   const fitView = useCallback((whole = false) => {
     const viewport = viewportRef.current;
@@ -188,13 +201,18 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
     return () => observer.disconnect();
   }, [fitView]);
 
+  // Scroll wheel zooms around the pointer. At the zoom limit the wheel is left alone,
+  // so a page or chat list behind the diagram can still scroll.
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
     const onWheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+      const factor = event.deltaY < 0 ? 1.15 : 0.87;
+      if (clamp(viewRef.current.scale * factor) === viewRef.current.scale) return;
       event.preventDefault();
       const rect = el.getBoundingClientRect();
-      zoomAt(event.clientX - rect.left, event.clientY - rect.top, event.deltaY < 0 ? 1.15 : 0.87);
+      zoomAt(event.clientX - rect.left, event.clientY - rect.top, factor);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -281,7 +299,7 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
         : "idle";
 
   return (
-    <div className="space-y-2">
+    <div className={cn(fill ? "flex min-h-0 flex-1 flex-col gap-2" : "space-y-2")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" className="size-11 lg:size-8" onClick={zoomOut} disabled={status !== "ready"} aria-label="Zoom out">
@@ -298,6 +316,11 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
           </Button>
         </div>
         <div className="flex items-center gap-2">
+          {!fill && (
+            <Button variant="outline" size="icon" className="size-11 lg:size-8" onClick={() => setEnlarged(true)} disabled={status !== "ready"} aria-label="Open larger view">
+              <Expand className="h-3.5 w-3.5" />
+            </Button>
+          )}
           <Button variant="outline" size="sm" className="h-11 min-w-11 gap-1.5 max-sm:px-2 lg:h-8 lg:min-w-0" onClick={downloadPng} disabled={status !== "ready"}>
             <ImageDown className="h-3.5 w-3.5 max-sm:hidden" />
             PNG
@@ -319,7 +342,7 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
         <RenderError
           {...explainMermaidError(renderState.error ?? "", stripCodeFence(code))}
           detail={renderState.error ?? ""}
-          onFix={() => onFix(renderState.error ?? "")}
+          onFix={onFix && (() => onFix(renderState.error ?? ""))}
           busy={busy}
         />
       )}
@@ -331,7 +354,8 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         className={cn(
-          "relative h-[min(360px,70svh)] w-full touch-none sm:h-[min(480px,70svh)] lg:h-[480px] select-none overflow-hidden rounded-lg border border-border bg-white",
+          "relative w-full touch-none select-none overflow-hidden rounded-lg border border-border bg-white",
+          fill ? "min-h-0 flex-1" : compact ? "h-72" : "h-[min(360px,70svh)] sm:h-[min(480px,70svh)] lg:h-[480px]",
           status === "ready" && "cursor-grab active:cursor-grabbing",
           status === "error" && "hidden"
         )}
@@ -360,6 +384,16 @@ export function MermaidPreview({ code, onFix, busy }: MermaidPreviewProps) {
         )}
 
       </div>
+
+      {!fill && (
+        <Dialog open={enlarged} onOpenChange={setEnlarged}>
+          <DialogContent className="h-[92dvh] max-w-[min(96vw,1400px)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[min(96vw,1400px)]">
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription className="sr-only">Scroll or use the buttons to zoom. Drag to move the diagram.</DialogDescription>
+            <MermaidPreview code={code} onFix={onFix} busy={busy} fill title={title} />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

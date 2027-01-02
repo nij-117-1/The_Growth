@@ -20,7 +20,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
 import { McqFormSchema, type McqFormValues } from "../../types";
-import { mcqDifficultyLevelOptions, mcqQuestionTypeOptions } from "../../lib/options";
+import { mcqDifficultyLevelOptions, mcqQuestionTypeOptions, MCQ_DIFFICULTY_FOR_LEVEL } from "../../lib/options";
 import { splitPastQuestions } from "../../lib/pastQuestions";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
 import { McqResult } from "../results/McqResult";
@@ -32,7 +32,7 @@ import { useMcqSet } from "../../hooks/useMcqSet";
 import type { McqMode, McqSetView } from "../../lib/mcq-rules";
 import type { Where } from "../../lib/mcq-store";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
-import { placeKey, placeLabel, placeSubskillName, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
+import { placeKey, placeLabel, placeLevel, placeSubskillName, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
 import { ModeChoice } from "./ModeChoice";
 
 
@@ -71,10 +71,16 @@ export function McqForm({
   const lockedTopic = place?.subskillId ? placeSubskillName(place, places) : "";
   const topicFor = (values: McqFormValues): McqFormValues => (lockedTopic ? { ...values, topic: lockedTopic } : values);
   const where: Where = { skillId: place?.skillId ?? null, subskillId: place?.subskillId ?? null };
+  const level = placeLevel(place, places);
   const persisted = usePersistedForm<McqFormValues, McqSetView>({
     schema: McqFormSchema,
     storageKey: STORAGE_KEY,
-    defaults: { ...DEFAULTS, ...settingsByPlace[placeKey(place)], topic: placeSubskillName(place, places) },
+    defaults: {
+      ...DEFAULTS,
+      ...settingsByPlace[placeKey(place)],
+      ...(level ? { difficulty_level: MCQ_DIFFICULTY_FOR_LEVEL[level] } : {}),
+      topic: placeSubskillName(place, places),
+    },
   });
   // A set saved before the server held sets has no id. It is dropped, so no answer key stays in the browser.
   const view = persisted.result?.setId ? persisted.result : null;

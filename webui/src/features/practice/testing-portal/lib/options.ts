@@ -47,3 +47,7 @@ export const responseFormatOptions: FieldOption[] = [
   { value: "step_by_step", label: "Step-by-Step" },
   { value: "technical_whitepaper", label: "Technical Whitepaper" },
 ];
+
+/** The difficulty a subskill's level starts a new set at, in each app's own words. */
+export const MCQ_DIFFICULTY_FOR_LEVEL = { easy: "beginner", normal: "intermediate", hard: "advanced", expert: "expert" } as const;
+export const THEORETICAL_DIFFICULTY_FOR_LEVEL = { easy: "basic", normal: "intermediate", hard: "advanced", expert: "architectural" } as const;

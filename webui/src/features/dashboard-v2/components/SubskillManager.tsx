@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addSubskillV2, renameSubskillV2, setSubskillArchivedV2 } from "../lib/actions";
 import type { SubskillStats } from "../lib/skill-stats";
+import { LevelSelect } from "./LevelSelect";
 import { PracticeLinks } from "./skill-ui";
+import type { SubskillLevel } from "@/features/user-data/lib/skill-index";
 
 export interface SubskillRow {
   id: string;
   name: string;
   archived: boolean;
+  level: SubskillLevel | null;
 }
 
 /** The subskills of one skill: their numbers and practice links, plus add, rename and archive. Saved at once. */
@@ -85,6 +88,7 @@ export function SubskillManager({ skillId, subskills, stats }: { skillId: string
             <p className="break-words font-medium">{item.name}</p>
             {!item.archived && <p className="text-sm text-muted-foreground tabular-nums">{summary(item.id)}</p>}
           </div>
+          {!item.archived && <LevelSelect skillId={skillId} subskillId={item.id} name={item.name} level={item.level} />}
           {!item.archived && <PracticeLinks skillId={skillId} subskillId={item.id} name={item.name} />}
           <div className="flex shrink-0 gap-1">
             {!item.archived && (

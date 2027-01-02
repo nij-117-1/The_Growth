@@ -28,13 +28,13 @@ export function ChatSettingsBar({ agentId, threadId, fields, initial, onSaving }
   const saved = useRef(JSON.stringify(initial));
   const queue = useRef(Promise.resolve());
 
-  function save() {
-    const next = JSON.stringify(values);
+  function save(current: Record<string, string> = values) {
+    const next = JSON.stringify(current);
     if (next === saved.current) return;
     saved.current = next;
     setStatus("Saving...");
     queue.current = queue.current.then(async () => {
-      const result = await saveChatSettings(agentId, threadId, values).catch(() => ({ ok: false as const, error: "Could not save. Try again." }));
+      const result = await saveChatSettings(agentId, threadId, current).catch(() => ({ ok: false as const, error: "Could not save. Try again." }));
       if (!result.ok) saved.current = "";
       setStatus(result.ok ? "Saved" : result.error);
     });
@@ -56,6 +56,24 @@ export function ChatSettingsBar({ agentId, threadId, fields, initial, onSaving }
           return (
             <div key={field.key} className="space-y-1">
               <Label htmlFor={`${id}-${field.key}`}>{field.label}</Label>
+              {field.options ? (
+                // A choice saves at once; there is no typing to wait for.
+                <select
+                  id={`${id}-${field.key}`}
+                  value={values[field.key] ?? ""}
+                  onChange={(event) => {
+                    const next = { ...values, [field.key]: event.target.value };
+                    setValues(next);
+                    save(next);
+                  }}
+                  className="h-11 w-full rounded-md border border-input bg-background px-2 text-base focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:text-sm"
+                >
+                  <option value="">Choose…</option>
+                  {field.options.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
+              ) : (
               <Control
                 id={`${id}-${field.key}`}
                 value={values[field.key] ?? ""}
@@ -63,8 +81,9 @@ export function ChatSettingsBar({ agentId, threadId, fields, initial, onSaving }
                 maxLength={field.maxLength}
                 className="text-base md:text-sm"
                 onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
-                onBlur={save}
+                onBlur={() => save()}
               />
+              )}
             </div>
           );
         })}

@@ -21,7 +21,7 @@ import { usePersistedForm } from "@/features/learning/explainer/hooks/usePersist
 import { useToolRequest } from "@/features/learning/explainer/hooks/useToolRequest";
 import { unwrapAction } from "@/lib/action-result";
 import { useSessions } from "@/features/sessions/components/tool-sessions";
-import { placeLabel, placeSubskillName, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
+import { placeLabel, placeLevel, placeSubskillName, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
 import { generateTheoreticalAction } from "../../actions/generateTheoretical";
 import {
   TheoreticalFormSchema,
@@ -29,7 +29,7 @@ import {
   type TheoreticalItem,
   type TheoreticalResponse,
 } from "../../types";
-import { theoreticalDifficultyLevelOptions, theoreticalQuestionTypeOptions } from "../../lib/options";
+import { theoreticalDifficultyLevelOptions, theoreticalQuestionTypeOptions, THEORETICAL_DIFFICULTY_FOR_LEVEL } from "../../lib/options";
 import { splitPastQuestions } from "../../lib/pastQuestions";
 import type { Where } from "../../lib/mcq-store";
 import { CustomSelectField } from "@/features/practice/components/fields/CustomSelectField";
@@ -88,10 +88,15 @@ export function TheoreticalForm({ places = [] }: { places?: PlaceOption[] } = {}
   const topicFor = (values: TheoreticalFormValues): TheoreticalFormValues => (lockedTopic ? { ...values, topic: lockedTopic } : values);
   const where: Where = { skillId: place?.skillId ?? null, subskillId: place?.subskillId ?? null };
 
+  const level = placeLevel(place, places);
   const persisted = usePersistedForm<TheoreticalFormValues, TheoreticalResponse>({
     schema: TheoreticalFormSchema,
     storageKey: STORAGE_KEY,
-    defaults: { ...DEFAULTS, topic: placeSubskillName(place, places) },
+    defaults: {
+      ...DEFAULTS,
+      ...(level ? { difficulty_level: THEORETICAL_DIFFICULTY_FOR_LEVEL[level] } : {}),
+      topic: placeSubskillName(place, places),
+    },
   });
   const tool = useToolRequest<TheoreticalFormValues, TheoreticalResponse>({
     run: async (values) => unwrapAction(await generateTheoreticalAction(topicFor(values), where)),

@@ -7,6 +7,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatInput } from "./chat-input";
@@ -17,9 +18,10 @@ import type { ChatAgentOption } from "./chat-workspace";
 
 export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (text: string, settings?: Record<string, string>) => void }) {
   const form = agent.startForm ?? [];
-  // With required fields the form is the way in; otherwise the user can also just type.
-  const mustFill = form.some((field) => field.required);
+  const [skipped, setSkipped] = useState(false);
   const noModel = agent.kind === "agent" && isNoModel(agent.model);
+  // The form comes first. Skipping it brings the examples and the message box.
+  const asking = !noModel && !skipped && form.length > 0;
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center]">
@@ -48,7 +50,7 @@ export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (te
 
         {!noModel && (
           <div className="flex w-full max-w-3xl flex-wrap justify-center gap-2">
-            {!mustFill && (agent.starters ?? []).map((prompt) => (
+            {!asking && (agent.starters ?? []).map((prompt) => (
               <Button
                 key={prompt}
                 variant="outline"
@@ -60,11 +62,12 @@ export function NewChat({ agent, onSend }: { agent: ChatAgentOption; onSend: (te
             ))}
           </div>
         )}
-        {!noModel && form.length > 0 && (
-          <StartForm agentId={agent.id} fields={form} onStart={({ message, settings }) => onSend(message, settings)} />
+        {asking && <StartForm agentId={agent.id} fields={form} onStart={({ message, settings }) => onSend(message, settings)} onSkip={() => setSkipped(true)} />}
+        {skipped && (
+          <Button variant="link" className="h-11 md:h-8" onClick={() => setSkipped(false)}>Use the form instead</Button>
         )}
       </div>
-      {!mustFill && <ChatInput
+      {!asking && <ChatInput
         draftKey={`agent-chat.draft.new.${agent.id}`}
         onSend={onSend}
         busy={false}

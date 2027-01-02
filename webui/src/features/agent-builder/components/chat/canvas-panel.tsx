@@ -24,6 +24,8 @@ interface CanvasPanelProps {
   /** The agent is replying. */
   busy: boolean;
   onClose: () => void;
+  /** Inside the workspace, which has its own heading and close button. */
+  embedded?: boolean;
 }
 
 /** An unsaved edit, and the saved version and text it started from. */
@@ -59,7 +61,7 @@ export function CanvasPanel(props: CanvasPanelProps) {
   return <Canvas key={`${props.agentId}:${props.threadId}`} {...props} />;
 }
 
-function Canvas({ agentId, threadId, refreshKey, busy, onClose }: CanvasPanelProps) {
+function Canvas({ agentId, threadId, refreshKey, busy, onClose, embedded }: CanvasPanelProps) {
   const [view, setView] = useState<CanvasView | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -228,6 +230,7 @@ function Canvas({ agentId, threadId, refreshKey, busy, onClose }: CanvasPanelPro
 
   return (
     <section aria-label="Canvas" className="flex h-full min-h-0 min-w-0 flex-col bg-card text-card-foreground">
+      {!embedded && (
       <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Canvas</h2>
@@ -237,6 +240,7 @@ function Canvas({ agentId, threadId, refreshKey, busy, onClose }: CanvasPanelPro
           <X aria-hidden />
         </Button>
       </header>
+      )}
 
       {view && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
@@ -346,7 +350,7 @@ function Canvas({ agentId, threadId, refreshKey, busy, onClose }: CanvasPanelPro
         ) : shownContent.trim() ? (
           <>
             {draft && !old && <p className="mb-2 text-xs text-muted-foreground">Preview of your unsaved edit.</p>}
-            <MarkdownContent content={shownContent} layout="prose" />
+            <MarkdownContent content={shownContent} layout="prose" className="[&_h1]:text-2xl [&_h2]:text-lg [&_h3]:text-base" />
           </>
         ) : (
           <div className="m-auto max-w-sm space-y-2 text-center text-sm text-muted-foreground">

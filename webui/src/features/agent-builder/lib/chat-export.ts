@@ -6,6 +6,7 @@
  */
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { cardToMarkdown, readCard } from "./cards";
+import { diagramToMarkdown, readDiagram } from "./diagram";
 import { readCustomCard } from "./custom-cards";
 
 export function messageText(message: UIMessage): string {
@@ -30,6 +31,8 @@ export function threadToMarkdown({ title, agentName, messages, exportedAt, conce
     const tools = message.parts.filter(isToolUIPart).map((part) => {
       const custom = readCustomCard(part);
       if (custom) return `**${custom.kind}: ${custom.title}**\n\n\`\`\`json\n${JSON.stringify(custom.data, null, 2)}\n\`\`\``;
+      const diagram = readDiagram(getToolName(part), part.input);
+      if (diagram) return diagramToMarkdown(diagram);
       const card = readCard(getToolName(part), part.input);
       return card ? cardToMarkdown(card) : `_Tool used: ${getToolName(part)} (${part.state})_`;
     });

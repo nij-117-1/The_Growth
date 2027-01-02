@@ -9,6 +9,8 @@ import { createUIMessageStreamResponse } from "ai";
 import { NextResponse } from "next/server";
 import { getA2AAgent } from "@/features/agent-builder/lib/a2a-agent-store";
 import { a2aReplyStream } from "@/features/agent-builder/lib/a2a-chat";
+import { readPlace } from "@/features/agent-builder/lib/chat-place";
+import { placeSystem } from "@/features/agent-builder/lib/chat-place-server";
 import { runOptions } from "@/features/agent-builder/lib/run-options";
 import {
   DEFAULT_THREAD_TITLE,
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
   const thread = await findOwnedThread(agentId, threadId, username);
   if (!thread) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
   // The agent reads and writes the active skill's memory, so another skill's chat must not use it.
-  if (!isThreadInSkill(agentId, thread.metadata?.masterSubjectId, await getMasterSubjectScope(username))) {
+  if (!readPlace(thread.metadata) && !isThreadInSkill(agentId, thread.metadata?.masterSubjectId, await getMasterSubjectScope(username))) {
     return NextResponse.json({ error: "This conversation belongs to another skill. Switch to that skill to continue." }, { status: 409 });
   }
 
@@ -88,7 +90,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 502 });
   }
 
-  const extras = await runOptions(config, username, thread);
+  const run = await runOptions(config, username, thread);
+  const about = await placeSystem(username, thread.metadata);
+  const extras = about ? { ...run, system: [run.system, about].filter(Boolean).join("\n\n") } : run;
 
   const stream = await handleChatStream({
     mastra,

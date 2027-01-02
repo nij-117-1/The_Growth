@@ -73,14 +73,14 @@ export const HUB_TOOLS: HubToolInfo[] = [
     label: "Socratic",
     description: "Guiding questions and hints that lead you to the crux of a topic.",
     newLabel: "New conversation",
-    newHref: "/chat/agents?agent=builtin-socratic",
+    newHref: "/chat/agents?agent=builtin-explainer",
   },
   {
     id: "conceptual-bridge",
     label: "Conceptual Bridge",
     description: "Connect two unrelated concepts through a deep structural analogy.",
     newLabel: "New conversation",
-    newHref: "/chat/agents?agent=builtin-bridge",
+    newHref: "/chat/agents?agent=builtin-explainer",
   },
 ];
 

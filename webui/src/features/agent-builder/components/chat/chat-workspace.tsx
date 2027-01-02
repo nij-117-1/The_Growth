@@ -10,7 +10,7 @@
 import { saveChatSettings } from "../../actions/chat-extras-actions";
 import type { FormField } from "../../lib/start-form";
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ import type { AgentConfig } from "../../lib/agent-store";
 import { versionSetAt } from "../../lib/chat-branches";
 import { downloadText, exportFileName, threadToMarkdown } from "../../lib/chat-export";
 import type { ChatThread } from "../../lib/chat-threads";
+import { placeKey, placeLabel, type PlaceOption, type SessionPlace } from "@/features/sessions/lib/session-place";
 import { useBackLayer } from "../use-back-layer";
 import { ChatHeader } from "./chat-header";
 import { ChatSidebar } from "./chat-sidebar";
@@ -82,9 +83,16 @@ type AgentOption = ChatAgentOption;
 
 const NO_THREADS: ChatThread[] = [];
 
-function chatUrl(agentId: string, threadId?: string) {
+const findHere = (threads: ChatThread[], place: SessionPlace | undefined) =>
+  place ? threads.find((thread) => placeKey(thread.place) === placeKey(place)) : threads[0];
+
+function chatUrl(agentId: string, threadId?: string, place?: SessionPlace) {
   const params = new URLSearchParams({ agent: agentId });
   if (threadId) params.set("thread", threadId);
+  if (place) {
+    params.set("skill", place.skillId);
+    if (place.subskillId) params.set("sub", place.subskillId);
+  }
   return `?${params.toString()}`;
 }
 
@@ -96,12 +104,20 @@ interface PendingSend {
   text: string;
 }
 
-function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agents: AgentOption[]; defaultAgentId: string; canEditAgents: boolean }) {
+function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents, places }: { agents: AgentOption[]; defaultAgentId: string; canEditAgents: boolean; places: PlaceOption[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agentId = searchParams.get("agent") ?? "";
   const threadId = searchParams.get("thread") ?? "";
   const activeAgent = agents.find((agent) => agent.id === agentId);
+  // ?skill=&sub= comes from a skill page. A remote agent cannot be told the place.
+  const skillParam = searchParams.get("skill");
+  const subParam = searchParams.get("sub");
+  const remote = activeAgent?.kind === "a2a";
+  const urlPlace = useMemo<SessionPlace | undefined>(
+    () => (skillParam && !remote ? { skillId: skillParam, subskillId: subParam } : undefined),
+    [skillParam, subParam, remote],
+  );
   const supportsBranching = activeAgent?.kind === "agent";
 
   const [threadState, setThreadState] = useState<{ agentId: string; items: ChatThread[] } | null>(null);
@@ -117,6 +133,10 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   const threadsReady = threadState?.agentId === agentId;
   const threads = threadsReady ? threadState.items : NO_THREADS;
   const activeThread = threads.find((thread) => thread.id === threadId);
+  // The open conversation says where it belongs; before one is open, the link does.
+  const place = threadId ? activeThread?.place : urlPlace;
+  // With a place in the link, only its conversations are opened automatically.
+  const firstHere = findHere(threads, urlPlace);
   const parentThread = activeThread?.parentThreadId
     ? threads.find((thread) => thread.id === activeThread.parentThreadId)
     : undefined;
@@ -150,14 +170,22 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
 
   // Open the most recent conversation when the agent has one but the URL names none.
   useEffect(() => {
-    if (!agentId || !threadsReady || threadId || threads.length === 0) return;
-    router.replace(chatUrl(agentId, threads[0].id) + (historyInUrl ? HISTORY_PARAM : ""), { scroll: false });
-  }, [agentId, threadId, threadsReady, threads, historyInUrl, router]);
+    if (!agentId || !threadsReady || threadId || !firstHere) return;
+    router.replace(chatUrl(agentId, firstHere.id) + (historyInUrl ? HISTORY_PARAM : ""), { scroll: false });
+  }, [agentId, threadId, threadsReady, firstHere, historyInUrl, router]);
 
   // A native history entry: nothing is refetched, and useSearchParams still follows it.
   function openHistory() {
-    window.history.pushState(null, "", `${chatUrl(agentId, threadId)}${HISTORY_PARAM}`);
+    window.history.pushState(null, "", `${chatUrl(agentId, threadId, threadId ? undefined : urlPlace)}${HISTORY_PARAM}`);
   }
+
+  const openMemory =
+    activeAgent?.kind === "agent"
+      ? () => {
+          if (isPhone) memoryLayer.enter();
+          setMemoryOpen(true);
+        }
+      : undefined;
 
   // Leaving the chat list for a conversation replaces its history entry instead of stacking on it.
   function goTo(url: string) {
@@ -166,7 +194,8 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   }
 
   function selectAgent(id: string) {
-    goTo(chatUrl(id));
+    // Switching agent stays on the same skill and subskill.
+    goTo(chatUrl(id, undefined, place));
   }
 
   function selectThread(id: string) {
@@ -176,7 +205,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   async function newThread() {
     if (!agentId) return;
     try {
-      const thread = await createChatThread(agentId);
+      const thread = await createChatThread(agentId, place);
       setThreadState((current) =>
         current?.agentId === agentId ? { agentId, items: [thread, ...current.items] } : current,
       );
@@ -189,7 +218,7 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   /** The first message of an agent with no conversations yet: create one, then send into it. */
   async function startWith(text: string, settings?: Record<string, string>) {
     try {
-      const thread = await createChatThread(agentId);
+      const thread = await createChatThread(agentId, place);
       if (settings && Object.keys(settings).length > 0) {
         const saved = await saveChatSettings(agentId, thread.id, settings);
         if (!saved.ok) toast.error(saved.error);
@@ -307,16 +336,12 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
             parentTitle={parentThread ? parentThread.title : undefined}
             onOpenParent={parentThread ? () => selectThread(parentThread.id) : undefined}
             onAgentChange={selectAgent}
+            place={place && { label: placeLabel(place, places), href: `/dashboardv2/skills/${place.skillId}?tab=agents` }}
+            onLeavePlace={() => goTo(chatUrl(agentId))}
             onOpenHistory={openHistory}
             onNewThread={newThread}
-            onOpenMemory={
-              activeAgent?.kind === "agent"
-                ? () => {
-                    if (isPhone) memoryLayer.enter();
-                    setMemoryOpen(true);
-                  }
-                : undefined
-            }
+            onOpenMemory={openMemory}
+            hasConversation={Boolean(activeAgent && threadId)}
             onExport={activeAgent && activeThread ? exportThread : undefined}
             onToggleSidebar={toggleSidebar}
             controlsRef={setControlsSlot}
@@ -364,12 +389,13 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
               onOpenVersion={selectThread}
               pendingText={pendingSend?.threadId === threadId ? pendingSend.text : undefined}
               onPendingSent={clearPending}
-              onCanvasOpen={() => {
+              onOpenMemory={openMemory}
+              onWorkspaceOpen={() => {
                 if (window.matchMedia("(max-width: 1535px)").matches) setSidebarPref("closed");
               }}
               controlsSlot={controlsSlot}
             />
-          ) : activeAgent && threadsReady && threads.length === 0 && !activeAgent.disabled && (!activeAgent.settings || activeAgent.startForm?.length) ? (
+          ) : activeAgent && threadsReady && !threadId && !firstHere && !activeAgent.disabled && (!activeAgent.settings || activeAgent.startForm?.length) ? (
             <NewChat key={`new-${activeAgent.id}`} agent={activeAgent} onSend={startWith} />
           ) : (
             <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto px-4 py-8 text-center [justify-content:safe_center] md:px-6">
@@ -432,17 +458,21 @@ function ChatWorkspaceContent({ agents, defaultAgentId, canEditAgents }: { agent
   );
 }
 
+// Adopted design (design-lab, 2027-01-02). Differs on purpose: canvas, cards and diagrams share one resizable "Workspace" panel with tabs; their switches and Memory sit in a "Tools" menu; the header has no model pill, and the header "New chat" stays visible beside the list too.
 // Adopted design (design-lab, 2026-12-30). Differs on purpose: an agent with no model shows a setup step with a link to AI settings in place of the example prompts and start form, and the composer keeps the draft but cannot send (house style would show the composer as ready); the note under the composer says why.
 export function ChatWorkspace({
   agents,
   defaultAgentId = "",
   canEditAgents = false,
+  places = [],
 }: {
   agents: AgentOption[];
   /** Opened when the URL names no agent. Falls back to the first one. */
   defaultAgentId?: string;
   /** Adds an "Edit agent" link for saved agents. */
   canEditAgents?: boolean;
+  /** The user's skills, for naming a conversation's place. */
+  places?: PlaceOption[];
 }) {
   return (
     <Suspense
@@ -452,7 +482,7 @@ export function ChatWorkspace({
         </div>
       }
     >
-      <ChatWorkspaceContent agents={agents} defaultAgentId={defaultAgentId} canEditAgents={canEditAgents} />
+      <ChatWorkspaceContent agents={agents} defaultAgentId={defaultAgentId} canEditAgents={canEditAgents} places={places} />
     </Suspense>
   );
 }

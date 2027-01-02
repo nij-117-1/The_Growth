@@ -1,8 +1,6 @@
-// src/features/agent-builder/components/chat/cards/chat-card.tsx
-/** Draws a display tool's input as a card: a quiz, a comparison table, numbered steps, post drafts, or ideas. */
+/** Draws a display tool's input. The workspace row around it shows the kind, title and copy button. */
 "use client";
 
-import { useState } from "react";
 import { Check, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,22 +9,26 @@ import { characterCount, platformLimit } from "../../../lib/platform-limits";
 import { cn } from "@/lib/utils";
 import type { Card, IdeasCardData, PostsCardData, QuizCardData, StepsCardData, TableCardData } from "../../../lib/cards";
 
-function Frame({ title, children }: { title?: string; children: React.ReactNode }) {
+const copyText = (content: string) =>
+  navigator.clipboard
+    .writeText(content)
+    .then(() => toast.success("Copied"))
+    .catch(() => toast.error("Could not copy to the clipboard"));
+
+function CopyButton({ text, label }: { text: string; label: string }) {
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-3">
-      {title && <h4 className="text-sm font-semibold">{title}</h4>}
-      {children}
-    </section>
+    <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-8" aria-label={label} title={label} onClick={() => copyText(text)}>
+      <Copy aria-hidden="true" />
+    </Button>
   );
 }
 
 function Text({ children }: { children: string }) {
-  return <MarkdownContent content={children} layout="prose" enableMath listen={false} className="text-sm" />;
+  return <MarkdownContent content={children} layout="prose" enableMath listen={false} className="text-sm [&_p]:text-sm" />;
 }
 
-/** The answer and its reason appear only after the learner chooses. */
-function Quiz({ data, onSend }: { data: QuizCardData; onSend?: (message: string) => void }) {
-  const [chosen, setChosen] = useState<Record<number, number>>({});
+/** The answer and its reason appear only after the learner chooses. The choices are saved with the chat. */
+function Quiz({ data, chosen, onAnswer, onSend }: { data: QuizCardData; chosen: Record<number, number>; onAnswer: (question: number, choice: number) => void; onSend?: (message: string) => void }) {
   const answered = Object.keys(chosen).length;
   const correct = data.questions.filter((question, index) => chosen[index] === question.answerIndex).length;
 
@@ -36,7 +38,10 @@ function Quiz({ data, onSend }: { data: QuizCardData; onSend?: (message: string)
   }
 
   return (
-    <Frame title={data.title ?? "Quiz"}>
+    <div className="space-y-4">
+      <p className="text-xs tabular-nums text-muted-foreground">
+        {answered === data.questions.length ? `${correct} of ${data.questions.length} correct` : `${answered} of ${data.questions.length} answered`}
+      </p>
       {data.questions.map((question, index) => {
         const picked = chosen[index];
         const done = picked !== undefined;
@@ -55,7 +60,7 @@ function Quiz({ data, onSend }: { data: QuizCardData; onSend?: (message: string)
                   variant="outline"
                   aria-pressed={picked === position}
                   aria-disabled={done}
-                  onClick={() => !done && setChosen((current) => ({ ...current, [index]: position }))}
+                  onClick={() => !done && onAnswer(index, position)}
                   className={cn(
                     "h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left font-normal md:min-h-9",
                     right && "border-emerald-600 bg-emerald-500/10",
@@ -72,31 +77,23 @@ function Quiz({ data, onSend }: { data: QuizCardData; onSend?: (message: string)
           </fieldset>
         );
       })}
-      {answered === data.questions.length && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-medium">
-            {correct} of {data.questions.length} correct
-          </p>
-          {onSend && (
-            <Button type="button" variant="outline" className="h-11 md:h-8" onClick={report}>
-              Discuss my answers
-            </Button>
-          )}
-        </div>
+      {answered === data.questions.length && onSend && (
+        <Button type="button" variant="outline" className="h-11 md:h-8" onClick={report}>
+          Discuss my answers
+        </Button>
       )}
-    </Frame>
+    </div>
   );
 }
 
-function Comparison({ data }: { data: TableCardData }) {
+function Table({ data }: { data: TableCardData }) {
   return (
-    <Frame title={data.title}>
-      <div className="overflow-x-auto">
+      <div className="max-h-96 overflow-auto rounded-lg border" tabIndex={0}>
         <table className="w-full min-w-max border-collapse text-sm">
-          <thead>
+          <thead className="sticky top-0 bg-muted">
             <tr>
               {data.columns.map((column, index) => (
-                <th key={index} scope="col" className="border-b px-2 py-1.5 text-left font-medium">
+                <th key={index} scope="col" className="px-2.5 py-2 text-left font-semibold">
                   {column}
                 </th>
               ))}
@@ -104,9 +101,9 @@ function Comparison({ data }: { data: TableCardData }) {
           </thead>
           <tbody>
             {data.rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-b last:border-0">
+              <tr key={rowIndex} className="border-t even:bg-muted/30">
                 {data.columns.map((_, index) => (
-                  <td key={index} className="max-w-64 px-2 py-1.5 align-top">
+                  <td key={index} className={cn("max-w-64 px-2.5 py-2 align-top", index === 0 && "font-medium")}>
                     {row[index]}
                   </td>
                 ))}
@@ -115,42 +112,31 @@ function Comparison({ data }: { data: TableCardData }) {
           </tbody>
         </table>
       </div>
-    </Frame>
   );
 }
 
 function Steps({ data }: { data: StepsCardData }) {
   return (
-    <Frame title={data.title}>
-      <ol className="list-decimal space-y-2 pl-5">
+      <ol>
         {data.steps.map((step, index) => (
-          <li key={index} className="text-sm">
-            <span className="font-medium">{step.title}</span>
-            {step.detail && <p className="text-muted-foreground">{step.detail}</p>}
+          <li key={index} className="relative flex gap-3 pb-3 text-sm last:pb-0">
+            {index < data.steps.length - 1 && <span className="absolute bottom-0 left-3 top-6 w-px bg-border" aria-hidden="true" />}
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden="true">
+              {index + 1}
+            </span>
+            <div className="min-w-0 pt-0.5 [overflow-wrap:anywhere]">
+              <p className="font-medium">{step.title}</p>
+              {step.detail && <p className="text-muted-foreground">{step.detail}</p>}
+            </div>
           </li>
         ))}
       </ol>
-    </Frame>
-  );
-}
-
-const copyText = (content: string) =>
-  navigator.clipboard
-    .writeText(content)
-    .then(() => toast.success("Copied"))
-    .catch(() => toast.error("Could not copy to the clipboard"));
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  return (
-    <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-8" aria-label={label} onClick={() => copyText(text)}>
-      <Copy aria-hidden="true" />
-    </Button>
   );
 }
 
 function Ideas({ data }: { data: IdeasCardData }) {
   return (
-    <Frame title={data.title}>
+    <div className="space-y-3">
       <ul className="divide-y">
         {data.ideas.map((idea, index) => (
           <li key={index} className="flex items-start gap-2 py-2">
@@ -163,9 +149,9 @@ function Ideas({ data }: { data: IdeasCardData }) {
         ))}
       </ul>
       <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={() => copyText(data.ideas.map((idea) => idea.text).join("\n"))}>
-        Copy all
+        Copy all lines
       </Button>
-    </Frame>
+    </div>
   );
 }
 
@@ -179,26 +165,34 @@ function Posts({ data }: { data: PostsCardData }) {
         const length = characterCount(post.content);
         const over = limit !== null && length > limit;
         return (
-          <Frame key={index}>
+          <div key={index} className="space-y-2 border-b pb-3 last:border-0 last:pb-0">
             <div className="flex items-center gap-2">
-              <h4 className="min-w-0 flex-1 text-sm font-semibold">{data.platform} post {index + 1}</h4>
+              <h5 className="min-w-0 flex-1 text-sm font-semibold">Post {index + 1}</h5>
               <span className={cn("text-xs tabular-nums", over ? "font-medium text-destructive" : "text-muted-foreground")}>
                 {length}{limit !== null && ` / ${limit}`} characters{over && ", too long"}
               </span>
               <CopyButton text={post.content} label={`Copy post ${index + 1}`} />
             </div>
             <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{post.content}</p>
-            <p className="border-t pt-2 text-xs text-muted-foreground">{post.notes}</p>
-          </Frame>
+            <p className="text-xs text-muted-foreground">{post.notes}</p>
+          </div>
         );
       })}
     </div>
   );
 }
 
-export function ChatCard({ card, onSend }: { card: Card; onSend?: (message: string) => void }) {
-  if (card.name === "show_quiz") return <Quiz data={card.data} onSend={onSend} />;
-  if (card.name === "show_table") return <Comparison data={card.data} />;
+interface ChatCardProps {
+  card: Card;
+  /** A quiz's choices so far, and where a new one goes. */
+  answers?: Record<number, number>;
+  onAnswer: (question: number, choice: number) => void;
+  onSend?: (message: string) => void;
+}
+
+export function ChatCard({ card, answers = {}, onAnswer, onSend }: ChatCardProps) {
+  if (card.name === "show_quiz") return <Quiz data={card.data} chosen={answers} onAnswer={onAnswer} onSend={onSend} />;
+  if (card.name === "show_table") return <Table data={card.data} />;
   if (card.name === "show_posts") return <Posts data={card.data} />;
   if (card.name === "show_ideas") return <Ideas data={card.data} />;
   return <Steps data={card.data} />;

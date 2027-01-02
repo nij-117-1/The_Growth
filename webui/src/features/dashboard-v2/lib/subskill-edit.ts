@@ -2,7 +2,7 @@
  * The rules for changing a skill's subskills, as pure functions. Used by actions.ts, and tested in
  * subskill-edit.test.ts. Names are 1 to 80 characters after trimming, and unique among active subskills.
  */
-import type { SkillIndex, Subskill } from "@/features/user-data/lib/skill-index";
+import type { SkillIndex, Subskill, SubskillLevel } from "@/features/user-data/lib/skill-index";
 
 export const SUBSKILL_NAME_MAX = 80;
 
@@ -34,4 +34,13 @@ export function withRenamed(skill: SkillIndex, subskillId: string, name: string)
 export function withArchived(skill: SkillIndex, subskillId: string, archived: boolean): SkillIndex {
   if (!skill.subskills.some((item) => item.id === subskillId)) throw new Error("That subskill does not exist.");
   return { ...skill, subskills: skill.subskills.map((item) => (item.id === subskillId ? { ...item, archived } : item)) };
+}
+
+/** Null clears the level. */
+export function withLevel(skill: SkillIndex, subskillId: string, level: SubskillLevel | null, by: "you" | "coach"): SkillIndex {
+  if (!skill.subskills.some((item) => item.id === subskillId)) throw new Error("That subskill does not exist.");
+  const subskills = skill.subskills.map((item) =>
+    item.id === subskillId ? { ...item, stage: level ?? undefined, stageBy: level ? by : undefined } : item,
+  );
+  return { ...skill, subskills };
 }

@@ -123,10 +123,11 @@ export async function listMemoryAgents(): Promise<MemoryAgentSummary[]> {
 }
 
 /** One agent's switches, its own memory files and the shared files it can use. A shared file's path is its stored key. */
-export async function loadAgentMemory(agentId: string): Promise<{ allowed: Abilities; on: Abilities; files: MemoryFile[] }> {
+export async function loadAgentMemory(agentId: string): Promise<{ allowed: Abilities; on: Abilities; everywhere?: boolean; files: MemoryFile[] }> {
   const username = await currentUser();
   const config = await agentConfig(agentId, username);
-  const abilities = abilitiesFor(config, (await readChoices(username))[agentId]);
+  const choice = (await readChoices(username))[agentId];
+  const abilities = abilitiesFor(config, choice);
   const files: MemoryFile[] = [];
   if (abilities.allowed.memory) {
     const folder = await activeMemoryId(username, agentId);
@@ -140,7 +141,8 @@ export async function loadAgentMemory(agentId: string): Promise<{ allowed: Abili
   for (const key of sharedFiles(abilities.on, skillId)) {
     files.push({ path: key, content: (await readMemoryFile(username, key)) ?? "", ...(isSubjectKey(key) ? { skill } : {}) });
   }
-  return { ...abilities, files };
+  // A coach belongs to one skill, so it has no choice to make.
+  return { ...abilities, files, ...(coachSubjectId(agentId) ? {} : { everywhere: choice?.everywhere ?? false }) };
 }
 
 export async function setAgentAbility(agentId: string, ability: Ability, on: boolean): Promise<Result> {
@@ -150,6 +152,17 @@ export async function setAgentAbility(agentId: string, ability: Ability, on: boo
     const config = await agentConfig(agentId, username);
     if (!abilitiesFor(config).allowed[ability]) throw new Error("This agent does not allow that.");
     await saveChoice(username, agentId, { [ability]: on });
+  });
+}
+
+/** One memory for all skills, or one per skill. Files already saved stay where they are. */
+export async function setAgentMemoryScope(agentId: string, everywhere: boolean): Promise<Result> {
+  const username = await currentUser();
+  return attempt(async () => {
+    if (typeof everywhere !== "boolean") throw new Error("Unknown choice.");
+    const config = await agentConfig(agentId, username);
+    if (!abilitiesFor(config).allowed.memory) throw new Error("This agent does not allow that.");
+    await saveChoice(username, agentId, { everywhere });
   });
 }
 

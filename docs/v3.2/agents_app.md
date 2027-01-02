@@ -1,6 +1,6 @@
 # v3.2 agents: what to combine
 
-A proposal. Nothing is merged yet. Agent rules stay in the root `AGENT_DESIGN_STANDARD.md`.
+A proposal. The Tutor and Writer merges are done (not yet checked in a browser or with a model); the rest are not. Agent rules stay in the root `AGENT_DESIGN_STANDARD.md`.
 
 **Today: 26 agents in use**, plus one optional coach per skill. Four more were already merged earlier (Explainer, Feynman, Writing Assistant, Story Time).
 
@@ -25,7 +25,7 @@ General
 
 Learning
 
-- [ ] **Tutor.** Takes in Socratic, Conceptual Bridge and Reading Companion.
+- [x] **Tutor.** Takes in Socratic, Conceptual Bridge and Reading Companion.
 - [ ] **Study Planner.** Takes in Topic Scout.
 - [ ] **Quiz and Memory Coach.** Memory Coach takes in Quiz Master.
 - [ ] **Project Mentor.** No change.
@@ -46,7 +46,7 @@ Practice and language
 
 Writing
 
-- [ ] **Writer.** Takes in Social Posts and Creative Assets.
+- [x] **Writer.** Takes in Social Posts and Creative Assets.
 - [ ] **Prompt Engineer.** No change.
 
 ## Why, and what must not be lost

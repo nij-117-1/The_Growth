@@ -45,7 +45,7 @@ test.describe("/agent-builder/memory", () => {
     test.skip(!(await hasAgents(page)), "the user has no agents yet");
     await expect(page.getByLabel("Enable memory")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel("Enable profile")).toBeVisible();
-    await expect(page.getByLabel("Enable dashboard")).toBeVisible();
+    await expect(page.getByLabel("Enable noticeboard")).toBeVisible();
     await expectHealthy(page, problems);
   });
 

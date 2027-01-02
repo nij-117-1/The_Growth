@@ -47,6 +47,7 @@ export interface PrebuiltCard {
 export interface AgentFeatures {
   /** New chats start with the canvas on. Each chat can still switch it. */
   canvas: boolean;
+  diagram: boolean;
   memory: boolean;
   /** The card types it can show, such as "quiz" or "steps". */
   cards: string[];
@@ -61,6 +62,7 @@ export interface AgentFeatures {
 function featureItems(features: AgentFeatures): { label: string; on: boolean; detail: string }[] {
   return [
     { label: "Canvas", on: features.canvas, detail: features.canvas ? "Starts on in new chats" : "Starts off; switch on in a chat" },
+    { label: "Diagrams", on: features.diagram, detail: features.diagram ? "Starts on in new chats" : "Starts off; switch on in a chat" },
     { label: "Memory", on: features.memory, detail: features.memory ? "Remembers you across chats" : "Forgets between chats" },
     { label: "Cards", on: features.cards.length > 0, detail: features.cards.length > 0 ? features.cards.join(", ") : "Text only" },
     { label: "Start form", on: features.startForm, detail: features.startForm ? "Asks before a new chat" : "Starts straight away" },

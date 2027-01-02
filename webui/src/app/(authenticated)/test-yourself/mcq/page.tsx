@@ -45,7 +45,7 @@ export default async function McqRoutePage({
         .map((item) => ({
           skillId: item.id,
           name: item.name,
-          subskills: item.subskills.map(({ id, name, archived }) => ({ id, name, archived })),
+          subskills: item.subskills.map(({ id, name, archived, stage }) => ({ id, name, archived, level: stage })),
         })),
     )
     .catch(() => []);

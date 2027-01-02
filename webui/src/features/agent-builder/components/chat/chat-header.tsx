@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { Brain, ChevronDown, Download, GitBranch, MessagesSquare, MoreHorizontal, PanelLeft, Pencil, Plus, SquarePen, Undo2 } from "lucide-react";
+import { Brain, Target, X, ChevronDown, Download, GitBranch, MessagesSquare, MoreHorizontal, PanelLeft, Pencil, Plus, SquarePen, Undo2 } from "lucide-react";
 import Link from "next/link";
 import type { Ref } from "react";
 import { useState } from "react";
@@ -33,6 +33,10 @@ interface ChatHeaderProps {
   /** Title of the conversation this one branched from, when it is a branch. */
   parentTitle?: string;
   onOpenParent?: () => void;
+  /** The skill and subskill this chat is about, linking back to the skill page. */
+  place?: { label: string; href: string };
+  /** Goes to a chat with no skill. */
+  onLeavePlace?: () => void;
   onAgentChange: (agentId: string) => void;
   onOpenHistory: () => void;
   onNewThread: () => void;
@@ -44,8 +48,10 @@ interface ChatHeaderProps {
   onToggleSidebar?: () => void;
   /** Opens the agent in the builder. Omitted for remote agents and for users who only chat. */
   editHref?: string;
-  /** Where the conversation's canvas controls are drawn. */
+  /** Where the conversation's Tools and Workspace buttons are drawn. */
   controlsRef?: Ref<HTMLDivElement>;
+  /** An open conversation has Memory in its Tools menu, so the bar does not repeat it. */
+  hasConversation?: boolean;
 }
 
 export function ChatHeader({
@@ -54,6 +60,8 @@ export function ChatHeader({
   title,
   parentTitle,
   onOpenParent,
+  place,
+  onLeavePlace,
   onAgentChange,
   onOpenHistory,
   onNewThread,
@@ -62,6 +70,7 @@ export function ChatHeader({
   onToggleSidebar,
   editHref,
   controlsRef,
+  hasConversation,
 }: ChatHeaderProps) {
   const active = agents.find((agent) => agent.id === activeAgentId);
   const hasAgent = Boolean(active);
@@ -132,12 +141,6 @@ export function ChatHeader({
             </PopoverContent>
           </Popover>
 
-          {active && (
-            <span className="hidden max-w-[10rem] shrink-0 truncate rounded-full border bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground sm:inline" title={active.model}>
-              {active.kind === "a2a" ? "Remote agent" : active.model}
-            </span>
-          )}
-
           {hasAgent && title && (
             <span className="hidden min-w-0 truncate text-sm text-muted-foreground md:inline" aria-hidden="true">
               / {title}
@@ -147,13 +150,13 @@ export function ChatHeader({
 
         {hasAgent && (
           <div className="flex shrink-0 items-center gap-1">
-            {onOpenMemory && (
+            {onOpenMemory && !hasConversation && (
               <Button variant="ghost" className="hidden h-9 md:inline-flex" onClick={onOpenMemory}>
                 <Brain />
                 Memory
               </Button>
             )}
-            {/* Canvas switch, show or hide, and cards. Drawn by the conversation, which owns that state. */}
+            {/* Tools and Workspace. Drawn by the conversation, which owns that state. */}
             <div ref={controlsRef} className="flex items-center gap-1" />
             <Button variant="outline" size="sm" className="hidden h-9 gap-1.5 md:inline-flex" onClick={onNewThread}>
               <SquarePen aria-hidden="true" />
@@ -201,6 +204,22 @@ export function ChatHeader({
           </div>
         )}
       </div>
+
+      {place && (
+        <div className="flex items-center gap-2 border-t bg-primary/5 px-4 text-xs text-muted-foreground">
+          <Target className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="shrink-0">Chatting about</span>
+          <Link href={place.href} className="min-w-0 truncate py-1.5 font-semibold text-foreground underline-offset-4 hover:underline">
+            {place.label}
+          </Link>
+          {onLeavePlace && (
+            <Button variant="ghost" className="ml-auto h-11 gap-1 px-3 text-xs md:h-8" onClick={onLeavePlace}>
+              <X aria-hidden="true" />
+              Leave skill
+            </Button>
+          )}
+        </div>
+      )}
 
       {onOpenParent && (
         <div className="flex items-center gap-2 border-t bg-muted/40 px-4 text-xs md:py-1.5 text-muted-foreground">

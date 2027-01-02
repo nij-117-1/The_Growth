@@ -2,7 +2,8 @@
  * How agents are kept apart between skills (master subjects). Pure.
  *
  * - A skill coach belongs to its own skill, so its id already separates its chats and memory.
- * - Every other agent has chats and memory per skill. The oldest skill keeps what was saved
+ * - Every other agent has chats and memory per skill, unless the user gives it one memory for all
+ *   skills, which is its original folder. The oldest skill keeps what was saved
  *   before skills were separated: untagged chats, and the agent's original memory folder.
  * - A user can turn an agent off for a skill. A "general" agent is on everywhere until then,
  *   including in skills made later. An agent limited to selected skills is on only in those.
@@ -34,8 +35,8 @@ export function isThreadInSkill(agentId: string, masterSubjectId: unknown, scope
 }
 
 /** Which memory folder an agent uses in a skill: its id, or "<id>@<skillId>". */
-export function memoryId(agentId: string, subjectId: string | null, legacyId: string | null): string {
-  if (coachSubjectId(agentId) || !subjectId || subjectId === legacyId) return agentId;
+export function memoryId(agentId: string, subjectId: string | null, legacyId: string | null, everywhere = false): string {
+  if (everywhere || coachSubjectId(agentId) || !subjectId || subjectId === legacyId) return agentId;
   return `${agentId}@${subjectId}`;
 }
 

@@ -66,10 +66,21 @@ export function AgentMemoryPanel({ agent, draft, onDraftChange, onAbilityChanged
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <AbilitySwitches agentId={agent.id} allowed={agent.allowed} on={agent.on} onChanged={(ability, on) => {
-          onAbilityChanged(ability, on);
-          reload();
-        }} />
+        <AbilitySwitches
+          agentId={agent.id}
+          allowed={agent.allowed}
+          on={agent.on}
+          onChanged={(ability, on) => {
+            onAbilityChanged(ability, on);
+            reload();
+          }}
+          everywhere={data?.everywhere}
+          beforeScopeChange={() => confirmDiscard(draft)}
+          onScopeChanged={() => {
+            onDraftChange(null);
+            reload();
+          }}
+        />
 
         {error ? (
           <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">

@@ -52,6 +52,12 @@ Each user can pick a model profile and edit the system prompt, when switching th
 - Ids start with `my-`. They are never traced, and neither is the built-in Assistant (`untraced`), because administrators can read traces.
 - They replaced chat personas. `lib/personal-import.ts` brings old personas and their chats over once, and never changes the old files.
 
+## Workspace panel
+
+- Canvas, cards and diagrams share one panel beside the chat (`components/chat/workspace-panel.tsx`), with tabs, collapsible rows and a draggable edge. `lib/workspace.ts` (tested by `workspace.test.ts`) reads the items from the tool calls.
+- Quiz choices are saved in thread metadata (`quizAnswers`). The first choice for a question stays.
+- The canvas and diagram switches are in the top bar's Tools menu (`chat-tools.tsx`), with Memory.
+
 ## Canvas
 
 - A Markdown document beside the chat, one per conversation, with versions (`lib/canvas-store.ts`). The user edits it in `components/chat/canvas-panel.tsx`, the agent with `canvas_*` tools.
@@ -67,7 +73,7 @@ Each user can pick a model profile and edit the system prompt, when switching th
 - Each becomes a `card__<name>` tool added per run (`lib/run-options.ts`). Mastra checks the arguments against the schema. Running it only returns `{ shown: true }`.
 - The form also takes a list of definitions, bare JSON Schema files (several at once), or a description that AI turns into definitions (`actions/card-writer-actions.ts`).
 - `withCardGuide` keeps a `## Card guide` section in the instructions that matches the definitions. Edits inside that section are replaced on the next update.
-- Cards are read from the saved tool calls, so they need no store of their own. `components/chat/cards-panel.tsx` draws them from the shape of the data.
+- Cards are read from the saved tool calls, so they need no store of their own. `components/chat/cards/card-value.tsx` draws them from the shape of the data.
 - Not available to remote agents, sub-agents, personal agents or the draft test panel.
 
 ## Chat features a prebuilt agent can turn on
@@ -86,6 +92,33 @@ The Explain app (`/learning/explainer`) was removed and replaced by prebuilt age
 - Explainer (`builtin-explain`) and Feynman (`builtin-feynman`) answer in chat with cards (`show_table`, `show_steps`).
 - Socratic (`builtin-socratic`) and Conceptual Bridge (`builtin-bridge`) keep their work in the canvas beside the chat.
 Old `/learning/explainer` and `/learning/conceptual-bridge` links redirect to these agents (`next.config.ts`). Saved explainer conversations are no longer listed in My Sessions or imported into Knowledge Map. Their data stays on disk.
+
+## Merged agents
+
+- `lib/replaced-agents.ts` lists agents merged into another. Their definitions stay, so old chats open read-only.
+- The Tutor also does Socratic, Conceptual Bridge and Reading Companion, chosen with the "How to teach" chat setting. In "Ask me questions" no key concepts are listed.
+- The Writer also does Social Posts and Creative Assets, chosen with "What do you need?" on the start form. A field's `when` shows it for one choice only.
+- Memory is not moved from a merged agent. Its files stay on disk.
+
+## A user's changes to a ready-made agent
+
+- Edited from Settings on its card: name, description, example prompts, canvas, cards, key concepts, tools (`lib/agent-edits.ts`, `lib/agent-tools.ts`). Only differences are saved.
+- They are applied in `lib/definitions.ts`, so load a ready-made agent through it, not the registry.
+- One agent never gets both web tools and tools for the user's own data.
+
+- Memory, profile, noticeboard and where memory is kept (one folder per skill, or one for all skills) are per user and agent, in the memory `settings.json`. Settings and the chat's Memory panel change the same values.
+- Follow-up buttons can be edited or hidden (`followUps`, `followUpsOff`).
+- The chat form (`form`) replaces both the app's start form and chat settings (`agentForm` in `lib/start-form.ts`). A new chat shows it first, with a button to skip it. This applies to every agent with a form, even one with required fields.
+
+## Diagrams and cards
+
+- Diagrams are an ability like the canvas, not a card: `lib/diagram.ts`, `lib/diagram-tools.ts`, `components/chat/workspace-panel.tsx`. The agent's setting (`diagramEnabled`, or `diagram` on a ready-made one) is the default; each chat switches it.
+- Each built-in card is switched separately for a ready-made agent. A user can also give it card schemas of their own, or copy a built-in card's schema and change it. A copy is drawn like any custom card, without the built-in's special layout.
+
+## Chats about a skill
+
+- A chat opened from a skill's Agents tab keeps its skill and subskill on the thread (`lib/chat-place.ts`). It is sent with every run, shown above the chat, and does not depend on the selected skill.
+- Memory still follows the selected skill.
 
 ## Rules to keep
 

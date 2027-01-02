@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { formSubmission, initialValues, maxValueChars, missingFields, type FormField } from "../../lib/start-form";
+import { formSubmission, initialValues, isBlank, maxValueChars, missingFields, visibleFields, type FormField } from "../../lib/start-form";
 
 /** The dropdown entry that opens a text box for a value of the user's own. */
 const OTHER = "__other__";
@@ -27,7 +27,15 @@ function lastAnswers(agentId: string): Record<string, unknown> {
 
 export type FormSubmission = ReturnType<typeof formSubmission>;
 
-export function StartForm({ agentId, fields, onStart }: { agentId: string; fields: FormField[]; onStart: (submission: FormSubmission) => void }) {
+interface StartFormProps {
+  agentId: string;
+  fields: FormField[];
+  onStart: (submission: FormSubmission) => void;
+  /** Closes the form, to type in the chat instead. */
+  onSkip: () => void;
+}
+
+export function StartForm({ agentId, fields, onStart, onSkip }: StartFormProps) {
   const id = useId();
   const [values, setValues] = useState(() => initialValues(fields, lastAnswers(agentId)));
   const [custom, setCustom] = useState<Record<string, boolean>>(() =>
@@ -35,7 +43,8 @@ export function StartForm({ agentId, fields, onStart }: { agentId: string; field
   );
   const [attempted, setAttempted] = useState(false);
   const [sent, setSent] = useState(false);
-  const blank = fields.every((field) => !values[field.key]?.trim());
+  const shown = visibleFields(fields, values);
+  const blank = isBlank(fields, values);
   const missing = attempted ? missingFields(fields, values) : [];
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
 
@@ -105,11 +114,11 @@ export function StartForm({ agentId, fields, onStart }: { agentId: string; field
     );
   }
 
-  const more = fields.filter((field) => field.more);
+  const more = shown.filter((field) => field.more);
 
   return (
     <form onSubmit={submit} noValidate className="w-full max-w-xl shrink-0 space-y-4 rounded-xl border bg-card p-4 text-left">
-      {fields.filter((field) => !field.more).map(row)}
+      {shown.filter((field) => !field.more).map(row)}
       {more.length > 0 && (
         <details className="rounded-md border px-3">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">More options</summary>
@@ -117,6 +126,7 @@ export function StartForm({ agentId, fields, onStart }: { agentId: string; field
         </details>
       )}
       <Button type="submit" className="h-11 w-full md:h-9" disabled={sent || blank}>{sent ? "Starting…" : "Start"}</Button>
+      <Button type="button" variant="ghost" className="h-11 w-full md:h-9" disabled={sent} onClick={onSkip}>Skip and chat directly</Button>
       <p className="text-xs text-muted-foreground">{blank ? "Fill in a field to start. " : ""}What you enter is sent to the AI model.</p>
     </form>
   );
